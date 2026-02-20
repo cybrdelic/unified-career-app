@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unified Career OS - Capture</title>
+    <link rel="stylesheet" href="/styles-lab.css" />
+  </head>
+  <body class="app-shell page-capture">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/dashboard.html">
+          <span class="brand-mark">OS</span>
+          <span class="brand-copy">
+            <span class="brand-title">Unified Career OS</span>
+            <span class="brand-subtitle">Capture Intake</span>
+          </span>
+        </a>
+
+        <nav class="topnav" aria-label="Primary">
+          <a class="nav-link" data-nav="dashboard" href="/dashboard.html">Dashboard</a>
+          <a class="nav-link" data-nav="pipeline" href="/pipeline.html">Pipeline</a>
+          <a class="nav-link" data-nav="capture" href="/capture.html">Capture</a>
+          <a class="nav-link" data-nav="automation" href="/automation.html">Automation</a>
+          <a class="nav-link" data-nav="profile" href="/profile.html">Profile</a>
+          <a class="nav-link" data-nav="docs" href="/docs.html">Docs</a>
+        </nav>
+
+        <div class="top-actions">
+          <div class="avatar-dropdown">
+            <button class="avatar-btn" id="avatar-toggle" type="button" title="Profile & Settings">
+              <span class="avatar-circle">A</span>
+            </button>
+            <div class="dropdown-menu profile-dropdown" id="profile-dropdown">
+              <div class="dropdown-header">
+                <span class="dropdown-title">Account</span>
+              </div>
+              <a href="/profile.html" class="dropdown-item">Profile & Settings</a>
+              <a href="#" class="dropdown-item">Preferences</a>
+              <a href="#" class="dropdown-item">Integrations</a>
+              <div class="dropdown-divider"></div>
+              <a href="#" class="dropdown-item">Help & Support</a>
+              <a href="#" class="dropdown-item">Sign Out</a>
+            </div>
+          </div>
+          <button id="global-refresh-btn" class="btn" type="button">Refresh</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-headline">
+      <p class="page-headline-line">
+        <span class="page-headline-title">Capture</span>
+        <span class="page-headline-copy">Convert filled forms into real applications.</span>
+        <span id="capture-status" class="hero-subtitle">Loading...</span>
+      </p>
+    </div>
+
+    <main class="viewport">
+      <section class="workspace capture-workspace">
+        <article class="surface panel capture-intro panel-flex">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Setup</h2>
+              <p class="panel-subtitle">Install the capture tool.</p>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <a class="btn secondary" href="/userscript/unified-capture.user.js" target="_blank" rel="noopener">
+              Install Userscript
+            </a>
+          </div>
+          <div id="capture-metrics" class="stats-grid"></div>
+        </article>
+
+        <article class="surface panel panel-insights panel-flex">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Capture Insights</h2>
+              <p class="panel-subtitle">Data completeness and readiness.</p>
+            </div>
+          </div>
+          <ul id="capture-insights" class="card-list panel-scroll"></ul>
+        </article>
+
+        <article class="surface panel capture-inbox panel-flex panel-primary">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Forms to Convert</h2>
+              <p class="panel-subtitle">Ready to fill out and submit.</p>
+            </div>
+          </div>
+          <ul id="capture-drafts" class="card-list panel-scroll"></ul>
+        </article>
+
+        <article class="surface panel capture-inspector panel-flex">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Form Data</h2>
+              <p class="panel-subtitle">What we captured from the form.</p>
+            </div>
+          </div>
+          <pre id="capture-selected" class="code-block panel-scroll">Select a draft to inspect captured fields.</pre>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="/scripts/capture.js"></script>
+  </body>
+</html>

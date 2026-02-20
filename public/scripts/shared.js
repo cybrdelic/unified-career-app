@@ -1,0 +1,1008 @@
+export const APP_STATUS_ORDER = [
+  'lead',
+  'researching',
+  'applied',
+  'interview',
+  'offer',
+  'rejected',
+  'withdrawn',
+  'archived'
+];
+
+export const JOB_STATUS_ORDER = ['new', 'interested', 'applied', 'hidden', 'expired', 'archived'];
+
+export async function fetchJson(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(body || `Request failed: ${response.status}`);
+  }
+  return response.json();
+}
+
+export function parseJson(value, fallback = null) {
+  if (!value) return fallback;
+  if (typeof value === 'object') return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return fallback;
+  }
+}
+
+export function formatDate(value) {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString();
+}
+
+export function formatDateTime(value) {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString();
+}
+
+export function getAutomationProfileLabel(profile) {
+  const normalized = String(profile || '').trim().toLowerCase();
+  if (normalized === 'quick') return 'Quick Sync';
+  if (normalized === 'full') return 'Full Automation';
+  if (!normalized) return 'Automation';
+  return `${normalized[0].toUpperCase()}${normalized.slice(1)} Automation`;
+}
+
+export function getAutomationStatusLabel(status) {
+  const normalized = String(status || '').trim().toLowerCase();
+  if (normalized === 'completed') return 'Completed';
+  if (normalized === 'failed') return 'Failed';
+  if (normalized === 'running') return 'Running';
+  if (normalized === 'skipped') return 'Skipped';
+  if (!normalized) return 'Unknown';
+  return `${normalized[0].toUpperCase()}${normalized.slice(1)}`;
+}
+
+export function getAutomationStatusClass(status) {
+  const normalized = String(status || '').trim().toLowerCase();
+  if (normalized === 'completed') return 'status-good';
+  if (normalized === 'failed') return 'status-danger';
+  return '';
+}
+
+export function getAutomationCounts(run) {
+  const summary = parseJson(run?.summary_json, {}) || {};
+  return {
+    completedSteps: Number(summary.completedSteps ?? 0),
+    failedSteps: Number(summary.failedSteps ?? 0),
+    skippedSteps: Number(summary.skippedSteps ?? 0)
+  };
+}
+
+export function formatDuration(startValue, endValue) {
+  if (!startValue || !endValue) return '-';
+  const start = new Date(startValue);
+  const end = new Date(endValue);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '-';
+  const totalSeconds = Math.max(0, Math.round((end.getTime() - start.getTime()) / 1000));
+  if (totalSeconds < 60) return `${totalSeconds}s`;
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  if (minutes < 60) return `${minutes}m ${seconds}s`;
+  const hours = Math.floor(minutes / 60);
+  const leftoverMinutes = minutes % 60;
+  return `${hours}h ${leftoverMinutes}m`;
+}
+
+export function daysUntil(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const delta = date.getTime() - Date.now();
+  return Math.ceil(delta / (1000 * 60 * 60 * 24));
+}
+
+export function ageInDays(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const delta = Date.now() - date.getTime();
+  return Math.floor(delta / (1000 * 60 * 60 * 24));
+}
+
+export function activateNav(pageName) {
+  document.querySelectorAll('[data-nav]').forEach((node) => {
+    const active = node.getAttribute('data-nav') === pageName;
+    node.classList.toggle('active', active);
+  });
+}
+
+export function bindGlobalRefresh(handler) {
+  const button = document.querySelector('#global-refresh-btn');
+  if (!button) return;
+  button.addEventListener('click', handler);
+}
+
+export function emptyState(message) {
+  const li = document.createElement('li');
+  li.className = 'card-item';
+  li.innerHTML = `<div class="empty-state">${message}</div>`;
+  return li;
+}
+
+export function createStatusSelect(currentStatus, statuses, onChange, className = 'input compact') {
+  const select = document.createElement('select');
+  select.className = className;
+  for (const status of statuses) {
+    const option = document.createElement('option');
+    option.value = status;
+    option.textContent = status;
+    option.selected = status === currentStatus;
+    select.appendChild(option);
+  }
+  select.addEventListener('change', () => onChange(select.value));
+  return select;
+}
+
+export async function setApplicationStatus(id, status) {
+  await fetchJson(`/api/applications/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+}
+
+export async function createApplication(payload) {
+  return fetchJson('/api/applications', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function setJobStatus(id, status) {
+  await fetchJson(`/api/jobs/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+}
+
+export async function createApplicationFromJob(jobId, status = 'lead', jobStatus = 'interested') {
+  return fetchJson(`/api/jobs/${jobId}/create-application`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status, job_status: jobStatus })
+  });
+}
+
+export async function markJobAsViewed(jobId) {
+  try {
+    await fetchJson(`/api/jobs/${jobId}/mark-viewed`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+  } catch (error) {
+    // Silently fail - viewed tracking is not critical
+    console.warn('Failed to mark job as viewed:', error);
+  }
+}
+
+export async function createApplicationFromDraft(formKey, status = 'lead') {
+  return fetchJson('/api/capture/create-application', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ formKey, status })
+  });
+}
+
+export async function triggerAutomation(profile = 'quick') {
+  return fetchJson('/api/automation/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ profile })
+  });
+}
+
+export function renderStageChips(container, applicationStatus = []) {
+  container.innerHTML = '';
+  for (const stage of applicationStatus) {
+    const chip = document.createElement('span');
+    chip.className = 'stage-chip';
+    chip.textContent = `${stage.status}: ${stage.count}`;
+    container.appendChild(chip);
+  }
+}
+
+export function startAutoRefresh(handler, intervalMs = 15000) {
+  const id = setInterval(handler, intervalMs);
+  window.addEventListener('beforeunload', () => clearInterval(id));
+  return id;
+}
+
+export function renderMissionFlow(config = {}) {
+  const viewport = document.querySelector('.viewport');
+  if (!viewport) return;
+  viewport.classList.remove('has-mission-flow');
+  const container = viewport.querySelector('.mission-flow');
+  if (container) container.remove();
+}
+
+export function renderInsightList(container, insights = []) {
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (!Array.isArray(insights) || !insights.length) {
+    container.appendChild(emptyState('No insights available yet.'));
+    return;
+  }
+
+  for (const insight of insights.slice(0, 8)) {
+    const li = document.createElement('li');
+    li.className = `card-item insight-item${insight.tone ? ` tone-${insight.tone}` : ''}`;
+    li.innerHTML = `
+      <p class="item-title">${insight.title || 'Insight'}</p>
+      <p class="item-meta">${insight.detail || ''}</p>
+    `;
+    if (insight.tag) {
+      const tags = document.createElement('div');
+      tags.className = 'item-tags';
+      const span = document.createElement('span');
+      span.className = `tag${insight.tone === 'danger' ? ' bad' : insight.tone === 'good' ? ' good' : ''}`;
+      span.textContent = insight.tag;
+      tags.appendChild(span);
+      li.appendChild(tags);
+    }
+    container.appendChild(li);
+  }
+}
+
+/* Premium Navbar Features for White Lab Aesthetic */
+export function initPremiumNavbar() {
+  const topbar = document.querySelector('.topbar');
+  if (!topbar) return;
+
+  // Update Active Nav Link
+  updateActiveNavLink();
+  window.addEventListener('hashchange', updateActiveNavLink);
+  
+  // Keyboard Shortcuts Hint on Refresh Button
+  const refreshBtn = document.querySelector('#global-refresh-btn');
+  if (refreshBtn) {
+    refreshBtn.setAttribute('data-shortcut', '⌘R');
+    // Add click handler
+    refreshBtn.addEventListener('click', () => {
+      location.reload();
+    });
+  }
+
+  // Initialize Avatar Dropdown
+  initAvatarDropdown();
+
+  // Initialize Command Palette (Cmd+K)
+  initCommandPalette();
+
+  // Initialize Context Menus (right-click)
+  initContextMenus();
+}
+
+function initAvatarDropdown() {
+  const avatarDropdown = document.querySelector('.avatar-dropdown');
+  const avatarBtn = document.querySelector('#avatar-toggle');
+  const profileDropdown = document.querySelector('#profile-dropdown');
+
+  if (!avatarBtn || !profileDropdown) return;
+
+  // Toggle dropdown on button click
+  avatarBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    avatarDropdown.classList.toggle('active');
+    avatarBtn.classList.toggle('active');
+  });
+
+  // Close dropdown when clicking a link
+  profileDropdown.querySelectorAll('.dropdown-item').forEach(item => {
+    item.addEventListener('click', () => {
+      avatarDropdown.classList.remove('active');
+      avatarBtn.classList.remove('active');
+    });
+  });
+
+  // Close dropdown on outside click
+  document.addEventListener('click', (e) => {
+    if (!avatarDropdown.contains(e.target)) {
+      avatarDropdown.classList.remove('active');
+      avatarBtn.classList.remove('active');
+    }
+  });
+
+  // Close dropdown on Escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      avatarDropdown.classList.remove('active');
+      avatarBtn.classList.remove('active');
+    }
+  });
+}
+
+function updateActiveNavLink() {
+  const currentPath = window.location.pathname;
+  const navLinks = document.querySelectorAll('.nav-link');
+  
+  navLinks.forEach(link => {
+    const href = link.getAttribute('href');
+    // Match if href matches current path or if we're on the default page
+    const isActive = href && (
+      currentPath.includes(href.replace('//', '/')) || 
+      (currentPath === '/' && href === '/dashboard.html')
+    );
+    
+    if (isActive) {
+      link.classList.add('active');
+    } else {
+      link.classList.remove('active');
+    }
+  });
+}
+
+function initCommandPalette() {
+  // Create command palette DOM if it doesn't exist
+  if (!document.querySelector('.cmd-palette')) {
+    const palette = document.createElement('div');
+    palette.className = 'cmd-palette';
+    palette.innerHTML = `
+      <div class="cmd-palette-content">
+        <input 
+          type="text" 
+          class="cmd-palette-input" 
+          placeholder="Type a command or search... (Esc to close)"
+          aria-label="Search commands"
+        />
+        <div class="cmd-palette-results"></div>
+      </div>
+    `;
+    document.body.appendChild(palette);
+  }
+
+  const paletteModal = document.querySelector('.cmd-palette');
+  const input = document.querySelector('.cmd-palette-input');
+  const results = document.querySelector('.cmd-palette-results');
+
+  // Command definitions
+  const commands = [
+    { id: 'dashboard', label: 'Dashboard', icon: '📊', shortcut: '⌘D', action: () => window.location.href = '/dashboard.html' },
+    { id: 'pipeline', label: 'Pipeline', icon: '🔄', shortcut: '⌘P', action: () => window.location.href = '/pipeline.html' },
+    { id: 'capture', label: 'Capture', icon: '📸', shortcut: '⌘C', action: () => window.location.href = '/capture.html' },
+    { id: 'automation', label: 'Automation', icon: '⚙️', shortcut: '⌘A', action: () => window.location.href = '/automation.html' },
+    { id: 'profile', label: 'Profile', icon: '👤', shortcut: '⌘U', action: () => window.location.href = '/profile.html' },
+    { id: 'docs', label: 'Documentation', icon: '📖', shortcut: '⌘H', action: () => window.location.href = '/docs.html' },
+    { id: 'tinder', label: 'Tinder Mode (Immersive)', icon: '💅', shortcut: '⌘T', action: () => openTinderMode() },
+    { id: 'refresh', label: 'Refresh Page', icon: '🔄', shortcut: '⌘R', action: () => window.location.reload() },
+    { id: 'theme-toggle', label: 'Toggle Theme', icon: '🎨', shortcut: '⌘\\', action: () => toggleTheme() },
+  ];
+
+  function renderResults(query = '') {
+    const filtered = query.length === 0 
+      ? commands 
+      : commands.filter(cmd => 
+          cmd.label.toLowerCase().includes(query.toLowerCase()) ||
+          cmd.id.toLowerCase().includes(query.toLowerCase())
+        );
+
+    results.innerHTML = filtered.length === 0 
+      ? '<div class="empty-state" style="padding: 40px 20px;"><div style="font-size: 2rem; margin-bottom: 12px;">❌</div><div class="empty-state-title">No commands found</div><div class="empty-state-copy">Try searching for a different command</div></div>'
+      : filtered.map((cmd, idx) => `
+          <button 
+            class="cmd-palette-item ${idx === 0 ? 'selected' : ''}" 
+            data-id="${cmd.id}"
+            role="option"
+          >
+            <div class="cmd-palette-item-icon">${cmd.icon}</div>
+            <div class="cmd-palette-item-label">${cmd.label}</div>
+            <div class="cmd-palette-item-shortcut">${cmd.shortcut}</div>
+          </button>
+        `).join('');
+
+    // Add click handlers to items
+    results.querySelectorAll('.cmd-palette-item').forEach((item, idx) => {
+      item.addEventListener('click', () => executeCommand(item.dataset.id));
+      item.addEventListener('mouseenter', () => selectItem(idx));
+    });
+  }
+
+  function selectItem(index) {
+    const items = results.querySelectorAll('.cmd-palette-item');
+    items.forEach((item, i) => {
+      if (i === index) {
+        item.classList.add('selected');
+        item.scrollIntoView({ block: 'nearest' });
+      } else {
+        item.classList.remove('selected');
+      }
+    });
+  }
+
+  function executeCommand(commandId) {
+    const command = commands.find(c => c.id === commandId);
+    if (command) {
+      closePalette();
+      command.action();
+    }
+  }
+
+  function openPalette() {
+    paletteModal.classList.add('active');
+    input.focus();
+    renderResults();
+  }
+
+  function closePalette() {
+    paletteModal.classList.remove('active');
+    input.value = '';
+  }
+
+  // Keyboard navigation
+  input.addEventListener('keydown', (e) => {
+    const items = results.querySelectorAll('.cmd-palette-item');
+    const selected = results.querySelector('.cmd-palette-item.selected');
+    const selectedIndex = Array.from(items).indexOf(selected);
+
+    if (e.key === 'Escape') {
+      closePalette();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      selectItem(Math.min(selectedIndex + 1, items.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      selectItem(Math.max(selectedIndex - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (selected) {
+        executeCommand(selected.dataset.id);
+      }
+    }
+  });
+
+  input.addEventListener('input', (e) => {
+    renderResults(e.target.value);
+  });
+
+  // Close on outside click
+  paletteModal.addEventListener('click', (e) => {
+    if (e.target === paletteModal) {
+      closePalette();
+    }
+  });
+
+  // Global keyboard shortcut (Cmd+K or Ctrl+K)
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault();
+      paletteModal.classList.contains('active') ? closePalette() : openPalette();
+    }
+  });
+}
+
+function openTinderMode() {
+  // Create or show Tinder mode shell
+  let tinderShell = document.querySelector('.tinder-mode-shell');
+  
+  if (!tinderShell) {
+    // Initialize Tinder job queue and state
+    window.tinderState = {
+      currentIndex: 0,
+      saved: 0,
+      promoted: 0,
+      jobs: [
+        { company: 'Acme Corp', title: 'Senior Product Designer', description: 'Join our design team to create beautiful, delightful user experiences. We\'re building the next generation of tools for creative professionals.\n\nRemote • San Francisco, CA • $150-180K', tags: ['Remote', 'Product', 'Design'] },
+        { company: 'TechStart Inc', title: 'Full Stack Engineer', description: 'We\'re hiring talented engineers to build our AI-powered platform. Join a team of passionate builders working on cutting-edge technology.\n\nHybrid • New York, NY • $160-200K', tags: ['Hybrid', 'Backend', 'React'] },
+        { company: 'Creative Studios', title: 'UX Researcher', description: 'Lead user research initiatives and shape the future of digital products. Work with cross-functional teams in a collaborative environment.\n\nRemote • Los Angeles, CA • $120-150K', tags: ['Remote', 'Research', 'UX'] },
+        { company: 'DataFlow Systems', title: 'Data Engineer', description: 'Build scalable data infrastructure for our growing company. We process billions of data points daily and need talented engineers.\n\nOn-site • Seattle, WA • $140-180K', tags: ['On-site', 'Python', 'Data'] },
+        { company: 'WaveApp Co', title: 'Product Manager', description: 'Own the product strategy and roadmap for our mobile app. Work closely with engineering and design to ship amazing features.\n\nRemote • Austin, TX • $130-170K', tags: ['Remote', 'Product', 'Mobile'] },
+      ]
+    };
+    
+    tinderShell = document.createElement('div');
+    tinderShell.className = 'tinder-mode-shell';
+    tinderShell.innerHTML = `
+      <div class="tinder-mode-header">
+        <div class="tinder-mode-title">⚡ Tinder Mode</div>
+        <button class="tinder-mode-close" onclick="closeTinderMode()" title="Exit Tinder Mode (Esc)">✕</button>
+      </div>
+      <div class="tinder-mode-body">
+        <div class="tinder-mode-controls">
+          <div class="tinder-control-panel">
+            <div class="tinder-control-title">Queue Insights</div>
+            <div id="tinder-quick-stats" style="font-size: 0.85rem; color: rgba(255,255,255,0.7); line-height: 1.6;">
+              <div>📊 Queue: <span id="tinder-queue-count">5</span> remaining</div>
+              <div>✅ Saved: <span id="tinder-saved-count">0</span> this session</div>
+              <div>★ Leads: <span id="tinder-promoted-count">0</span> promoted</div>
+            </div>
+          </div>
+          <div class="tinder-control-panel">
+            <div class="tinder-control-title">Shortcuts</div>
+            <div style="font-size: 0.8rem; color: rgba(255,255,255,0.6); display: grid; gap: 4px;">
+              <div>← Left: Skip</div>
+              <div>→ Right: Save</div>
+              <div>↑ Up: Lead+</div>
+            </div>
+          </div>
+        </div>
+        <div class="tinder-mode-canvas">
+          <div class="tinder-card-stack">
+            <div class="tinder-card" id="tinder-current-card">
+              <div class="tinder-card-company">Acme Corp</div>
+              <div class="tinder-card-title">Senior Product Designer</div>
+              <div class="tinder-card-description">
+                Join our design team to create beautiful, delightful user experiences. We\'re building the next generation of tools for creative professionals.
+                <br><br>
+                Remote • San Francisco, CA • $150-180K
+              </div>
+              <div class="tinder-card-tags">
+                <span class="tinder-tag">Remote</span>
+                <span class="tinder-tag">Product</span>
+                <span class="tinder-tag">Design</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tinder-mode-actions">
+        <button class="tinder-action-btn tinder-action-skip" onclick="tinderSkip()">← SKIP</button>
+        <button class="tinder-action-btn tinder-action-save" onclick="tinderSave()">→ SAVE</button>
+        <button class="tinder-action-btn tinder-action-promote" onclick="tinderPromote()">↑ LEAD+</button>
+      </div>
+    `;
+    document.body.appendChild(tinderShell);
+    
+    // Set up keyboard controls for Tinder mode
+    setupTinderKeyboardControls();
+  }
+  
+  document.body.classList.add('tinder-mode');
+}
+
+function setupTinderKeyboardControls() {
+  // Remove existing listener to avoid duplicates
+  if (window.tinderKeyHandler) {
+    document.removeEventListener('keydown', window.tinderKeyHandler);
+  }
+  
+  // Create handler function
+  window.tinderKeyHandler = (e) => {
+    if (!document.body.classList.contains('tinder-mode')) return;
+    
+    switch(e.key) {
+      case 'ArrowLeft':
+        e.preventDefault();
+        tinderSkip();
+        break;
+      case 'ArrowRight':
+        e.preventDefault();
+        tinderSave();
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        tinderPromote();
+        break;
+    }
+  };
+  
+  // Add new listener
+  document.addEventListener('keydown', window.tinderKeyHandler);
+}
+
+function tinderKeyHandler(e) {
+  if (!document.body.classList.contains('tinder-mode')) return;
+  
+  switch(e.key) {
+    case 'ArrowLeft':
+      e.preventDefault();
+      tinderSkip();
+      break;
+    case 'ArrowRight':
+      e.preventDefault();
+      tinderSave();
+      break;
+    case 'ArrowUp':
+      e.preventDefault();
+      tinderPromote();
+      break;
+  }
+}
+
+function closeTinderMode() {
+  document.body.classList.remove('tinder-mode');
+  const tinderShell = document.querySelector('.tinder-mode-shell');
+  if (tinderShell) {
+    tinderShell.style.display = 'none';
+  }
+  // Remove keyboard handler when exiting Tinder mode
+  if (window.tinderKeyHandler) {
+    document.removeEventListener('keydown', window.tinderKeyHandler);
+  }
+}
+
+function tinderSkip() {
+  if (!window.tinderState || window.tinderState.currentIndex >= window.tinderState.jobs.length) {
+    console.log('Queue complete!');
+    return;
+  }
+  
+  const card = document.querySelector('#tinder-current-card');
+  if (card) {
+    card.style.transition = 'all 300ms ease';
+    card.style.transform = 'translateX(-150%) rotate(-15deg)';
+    card.style.opacity = '0';
+    
+    setTimeout(() => {
+      window.tinderState.currentIndex++;
+      loadNextCard();
+    }, 300);
+  }
+  console.log('⊘ Skipped');
+}
+
+function tinderSave() {
+  if (!window.tinderState || window.tinderState.currentIndex >= window.tinderState.jobs.length) {
+    console.log('Queue complete!');
+    return;
+  }
+  
+  window.tinderState.saved++;
+  updateTinderStats();
+  
+  const card = document.querySelector('#tinder-current-card');
+  if (card) {
+    card.style.transition = 'all 300ms ease';
+    card.style.transform = 'translateX(150%) rotate(15deg)';
+    card.style.opacity = '0';
+    
+    setTimeout(() => {
+      window.tinderState.currentIndex++;
+      loadNextCard();
+    }, 300);
+  }
+  console.log('✓ Saved');
+}
+
+function tinderPromote() {
+  if (!window.tinderState || window.tinderState.currentIndex >= window.tinderState.jobs.length) {
+    console.log('Queue complete!');
+    return;
+  }
+  
+  window.tinderState.promoted++;
+  window.tinderState.saved++;
+  updateTinderStats();
+  
+  const card = document.querySelector('#tinder-current-card');
+  if (card) {
+    card.style.transition = 'all 300ms ease';
+    card.style.transform = 'translateY(-150%) scale(0.8)';
+    card.style.opacity = '0';
+    
+    setTimeout(() => {
+      window.tinderState.currentIndex++;
+      loadNextCard();
+    }, 300);
+  }
+  console.log('★ Promoted to Lead');
+}
+
+function loadNextCard() {
+  if (!window.tinderState || window.tinderState.currentIndex >= window.tinderState.jobs.length) {
+    // Queue is empty
+    showEndScreen();
+    return;
+  }
+  
+  const job = window.tinderState.jobs[window.tinderState.currentIndex];
+  const card = document.querySelector('#tinder-current-card');
+  
+  if (card) {
+    card.innerHTML = `
+      <div class="tinder-card-company">${job.company}</div>
+      <div class="tinder-card-title">${job.title}</div>
+      <div class="tinder-card-description">${job.description}</div>
+      <div class="tinder-card-tags">
+        ${job.tags.map(tag => `<span class="tinder-tag">${tag}</span>`).join('')}
+      </div>
+    `;
+    
+    // Reset animation styles
+    card.style.transition = 'all 300ms ease';
+    card.style.transform = 'translateX(0) rotate(0)';
+    card.style.opacity = '1';
+  }
+}
+
+function updateTinderStats() {
+  const remaining = Math.max(0, window.tinderState.jobs.length - window.tinderState.currentIndex - 1);
+  document.querySelector('#tinder-queue-count').textContent = remaining;
+  document.querySelector('#tinder-saved-count').textContent = window.tinderState.saved;
+  document.querySelector('#tinder-promoted-count').textContent = window.tinderState.promoted;
+}
+
+function showEndScreen() {
+  const canvas = document.querySelector('.tinder-mode-canvas');
+  if (canvas) {
+    canvas.innerHTML = `
+      <div style="text-align: center; color: #ffffff; display: flex; flex-direction: column; gap: 20px; align-items: center; justify-content: center; height: 100%;">
+        <div style="font-size: 3rem;">🎉</div>
+        <div style="font-size: 1.8rem; font-weight: 700;">Queue Complete!</div>
+        <div style="font-size: 0.95rem; color: rgba(255,255,255,0.7);">
+          <div>Saved: ${window.tinderState.saved}</div>
+          <div>Promoted: ${window.tinderState.promoted}</div>
+        </div>
+        <button onclick="closeTinderMode()" style="margin-top: 20px; padding: 12px 24px; background: #0969da; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">Exit Tinder Mode</button>
+      </div>
+    `;
+  }
+}
+
+// Exit Tinder mode with Esc key
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.body.classList.contains('tinder-mode')) {
+    closeTinderMode();
+  }
+});
+
+function toggleTheme() {
+  // Placeholder for theme toggle - can be expanded later
+  alert('Theme toggle will be implemented soon!');
+}
+
+// ================================================
+// NATIVE CONTEXT MENUS
+// ================================================
+
+export function initContextMenus() {
+  // Create context menu DOM
+  if (!document.querySelector('.context-menu')) {
+    const menu = document.createElement('div');
+    menu.className = 'context-menu';
+    menu.id = 'global-context-menu';
+    document.body.appendChild(menu);
+  }
+
+  // Global context menu handling
+  document.addEventListener('contextmenu', (e) => {
+    const target = e.target;
+    
+    // Job cards (pipeline, capture, etc)
+    if (target.closest('.app-card')) {
+      e.preventDefault();
+      showJobCardContextMenu(e, target.closest('.app-card'));
+    }
+    // Text inputs and textareas
+    else if (target.matches('input[type="text"], input[type="number"], textarea')) {
+      e.preventDefault();
+      showInputContextMenu(e, target);
+    }
+    // Links
+    else if (target.closest('a')) {
+      e.preventDefault();
+      showLinkContextMenu(e, target.closest('a'));
+    }
+    // Buttons
+    else if (target.closest('button')) {
+      e.preventDefault();
+      showButtonContextMenu(e, target.closest('button'));
+    }
+    // Settings tabs
+    else if (target.closest('.settings-tab')) {
+      e.preventDefault();
+      showTabContextMenu(e, target.closest('.settings-tab'));
+    }
+    // Preference labels (checkboxes)
+    else if (target.closest('.preference-label')) {
+      e.preventDefault();
+      showPreferenceContextMenu(e, target.closest('.preference-label'));
+    }
+    // Skill tags
+    else if (target.closest('.preference-tag')) {
+      e.preventDefault();
+      showTagContextMenu(e, target.closest('.preference-tag'));
+    }
+    // Generic elements with class
+    else if (target.closest('.panel, .card, .item')) {
+      e.preventDefault();
+      showGenericContextMenu(e, target);
+    }
+  });
+
+  // Close context menu on click elsewhere
+  document.addEventListener('click', () => closeContextMenu());
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeContextMenu();
+  });
+}
+
+function showJobCardContextMenu(e, card) {
+  const menu = document.querySelector('#global-context-menu');
+  const roleEl = card.querySelector('.app-role');
+  const companyEl = card.querySelector('.app-company');
+  const role = roleEl?.textContent?.trim() || 'Job';
+  const company = companyEl?.textContent?.trim() || '';
+  const jobTitle = company ? `${role} at ${company}` : role;
+  const link = card.querySelector('a[target="_blank"]');
+
+  const items = [
+    { label: `📋 Copy "${jobTitle}"`, action: () => copyToClipboard(jobTitle) },
+    { label: `💼 Copy Role`, action: () => copyToClipboard(role) },
+    { label: `🏢 Copy Company`, action: () => copyToClipboard(company) },
+  ];
+
+  if (link?.href) {
+    items.push({ divider: true });
+    items.push({ label: `🔗 Open Job Link`, action: () => window.open(link.href, '_blank') });
+    items.push({ label: `📋 Copy Link`, action: () => copyToClipboard(link.href) });
+  }
+
+  showContextMenu(menu, e.clientX, e.clientY, items);
+}
+
+function showInputContextMenu(e, input) {
+  const menu = document.querySelector('#global-context-menu');
+  const items = [];
+
+  if (document.queryCommandSupported('cut')) {
+    items.push({ label: '✂️ Cut', action: () => document.execCommand('cut') });
+  }
+  if (document.queryCommandSupported('copy')) {
+    items.push({ label: '📋 Copy', action: () => document.execCommand('copy') });
+  }
+  if (document.queryCommandSupported('paste')) {
+    items.push({ label: '📌 Paste', action: () => document.execCommand('paste') });
+  }
+  items.push({ divider: true });
+  items.push({ label: '🔤 Select All', action: () => input.select() });
+  
+  if (input.value) {
+    items.push({ label: '🗑️ Clear', action: () => { input.value = ''; input.dispatchEvent(new Event('input')); } });
+  }
+
+  showContextMenu(menu, e.clientX, e.clientY, items);
+}
+
+function showLinkContextMenu(e, link) {
+  const menu = document.querySelector('#global-context-menu');
+  const items = [
+    { label: '🔗 Open Link', action: () => window.location.href = link.href },
+    { label: '🗂️ Open in New Tab', action: () => window.open(link.href, '_blank') },
+    { divider: true },
+    { label: '📋 Copy Link', action: () => copyToClipboard(link.href) },
+  ];
+  showContextMenu(menu, e.clientX, e.clientY, items);
+}
+
+function showButtonContextMenu(e, button) {
+  const menu = document.querySelector('#global-context-menu');
+  const items = [];
+
+  if (button.id) {
+    items.push({ label: '📋 Copy ID', action: () => copyToClipboard(button.id) });
+  }
+  if (button.textContent) {
+    items.push({ label: '📋 Copy Text', action: () => copyToClipboard(button.textContent.trim()) });
+  }
+  if (button.classList.length > 0) {
+    items.push({ divider: true });
+    items.push({ label: '♻️ Reset Style', action: () => button.className = button.className.split(' ').filter(c => c).join(' ') });
+  }
+
+  if (items.length > 0) {
+    showContextMenu(menu, e.clientX, e.clientY, items);
+  }
+}
+
+function showTabContextMenu(e, tab) {
+  const menu = document.querySelector('#global-context-menu');
+  const tabLabel = tab.querySelector('.tab-label')?.textContent || 'Tab';
+  
+  const items = [
+    { label: `📋 Copy "${tabLabel}"`, action: () => copyToClipboard(tabLabel) },
+  ];
+
+  showContextMenu(menu, e.clientX, e.clientY, items);
+}
+
+function showPreferenceContextMenu(e, label) {
+  const menu = document.querySelector('#global-context-menu');
+  const input = label.querySelector('input[type="checkbox"]');
+  const text = label.textContent.trim();
+
+  const items = [
+    { label: input.checked ? '✓ Uncheck' : '☐ Check', action: () => { input.checked = !input.checked; input.dispatchEvent(new Event('change')); } },
+    { divider: true },
+    { label: `📋 Copy "${text}"`, action: () => copyToClipboard(text) },
+  ];
+
+  showContextMenu(menu, e.clientX, e.clientY, items);
+}
+
+function showTagContextMenu(e, tag) {
+  const menu = document.querySelector('#global-context-menu');
+  const text = tag.textContent.trim().replace('✕', '').trim();
+
+  const items = [
+    { label: `📋 Copy "${text}"`, action: () => copyToClipboard(text) },
+    { label: '🗑️ Remove Tag', action: () => tag.remove() },
+  ];
+
+  showContextMenu(menu, e.clientX, e.clientY, items);
+}
+
+function showGenericContextMenu(e, element) {
+  const menu = document.querySelector('#global-context-menu');
+  const items = [];
+
+  if (element.textContent) {
+    items.push({ label: '📋 Copy', action: () => copyToClipboard(element.textContent.trim()) });
+  }
+  if (element.id) {
+    items.push({ label: '🏷️ Copy ID', action: () => copyToClipboard(element.id) });
+  }
+
+  if (items.length > 0) {
+    showContextMenu(menu, e.clientX, e.clientY, items);
+  }
+}
+
+function showContextMenu(menu, x, y, items) {
+  menu.innerHTML = items
+    .map((item, idx) => {
+      if (item.divider) {
+        return '<div class="context-menu-divider"></div>';
+      }
+      return `
+        <button class="context-menu-item" data-index="${idx}">
+          ${item.label}
+        </button>
+      `;
+    })
+    .join('');
+
+  // Position the menu
+  menu.style.left = x + 'px';
+  menu.style.top = y + 'px';
+  menu.classList.add('active');
+
+  // Add click handlers
+  menu.querySelectorAll('.context-menu-item').forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      items[idx]?.action?.();
+      closeContextMenu();
+    });
+  });
+
+  // Adjust position if menu goes off-screen
+  setTimeout(() => {
+    const rect = menu.getBoundingClientRect();
+    if (rect.right > window.innerWidth) {
+      menu.style.left = (x - rect.width) + 'px';
+    }
+    if (rect.bottom > window.innerHeight) {
+      menu.style.top = (y - rect.height) + 'px';
+    }
+  }, 0);
+}
+
+function closeContextMenu() {
+  const menu = document.querySelector('#global-context-menu');
+  if (menu) {
+    menu.classList.remove('active');
+  }
+}
+
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).catch(() => {
+    // Fallback for older browsers
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
+  });
+}

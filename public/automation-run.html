@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unified Career OS - Automation Run</title>
+    <link rel="stylesheet" href="/styles-lab.css" />
+  </head>
+  <body class="app-shell page-automation">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/dashboard.html">
+          <span class="brand-mark">OS</span>
+          <span class="brand-copy">
+            <span class="brand-title">Unified Career OS</span>
+            <span class="brand-subtitle">Automation Ops</span>
+          </span>
+        </a>
+
+        <nav class="topnav" aria-label="Primary">
+          <a class="nav-link" data-nav="dashboard" href="/dashboard.html">Dashboard</a>
+          <a class="nav-link" data-nav="pipeline" href="/pipeline.html">Pipeline</a>
+          <a class="nav-link" data-nav="capture" href="/capture.html">Capture</a>
+          <a class="nav-link" data-nav="automation" href="/automation.html">Automation</a>
+          <a class="nav-link" data-nav="profile" href="/profile.html">Profile</a>
+          <a class="nav-link" data-nav="docs" href="/docs.html">Docs</a>
+        </nav>
+
+        <div class="top-actions">
+          <div class="avatar-dropdown">
+            <button class="avatar-btn" id="avatar-toggle" type="button" title="Profile & Settings">
+              <span class="avatar-circle">A</span>
+            </button>
+            <div class="dropdown-menu profile-dropdown" id="profile-dropdown">
+              <div class="dropdown-header">
+                <span class="dropdown-title">Account</span>
+              </div>
+              <a href="/profile.html" class="dropdown-item">Profile & Settings</a>
+              <a href="#" class="dropdown-item">Preferences</a>
+              <a href="#" class="dropdown-item">Integrations</a>
+              <div class="dropdown-divider"></div>
+              <a href="#" class="dropdown-item">Help & Support</a>
+              <a href="#" class="dropdown-item">Sign Out</a>
+            </div>
+          </div>
+          <button id="global-refresh-btn" class="btn" type="button">Refresh</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-headline">
+      <p class="page-headline-line">
+        <span class="page-headline-title">Automation</span>
+        <span class="page-headline-copy">Inspect one run with step-level output and raw payload.</span>
+        <span id="automation-run-headline-status" class="hero-subtitle">Loading run detail...</span>
+      </p>
+    </div>
+
+    <main class="viewport">
+      <section class="workspace automation-run-workspace">
+        <article class="surface panel automation-run-overview panel-flex panel-primary">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Run Summary</h2>
+              <p class="panel-subtitle">What executed, when it ran, and whether it succeeded.</p>
+            </div>
+            <a class="text-link" href="/automation.html">Back To Automation</a>
+          </div>
+          <p id="automation-run-title" class="hero-title">Automation Run Detail</p>
+          <p id="automation-run-subtitle" class="hero-subtitle">Loading...</p>
+          <div id="automation-run-tags" class="pill-row"></div>
+          <div id="automation-run-error" class="automation-status" style="display: none;"></div>
+        </article>
+
+        <article class="surface panel automation-run-steps panel-flex">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Step Timeline</h2>
+              <p class="panel-subtitle">Step-by-step execution details and outputs.</p>
+            </div>
+          </div>
+          <ul id="automation-run-steps" class="card-list panel-scroll"></ul>
+        </article>
+
+        <article class="surface panel automation-run-raw panel-flex">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Raw Payload</h2>
+              <p class="panel-subtitle">Complete run JSON for debugging and audit trails.</p>
+            </div>
+          </div>
+          <pre id="automation-run-raw" class="code-block panel-scroll"></pre>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="/scripts/automation-run.js"></script>
+  </body>
+</html>

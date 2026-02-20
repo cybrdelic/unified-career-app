@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unified Career OS - Pipeline</title>
+    <link rel="stylesheet" href="/styles-lab.css" />
+  </head>
+  <body class="app-shell page-pipeline">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/dashboard.html">
+          <span class="brand-mark">OS</span>
+          <span class="brand-copy">
+            <span class="brand-title">Unified Career OS</span>
+            <span class="brand-subtitle">Pipeline Workspace</span>
+          </span>
+        </a>
+
+        <nav class="topnav" aria-label="Primary">
+          <a class="nav-link" data-nav="dashboard" href="/dashboard.html">Dashboard</a>
+          <a class="nav-link" data-nav="pipeline" href="/pipeline.html">Pipeline</a>
+          <a class="nav-link" data-nav="capture" href="/capture.html">Capture</a>
+          <a class="nav-link" data-nav="automation" href="/automation.html">Automation</a>
+          <a class="nav-link" data-nav="profile" href="/profile.html">Profile</a>
+          <a class="nav-link" data-nav="docs" href="/docs.html">Docs</a>
+        </nav>
+
+        <div class="top-actions">
+          <div class="avatar-dropdown">
+            <button class="avatar-btn" id="avatar-toggle" type="button" title="Profile & Settings">
+              <span class="avatar-circle">A</span>
+            </button>
+            <div class="dropdown-menu profile-dropdown" id="profile-dropdown">
+              <div class="dropdown-header">
+                <span class="dropdown-title">Account</span>
+              </div>
+              <a href="/profile.html" class="dropdown-item">Profile & Settings</a>
+              <a href="#" class="dropdown-item">Preferences</a>
+              <a href="#" class="dropdown-item">Integrations</a>
+              <div class="dropdown-divider"></div>
+              <a href="#" class="dropdown-item">Help & Support</a>
+              <a href="#" class="dropdown-item">Sign Out</a>
+            </div>
+          </div>
+          <button id="global-refresh-btn" class="btn" type="button">Refresh</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-headline">
+      <p class="page-headline-line">
+        <span class="page-headline-title">Pipeline</span>
+        <span class="page-headline-copy">Manage and track all your opportunities.</span>
+        <span id="pipeline-status" class="hero-subtitle">Loading...</span>
+      </p>
+    </div>
+
+    <main class="viewport">
+      <section class="workspace pipeline-workspace">
+        <aside class="pipeline-rail">
+          <article class="surface panel pipeline-control panel-flex panel-primary">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Controls</h2>
+                <p class="panel-subtitle">Switch view and metrics.</p>
+              </div>
+            </div>
+            <div class="toggle-row">
+              <button id="view-pipeline-btn" class="toggle-btn active" type="button">Pipeline</button>
+              <button id="view-grid-btn" class="toggle-btn" type="button">Grid</button>
+            </div>
+            <div id="pipeline-metrics" class="stats-grid"></div>
+          </article>
+
+          <article class="surface panel panel-insights panel-flex">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Pipeline Insights</h2>
+                <p class="panel-subtitle">Flow analysis and bottlenecks.</p>
+              </div>
+            </div>
+            <ul id="pipeline-insights" class="card-list panel-scroll"></ul>
+          </article>
+        </aside>
+
+        <article class="surface panel panel-flex pipeline-board-panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Execution Board</h2>
+              <p class="panel-subtitle">Status updates with immediate operational feedback.</p>
+            </div>
+          </div>
+          <div id="pipeline-board" class="panel-scroll"></div>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="/scripts/pipeline.js"></script>
+  </body>
+</html>

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unified Career OS - Dashboard</title>
+    <link rel="stylesheet" href="/styles-lab.css" />
+  </head>
+  <body class="app-shell page-dashboard">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/dashboard.html">
+          <span class="brand-mark">OS</span>
+          <span class="brand-copy">
+            <span class="brand-title">Unified Career OS</span>
+            <span class="brand-subtitle">Command Dashboard</span>
+          </span>
+        </a>
+
+        <nav class="topnav" aria-label="Primary">
+          <a class="nav-link" data-nav="dashboard" href="/dashboard.html">Dashboard</a>
+          <a class="nav-link" data-nav="pipeline" href="/pipeline.html">Pipeline</a>
+          <a class="nav-link" data-nav="capture" href="/capture.html">Capture</a>
+          <a class="nav-link" data-nav="automation" href="/automation.html">Automation</a>
+          <a class="nav-link" data-nav="profile" href="/profile.html">Profile</a>
+          <a class="nav-link" data-nav="docs" href="/docs.html">Docs</a>
+        </nav>
+
+        <div class="top-actions">
+          <div class="avatar-dropdown">
+            <button class="avatar-btn" id="avatar-toggle" type="button" title="Profile & Settings">
+              <span class="avatar-circle">A</span>
+            </button>
+            <div class="dropdown-menu profile-dropdown" id="profile-dropdown">
+              <div class="dropdown-header">
+                <span class="dropdown-title">Account</span>
+              </div>
+              <a href="/profile.html" class="dropdown-item">Profile & Settings</a>
+              <a href="#" class="dropdown-item">Preferences</a>
+              <a href="#" class="dropdown-item">Integrations</a>
+              <div class="dropdown-divider"></div>
+              <a href="#" class="dropdown-item">Help & Support</a>
+              <a href="#" class="dropdown-item">Sign Out</a>
+            </div>
+          </div>
+          <button id="global-refresh-btn" class="btn" type="button">Refresh</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-headline">
+      <p class="page-headline-line">
+        <span class="page-headline-title">Dashboard</span>
+        <span class="page-headline-copy">Quick overview of everything happening right now.</span>
+        <span id="dashboard-status" class="hero-subtitle">Loading...</span>
+      </p>
+      <div class="dashboard-header-icons">
+        <button class="header-icon" id="next-steps-btn" type="button" title="View next steps">
+          <span>→</span>
+          <span class="icon-label">Next Steps</span>
+        </button>
+        <div id="next-steps-dropdown" class="dropdown-menu dropdown-collapsed">
+          <ul id="next-steps-list" class="card-list"></ul>
+        </div>
+        <button class="header-icon" id="runs-btn" type="button" title="View recent runs">
+          <span>⚡</span>
+          <span class="icon-label">Runs</span>
+        </button>
+        <div id="runs-dropdown" class="dropdown-menu dropdown-collapsed">
+          <ul id="runs-list" class="card-list"></ul>
+        </div>
+        <div class="header-alerts">
+          <button class="alert-icon" data-alert="risk" type="button" title="View issues">
+            <span class="alert-badge">⚠️</span>
+            <span class="alert-count" data-alert-type="risk">0</span>
+          </button>
+          <button class="alert-icon" data-alert="opportunity" type="button" title="View opportunities">
+            <span class="alert-badge">✨</span>
+            <span class="alert-count" data-alert-type="opportunity">0</span>
+          </button>
+          <button class="alert-icon" data-alert="warning" type="button" title="View warnings">
+            <span class="alert-badge">🔔</span>
+            <span class="alert-count" data-alert-type="warning">0</span>
+          </button>
+        </div>
+        <div id="alerts-dropdown" class="dropdown-menu dropdown-collapsed">
+          <ul id="alerts-list" class="card-list"></ul>
+        </div>
+      </div>
+    </div>
+
+    <main class="viewport">
+      <section class="workspace dashboard-workspace">
+        <!-- Analytics Cards Row 1 -->
+        <div class="dashboard-analytics dashboard-analytics-row1">
+          <article class="surface panel analytics-card panel-flex">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Pipeline Momentum</h2>
+                <p class="panel-subtitle">Applications by stage.</p>
+              </div>
+              <div class="chart-metric" id="pipeline-metric">--</div>
+            </div>
+            <div class="analytics-chart-container">
+              <div id="analytics-pipeline" class="analytics-chart analytics-bar-chart"></div>
+              <ul class="chart-legend" id="pipeline-legend"></ul>
+            </div>
+          </article>
+
+          <article class="surface panel analytics-card panel-flex">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Automation Health</h2>
+                <p class="panel-subtitle">Reliability score.</p>
+              </div>
+              <div class="chart-metric health-score" id="health-metric">--%</div>
+            </div>
+            <div class="analytics-chart-container">
+              <div id="analytics-automation" class="analytics-chart analytics-donut-chart"></div>
+              <ul class="chart-legend" id="automation-legend"></ul>
+            </div>
+          </article>
+
+          <article class="surface panel analytics-card panel-flex">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Profile Readiness</h2>
+                <p class="panel-subtitle">Completion status.</p>
+              </div>
+              <div class="chart-metric" id="profile-metric">--%</div>
+            </div>
+            <div class="analytics-chart-container">
+              <div id="analytics-profile" class="analytics-chart analytics-progress-chart"></div>
+              <ul class="chart-legend" id="profile-legend"></ul>
+            </div>
+          </article>
+        </div>
+
+        <!-- Analytics Cards Row 2 -->
+        <div class="dashboard-analytics dashboard-analytics-row2">
+          <article class="surface panel analytics-card panel-flex">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Job Source Distribution</h2>
+                <p class="panel-subtitle">Where your jobs come from.</p>
+              </div>
+            </div>
+            <div class="analytics-chart-container">
+              <div id="analytics-sources" class="analytics-chart analytics-pie-chart"></div>
+              <ul class="chart-legend" id="sources-legend"></ul>
+            </div>
+          </article>
+
+          <article class="surface panel analytics-card panel-flex">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Application Timeline</h2>
+                <p class="panel-subtitle">Trend over last 30 days.</p>
+              </div>
+            </div>
+            <div class="analytics-chart-container">
+              <div id="analytics-timeline" class="analytics-chart analytics-line-chart"></div>
+              <ul class="chart-legend" id="timeline-legend"></ul>
+            </div>
+          </article>
+
+          <article class="surface panel analytics-card panel-flex">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Response Metrics</h2>
+                <p class="panel-subtitle">Interview & offer progression.</p>
+              </div>
+            </div>
+            <div class="analytics-chart-container">
+              <div id="analytics-responses" class="analytics-chart analytics-funnel-chart"></div>
+              <ul class="chart-legend" id="responses-legend"></ul>
+            </div>
+          </article>
+        </div>
+
+        <!-- Automation Status -->
+        <article class="surface panel panel-automation panel-flex">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Automation Status</h2>
+              <p class="panel-subtitle">Last run state and history.</p>
+            </div>
+          </div>
+          <div id="automation-status" class="automation-status"></div>
+          <div id="dashboard-automation-progress" class="automation-live-progress"></div>
+          <ul id="automation-history" class="card-list panel-scroll dashboard-automation-history"></ul>
+        </article>
+      </section>
+    </main>
+
+    <!-- Chart Detail Panel -->
+    <div class="chart-detail-panel" id="chart-detail-panel">
+      <div class="chart-detail-content">
+        <div class="detail-header">
+          <h2 class="detail-title" id="detail-title">Chart Details</h2>
+          <button class="detail-close-btn" id="detail-close-btn" type="button" title="Close details">✕</button>
+        </div>
+        <div id="detail-body"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/scripts/dashboard.js"></script>
+  </body>
+</html>
+

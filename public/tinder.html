@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unified Career OS - Tinder Mode</title>
+    <link rel="stylesheet" href="/styles-lab.css" />
+  </head>
+  <body class="app-shell page-tinder">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/dashboard.html">
+          <span class="brand-mark">OS</span>
+          <span class="brand-copy">
+            <span class="brand-title">Unified Career OS</span>
+            <span class="brand-subtitle">Tinder Review Mode</span>
+          </span>
+        </a>
+
+        <nav class="topnav" aria-label="Primary">
+          <a class="nav-link" data-nav="dashboard" href="/dashboard.html">Dashboard</a>
+          <a class="nav-link" data-nav="pipeline" href="/pipeline.html">Pipeline</a>
+          <a class="nav-link" data-nav="tinder" href="/tinder.html">Tinder</a>
+          <a class="nav-link" data-nav="capture" href="/capture.html">Capture</a>
+          <a class="nav-link" data-nav="automation" href="/automation.html">Automation</a>
+          <a class="nav-link" data-nav="profile" href="/profile.html">Profile</a>
+          <a class="nav-link" data-nav="docs" href="/docs.html">Docs</a>
+        </nav>
+
+        <div class="top-actions">
+          <div class="avatar-dropdown">
+            <button class="avatar-btn" id="avatar-toggle" type="button" title="Profile & Settings">
+              <span class="avatar-circle">A</span>
+            </button>
+            <div class="dropdown-menu profile-dropdown" id="profile-dropdown">
+              <div class="dropdown-header">
+                <span class="dropdown-title">Account</span>
+              </div>
+              <a href="/profile.html" class="dropdown-item">Profile & Settings</a>
+              <a href="#" class="dropdown-item">Preferences</a>
+              <a href="#" class="dropdown-item">Integrations</a>
+              <div class="dropdown-divider"></div>
+              <a href="#" class="dropdown-item">Help & Support</a>
+              <a href="#" class="dropdown-item">Sign Out</a>
+            </div>
+          </div>
+          <button id="global-refresh-btn" class="btn" type="button">Refresh</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-headline">
+      <p class="page-headline-line">
+        <span class="page-headline-title">Tinder Mode</span>
+        <span class="page-headline-copy">Rapidly triage radar jobs into interested or hidden outcomes.</span>
+        <span id="tinder-status" class="hero-subtitle">Loading queue...</span>
+      </p>
+    </div>
+
+    <main class="viewport">
+      <section class="workspace tinder-workspace">
+        <article class="surface panel tinder-overview panel-flex">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Triage Command</h2>
+              <p class="panel-subtitle">Switch modes and monitor triage throughput live.</p>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <button id="jobs-view-list-btn" class="toggle-btn" type="button">List</button>
+            <button id="jobs-view-tinder-btn" class="toggle-btn active" type="button">Tinder</button>
+          </div>
+          <div class="toggle-row">
+            <button id="jobs-filter-all-btn" class="toggle-btn active" type="button">All Jobs</button>
+            <button id="jobs-filter-founder-btn" class="toggle-btn" type="button">Follower Signals</button>
+          </div>
+          <div id="tinder-metrics" class="stats-grid"></div>
+          <div class="pill-row">
+            <span class="pill">Shortcuts: Left skip, Right save, Up save + lead</span>
+          </div>
+        </article>
+
+        <article class="surface panel panel-insights panel-flex">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Triage Insights</h2>
+              <p class="panel-subtitle">Signal quality, queue pressure, and decision cadence.</p>
+            </div>
+          </div>
+          <ul id="tinder-insights" class="card-list panel-scroll"></ul>
+        </article>
+
+        <article class="surface panel tinder-main panel-flex panel-primary">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Triage Stage</h2>
+              <p class="panel-subtitle">High-speed decision workflow optimized for lead promotion.</p>
+            </div>
+          </div>
+          <div class="tinder-main-body">
+            <div id="jobs-queue" class="panel-scroll"></div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="/scripts/tinder.js"></script>
+  </body>
+</html>

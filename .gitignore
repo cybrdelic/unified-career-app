@@ -1,0 +1,54 @@
+node_modules
+data/*.db
+data/*.db-shm
+data/*.db-wal
+tmp-import/
+tmp-*.db
+tmp-*.log
+# Dependencies
+package-lock.json
+yarn.lock
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE & Editor
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-project
+*.sublime-workspace
+
+# Build outputs
+dist/
+build/
+out/
+.next/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Database & Cache
+local.db
+.cache/
+
+# OS Files
+Thumbs.db
+*.tmp
+
+# Testing
+coverage/
+.nyc_output/
+
+# Misc
+.tmp/
+*.bak

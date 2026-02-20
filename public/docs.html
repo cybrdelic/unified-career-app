@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unified Career OS - Docs</title>
+    <link rel="stylesheet" href="/styles-lab.css" />
+  </head>
+  <body class="app-shell page-docs">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/dashboard.html">
+          <span class="brand-mark">OS</span>
+          <span class="brand-copy">
+            <span class="brand-title">Unified Career OS</span>
+            <span class="brand-subtitle">Docs & Playbooks</span>
+          </span>
+        </a>
+
+        <nav class="topnav" aria-label="Primary">
+          <a class="nav-link" data-nav="dashboard" href="/dashboard.html">Dashboard</a>
+          <a class="nav-link" data-nav="pipeline" href="/pipeline.html">Pipeline</a>
+          <a class="nav-link" data-nav="capture" href="/capture.html">Capture</a>
+          <a class="nav-link" data-nav="automation" href="/automation.html">Automation</a>
+          <a class="nav-link" data-nav="profile" href="/profile.html">Profile</a>
+          <a class="nav-link" data-nav="docs" href="/docs.html">Docs</a>
+        </nav>
+
+        <div class="top-actions">
+          <div class="avatar-dropdown">
+            <button class="avatar-btn" id="avatar-toggle" type="button" title="Profile & Settings">
+              <span class="avatar-circle">A</span>
+            </button>
+            <div class="dropdown-menu profile-dropdown" id="profile-dropdown">
+              <div class="dropdown-header">
+                <span class="dropdown-title">Account</span>
+              </div>
+              <a href="/profile.html" class="dropdown-item">Profile & Settings</a>
+              <a href="#" class="dropdown-item">Preferences</a>
+              <a href="#" class="dropdown-item">Integrations</a>
+              <div class="dropdown-divider"></div>
+              <a href="#" class="dropdown-item">Help & Support</a>
+              <a href="#" class="dropdown-item">Sign Out</a>
+            </div>
+          </div>
+          <button id="global-refresh-btn" class="btn" type="button">Refresh</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-headline">
+      <p class="page-headline-line">
+        <span class="page-headline-title">Docs</span>
+        <span class="page-headline-copy">Search, filter, and open operational guidance quickly.</span>
+        <span id="docs-status" class="hero-subtitle">Loading documentation index...</span>
+      </p>
+    </div>
+
+    <main class="viewport">
+      <section class="workspace docs-workspace">
+        <article class="surface panel docs-command panel-flex panel-primary">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Knowledge Command</h2>
+              <p class="panel-subtitle">Search and route operational playbooks by workflow stage.</p>
+            </div>
+          </div>
+          <div class="docs-search-row">
+            <input id="docs-search" class="input-field" placeholder="Search docs by title, topic, workflow..." />
+            <button id="docs-clear-search" class="btn" type="button">Clear</button>
+          </div>
+          <div id="docs-categories" class="docs-categories"></div>
+        </article>
+
+        <article class="surface panel panel-insights panel-flex">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Knowledge Insights</h2>
+              <p class="panel-subtitle">Coverage by domain and current search signal quality.</p>
+            </div>
+          </div>
+          <ul id="docs-insights" class="card-list panel-scroll"></ul>
+        </article>
+
+        <article class="surface panel docs-grid-panel panel-flex">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Clickable Sections</h2>
+              <p class="panel-subtitle">Select any section to open full guidance.</p>
+            </div>
+            <span id="docs-results-count" class="pill">0 results</span>
+          </div>
+          <ul id="docs-grid" class="docs-grid panel-scroll"></ul>
+        </article>
+
+        <article class="surface panel docs-reader panel-flex">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Reader</h2>
+              <p class="panel-subtitle">Detailed guidance for the selected section.</p>
+            </div>
+          </div>
+          <div id="docs-reader-body" class="docs-reader-body panel-scroll"></div>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="/scripts/docs.js"></script>
+  </body>
+</html>

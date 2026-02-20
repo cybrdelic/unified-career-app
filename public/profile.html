@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unified Career OS - Profile</title>
+    <link rel="stylesheet" href="/styles-lab.css" />
+  </head>
+  <body class="app-shell page-profile">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/dashboard.html">
+          <span class="brand-mark">OS</span>
+          <span class="brand-copy">
+            <span class="brand-title">Unified Career OS</span>
+            <span class="brand-subtitle">Profile & Resume Lab</span>
+          </span>
+        </a>
+
+        <nav class="topnav" aria-label="Primary">
+          <a class="nav-link" data-nav="dashboard" href="/dashboard.html">Dashboard</a>
+          <a class="nav-link" data-nav="pipeline" href="/pipeline.html">Pipeline</a>
+          <a class="nav-link" data-nav="capture" href="/capture.html">Capture</a>
+          <a class="nav-link" data-nav="automation" href="/automation.html">Automation</a>
+          <a class="nav-link" data-nav="profile" href="/profile.html">Profile</a>
+          <a class="nav-link" data-nav="docs" href="/docs.html">Docs</a>
+        </nav>
+
+        <div class="top-actions">
+          <div class="avatar-dropdown">
+            <button class="avatar-btn" id="avatar-toggle" type="button" title="Profile & Settings">
+              <span class="avatar-circle">A</span>
+            </button>
+            <div class="dropdown-menu profile-dropdown" id="profile-dropdown">
+              <div class="dropdown-header">
+                <span class="dropdown-title">Account</span>
+              </div>
+              <a href="/profile.html" class="dropdown-item">Profile & Settings</a>
+              <a href="#" class="dropdown-item">Preferences</a>
+              <a href="#" class="dropdown-item">Integrations</a>
+              <div class="dropdown-divider"></div>
+              <a href="#" class="dropdown-item">Help & Support</a>
+              <a href="#" class="dropdown-item">Sign Out</a>
+            </div>
+          </div>
+          <button id="global-refresh-btn" class="btn" type="button">Refresh</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-headline">
+      <p class="page-headline-line">
+        <span class="page-headline-title">Profile</span>
+        <span class="page-headline-copy">Manage resume variants, edit content, and preview final format.</span>
+        <span id="profile-status" class="hero-subtitle">Loading resume workspace...</span>
+      </p>
+    </div>
+
+    <main class="viewport">
+      <section class="workspace profile-workspace">
+        <article class="surface panel profile-settings panel-flex">
+          <div class="settings-container">
+            <!-- Vertical Settings Tabs -->
+            <div class="settings-tabs">
+              <button class="settings-tab active" data-tab="job-preferences">
+                <span class="tab-icon">💼</span>
+                <span class="tab-label">Job Preferences</span>
+              </button>
+              <button class="settings-tab" data-tab="career-settings">
+                <span class="tab-icon">🎯</span>
+                <span class="tab-label">Career</span>
+              </button>
+              <button class="settings-tab" data-tab="account-settings">
+                <span class="tab-icon">⚙️</span>
+                <span class="tab-label">Account</span>
+              </button>
+              <button class="settings-tab" data-tab="resume-editor">
+                <span class="tab-icon">📝</span>
+                <span class="tab-label">Editor</span>
+              </button>
+              <button class="settings-tab" data-tab="resume-preview-tab">
+                <span class="tab-icon">👁️</span>
+                <span class="tab-label">Preview</span>
+              </button>
+              <button class="settings-tab" data-tab="resume-portfolio">
+                <span class="tab-icon">📚</span>
+                <span class="tab-label">Portfolio</span>
+              </button>
+              <button class="settings-tab" data-tab="profile-insights-tab">
+                <span class="tab-icon">💡</span>
+                <span class="tab-label">Insights</span>
+              </button>
+              <button class="settings-tab" data-tab="github-context">
+                <span class="tab-icon">🐙</span>
+                <span class="tab-label">Context</span>
+              </button>
+            </div>
+
+            <!-- Settings Content -->
+            <div class="settings-content">
+              <!-- Job Preferences Tab -->
+              <div class="settings-tab-content active" id="job-preferences">
+                <!-- Work Type Preferences -->
+                <section class="resume-form-section">
+                  <div class="section-editor-head">
+                    <p class="section-editor-title">Work Type</p>
+                  </div>
+                  <div class="preference-checkboxes">
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-remote" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>Remote</span>
+                    </label>
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-hybrid" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>Hybrid</span>
+                    </label>
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-onsite" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>On-site</span>
+                    </label>
+                  </div>
+                </section>
+
+                <!-- Job Type Preferences -->
+                <section class="resume-form-section">
+                  <div class="section-editor-head">
+                    <p class="section-editor-title">Job Types</p>
+                  </div>
+                  <div class="preference-checkboxes">
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-fulltime" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>Full-time</span>
+                    </label>
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-contract" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>Contract</span>
+                    </label>
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-parttime" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>Part-time</span>
+                    </label>
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-freelance" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>Freelance</span>
+                    </label>
+                  </div>
+                </section>
+
+                <!-- Role Preferences -->
+                <section class="resume-form-section">
+                  <div class="section-editor-head">
+                    <p class="section-editor-title">Preferred Roles</p>
+                  </div>
+                  <div class="preference-checkboxes">
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-eng" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>Engineering</span>
+                    </label>
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-design" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>Design</span>
+                    </label>
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-product" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>Product</span>
+                    </label>
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-data" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>Data</span>
+                    </label>
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-ops" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>Operations</span>
+                    </label>
+                    <label class="preference-label">
+                      <input type="checkbox" id="pref-sales" class="preference-checkbox" />
+                      <span class="preference-check"></span>
+                      <span>Sales</span>
+                    </label>
+                  </div>
+                </section>
+
+                <!-- Salary Range -->
+                <section class="resume-form-section">
+                  <div class="section-editor-head">
+                    <p class="section-editor-title">Salary Range (USD)</p>
+                  </div>
+                  <div class="salary-inputs">
+                    <label>
+                      Min
+                      <input type="number" id="salary-min" class="input-field" placeholder="100000" min="0" step="5000" />
+                    </label>
+                    <label>
+                      Max
+                      <input type="number" id="salary-max" class="input-field" placeholder="300000" min="0" step="5000" />
+                    </label>
+                  </div>
+                  <div id="salary-display" class="preference-summary" style="margin-top: 12px; font-size: 0.85rem; color: var(--ink-300);"></div>
+                </section>
+
+                <!-- Skills & Keywords -->
+                <section class="resume-form-section">
+                  <div class="section-editor-head">
+                    <p class="section-editor-title">Must-Have Skills</p>
+                  </div>
+                  <label style="display: block;">
+                    <input id="pref-skills" class="input-field" placeholder="e.g., React, TypeScript, Node.js (comma separated)" />
+                  </label>
+                  <div id="skills-tags" class="preference-tags" style="margin-top: 8px;"></div>
+                </section>
+              </div>
+
+              <!-- Career Settings Tab -->
+              <div class="settings-tab-content" id="career-settings">
+                <section class="resume-form-section">
+                  <div class="section-editor-head">
+                    <p class="section-editor-title">Career Focus</p>
+                  </div>
+                  <p style="color: var(--ink-300); font-size: 0.9rem; margin: 0;">Coming soon: Set your career goals and development focus areas.</p>
+                </section>
+              </div>
+
+              <!-- Account Settings Tab -->
+              <div class="settings-tab-content" id="account-settings">
+                <section class="resume-form-section">
+                  <div class="section-editor-head">
+                    <p class="section-editor-title">Account</p>
+                  </div>
+                  <p style="color: var(--ink-300); font-size: 0.9rem; margin: 0;">Coming soon: Manage account, notifications, and privacy settings.</p>
+                </section>
+              </div>
+
+              <!-- Resume Editor Tab -->
+              <div class="settings-tab-content" id="resume-editor">
+                <div class="editor-header" style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+                  <h3 style="margin: 0; font-size: 0.95rem; color: var(--ink-100);">Resume Editor</h3>
+                  <button id="save-resume-btn" class="btn primary" type="button" style="padding: 6px 12px; font-size: 0.85rem;">Save Resume</button>
+                </div>
+                <form id="resume-form" class="resume-form">
+                  <section class="resume-form-section">
+                    <div class="resume-form-grid">
+                      <label>
+                        Resume Title
+                        <input id="resume-title" class="input-field" required />
+                      </label>
+                      <label>
+                        Full Name
+                        <input id="resume-full-name" class="input-field" />
+                      </label>
+                      <label>
+                        Target Role
+                        <input id="resume-target-role" class="input-field" />
+                      </label>
+                      <label>
+                        Location
+                        <input id="resume-location" class="input-field" />
+                      </label>
+                      <label>
+                        Email
+                        <input id="resume-email" class="input-field" />
+                      </label>
+                      <label>
+                        Phone
+                        <input id="resume-phone" class="input-field" />
+                      </label>
+                      <label>
+                        Website
+                        <input id="resume-website" class="input-field" />
+                      </label>
+                      <label>
+                        GitHub
+                        <input id="resume-github-url" class="input-field" placeholder="https://github.com/..." />
+                      </label>
+                      <label>
+                        LinkedIn
+                        <input id="resume-linkedin-url" class="input-field" placeholder="https://linkedin.com/in/..." />
+                      </label>
+                    </div>
+                  </section>
+
+                  <section class="resume-form-section">
+                    <div class="section-editor-head">
+                      <p class="section-editor-title">Professional Summary</p>
+                    </div>
+                    <label style="display: block;">
+                      <textarea id="resume-summary" class="input-field" placeholder="Write your elevator pitch..." style="min-height: 80px; resize: vertical;"></textarea>
+                    </label>
+                  </section>
+
+                  <section class="resume-form-section">
+                    <div class="section-editor-head">
+                      <p class="section-editor-title">Technology Stack</p>
+                      <button id="add-skill-btn" class="btn" type="button" style="padding: 4px 8px; font-size: 0.75rem;">+ Add</button>
+                    </div>
+                    <label style="display: block;">
+                      <textarea id="resume-skills" class="input-field" placeholder="Languages, frameworks, tools (comma separated)" style="min-height: 60px; resize: vertical;"></textarea>
+                    </label>
+                  </section>
+
+                  <section class="resume-form-section">
+                    <div class="section-editor-head">
+                      <p class="section-editor-title">Experience</p>
+                      <button id="add-experience-btn" class="btn" type="button" style="padding: 4px 8px; font-size: 0.75rem;">+ Add</button>
+                    </div>
+                    <div id="experience-editor"></div>
+                  </section>
+
+                  <section class="resume-form-section">
+                    <div class="section-editor-head">
+                      <p class="section-editor-title">Projects</p>
+                      <button id="add-project-btn" class="btn" type="button" style="padding: 4px 8px; font-size: 0.75rem;">+ Add</button>
+                    </div>
+                    <div id="projects-editor"></div>
+                  </section>
+                </form>
+              </div>
+
+              <!-- Resume Preview Tab -->
+              <div class="settings-tab-content" id="resume-preview-tab">
+                <div id="resume-preview" class="resume-preview-shell"></div>
+              </div>
+
+              <!-- Resume Portfolio Tab -->
+              <div class="settings-tab-content" id="resume-portfolio">
+                <h3 style="margin-top: 0; font-size: 0.95rem; color: var(--ink-100);">Resume Portfolio</h3>
+                <p style="font-size: 0.85rem; color: var(--ink-300); margin: 0 0 12px 0;">Track variant coverage and readiness by target role.</p>
+                <div id="profile-metrics" class="stats-grid profile-metrics"></div>
+                <div class="hero-actions" style="margin: 12px 0;">
+                  <button id="new-resume-btn" class="btn secondary" type="button">New Resume</button>
+                  <button id="duplicate-resume-btn" class="btn" type="button">Duplicate</button>
+                  <button id="delete-resume-btn" class="btn" type="button">Delete</button>
+                </div>
+                <ul id="resume-list" class="resume-list"></ul>
+              </div>
+
+              <!-- Profile Insights Tab -->
+              <div class="settings-tab-content" id="profile-insights-tab">
+                <h3 style="margin-top: 0; font-size: 0.95rem; color: var(--ink-100);">Profile Insights</h3>
+                <p style="font-size: 0.85rem; color: var(--ink-300); margin: 0 0 12px 0;">Coverage gaps and optimization recommendations.</p>
+                <ul id="profile-insights" class="card-list"></ul>
+              </div>
+
+              <!-- GitHub Context Tab -->
+              <div class="settings-tab-content" id="github-context">
+                <h3 style="margin-top: 0; font-size: 0.95rem; color: var(--ink-100);">GitHub Context</h3>
+                <p style="font-size: 0.85rem; color: var(--ink-300); margin: 0 0 12px 0;">Use repos, skill signals, and role frequency to tune resumes.</p>
+                
+                <section class="resume-form-section">
+                  <div class="section-editor-head">
+                    <p class="section-editor-title">Top Repositories</p>
+                  </div>
+                  <ul id="context-github" class="context-list"></ul>
+                </section>
+
+                <section class="resume-form-section">
+                  <div class="section-editor-head">
+                    <p class="section-editor-title">Top Skills</p>
+                  </div>
+                  <ul id="context-skills" class="context-list"></ul>
+                </section>
+
+                <section class="resume-form-section">
+                  <div class="section-editor-head">
+                    <p class="section-editor-title">Role Signals</p>
+                  </div>
+                  <ul id="context-roles" class="context-list"></ul>
+                </section>
+
+                <section class="resume-form-section">
+                  <div class="section-editor-head">
+                    <p class="section-editor-title">Company Signals</p>
+                  </div>
+                  <ul id="context-companies" class="context-list"></ul>
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <!-- Auto-save status -->
+          <div style="padding: 12px 16px; border-top: 1px solid var(--line-700); text-align: center; font-size: 0.75rem; color: var(--ink-400); flex-shrink: 0;">
+            <span id="pref-save-status">✓ Saved</span>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="/scripts/profile.js"></script>
+  </body>
+</html>
