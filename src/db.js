@@ -24,7 +24,7 @@ export function initDb() {
   const db = getDb();
   const schema = readFileSync(SCHEMA_PATH, 'utf8');
   db.exec(schema);
-  
+
   // Migration: Add viewed_at column if it doesn't exist
   try {
     const tableInfo = db.prepare("PRAGMA table_info(jobs)").all();
@@ -36,7 +36,7 @@ export function initDb() {
   } catch (error) {
     console.error('Migration warning:', error.message);
   }
-  
+
   return db;
 }
 

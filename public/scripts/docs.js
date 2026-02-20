@@ -1,10 +1,10 @@
 import {
-  activateNav,
-  bindGlobalRefresh,
-  emptyState,
-  fetchJson,
-  renderInsightList,
-  initPremiumNavbar
+    activateNav,
+    bindGlobalRefresh,
+    emptyState,
+    fetchJson,
+    initPremiumNavbar,
+    renderInsightList
 } from './shared.js';
 
 const state = {
@@ -221,4 +221,3 @@ bindInteractions();
 refresh();
 
 initPremiumNavbar();
-

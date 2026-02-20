@@ -313,8 +313,8 @@ Text inputs show visual feedback on focus.
 ### HTML Usage:
 
 ```html
-<input 
-  type="text" 
+<input
+  type="text"
   placeholder="Start typing..."
   class="input-field"
 />
@@ -466,6 +466,6 @@ All patterns use these white lab design variables:
 
 ---
 
-**Generated:** Feb 19, 2026  
-**Design System:** White Lab Aesthetic  
+**Generated:** Feb 19, 2026
+**Design System:** White Lab Aesthetic
 **Last Updated:** Command Palette, Full Pattern Suite Implementation

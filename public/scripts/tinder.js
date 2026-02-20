@@ -1,17 +1,17 @@
 import {
-  JOB_STATUS_ORDER,
-  activateNav,
-  bindGlobalRefresh,
-  createApplicationFromJob,
-  createStatusSelect,
-  emptyState,
-  fetchJson,
-  formatDate,
-  markJobAsViewed,
-  renderInsightList,
-  setJobStatus,
-  startAutoRefresh,
-  initPremiumNavbar
+    JOB_STATUS_ORDER,
+    activateNav,
+    bindGlobalRefresh,
+    createApplicationFromJob,
+    createStatusSelect,
+    emptyState,
+    fetchJson,
+    formatDate,
+    initPremiumNavbar,
+    markJobAsViewed,
+    renderInsightList,
+    setJobStatus,
+    startAutoRefresh
 } from './shared.js';
 
 const VIEW_MODE_KEY = 'uca_tinder_view_mode';
@@ -513,4 +513,3 @@ refresh();
 startAutoRefresh(refresh, 15000);
 
 initPremiumNavbar();
-

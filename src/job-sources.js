@@ -557,12 +557,12 @@ export async function ingestExternalJobSources(db, options = {}) {
 
   for (let i = 0; i < adapters.length; i++) {
     const adapter = adapters[i];
-    
+
     // Add respectful delay between sources (skip first iteration)
     if (i > 0) {
       await sleep(DELAY_BETWEEN_SOURCES_MS);
     }
-    
+
     try {
       const rows = await adapter.fn(keywordProfile, maxPerSource);
       const validRows = rows.filter(validateIngestRow).filter(row => row.match_score >= MIN_MATCH_SCORE);

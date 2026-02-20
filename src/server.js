@@ -1,14 +1,14 @@
 import express from 'express';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+    getAutomationHistory,
+    getAutomationRun,
+    getAutomationStatus,
+    triggerAutomationRun
+} from './automation.js';
 import { initDb } from './db.js';
 import { importLegacyData } from './import-legacy.js';
-import {
-  getAutomationHistory,
-  getAutomationRun,
-  getAutomationStatus,
-  triggerAutomationRun
-} from './automation.js';
 import { ingestExternalJobSources } from './job-sources.js';
 
 const SRC_DIR = dirname(fileURLToPath(import.meta.url));
@@ -2306,7 +2306,7 @@ app.post('/api/jobs/:id/mark-viewed', (req, res) => {
   if (!job.viewed_at) {
     db.prepare('UPDATE jobs SET viewed_at = CURRENT_TIMESTAMP WHERE id = ?').run(id);
   }
-  
+
   res.json({ ok: true, viewed: true });
 });
 
@@ -2719,12 +2719,12 @@ const MINIMUM_INTERVAL_MINUTES = 120; // Enforce minimum 2 hour interval to resp
 const automationIntervalMinutes = Number(process.env.AUTOMATION_INTERVAL_MINUTES || 0);
 if (Number.isFinite(automationIntervalMinutes) && automationIntervalMinutes > 0) {
   const safeInterval = Math.max(automationIntervalMinutes, MINIMUM_INTERVAL_MINUTES);
-  
+
   if (safeInterval > automationIntervalMinutes) {
     console.log(`⚠️  Requested interval ${automationIntervalMinutes}m is too aggressive.`);
     console.log(`   Enforcing minimum safe interval of ${MINIMUM_INTERVAL_MINUTES}m to respect API rate limits.`);
   }
-  
+
   setInterval(() => {
     try {
       triggerAutomationRun(db, 'full', { triggeredBy: 'scheduler' });

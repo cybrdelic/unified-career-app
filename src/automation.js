@@ -1,7 +1,7 @@
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
 import { importLegacyData } from './import-legacy.js';
 import { ingestExternalJobSources } from './job-sources.js';
 

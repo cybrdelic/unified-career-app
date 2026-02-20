@@ -1,15 +1,15 @@
 import {
-  APP_STATUS_ORDER,
-  activateNav,
-  ageInDays,
-  bindGlobalRefresh,
-  createStatusSelect,
-  fetchJson,
-  formatDate,
-  renderInsightList,
-  startAutoRefresh,
-  setApplicationStatus,
-  initPremiumNavbar
+    APP_STATUS_ORDER,
+    activateNav,
+    ageInDays,
+    bindGlobalRefresh,
+    createStatusSelect,
+    fetchJson,
+    formatDate,
+    initPremiumNavbar,
+    renderInsightList,
+    setApplicationStatus,
+    startAutoRefresh
 } from './shared.js';
 
 const VIEW_MODE_KEY = 'uca_pipeline_view_mode';
@@ -307,4 +307,3 @@ refresh();
 startAutoRefresh(refresh, 15000);
 
 initPremiumNavbar();
-

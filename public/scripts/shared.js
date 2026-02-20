@@ -264,7 +264,7 @@ export function initPremiumNavbar() {
   // Update Active Nav Link
   updateActiveNavLink();
   window.addEventListener('hashchange', updateActiveNavLink);
-  
+
   // Keyboard Shortcuts Hint on Refresh Button
   const refreshBtn = document.querySelector('#global-refresh-btn');
   if (refreshBtn) {
@@ -327,15 +327,15 @@ function initAvatarDropdown() {
 function updateActiveNavLink() {
   const currentPath = window.location.pathname;
   const navLinks = document.querySelectorAll('.nav-link');
-  
+
   navLinks.forEach(link => {
     const href = link.getAttribute('href');
     // Match if href matches current path or if we're on the default page
     const isActive = href && (
-      currentPath.includes(href.replace('//', '/')) || 
+      currentPath.includes(href.replace('//', '/')) ||
       (currentPath === '/' && href === '/dashboard.html')
     );
-    
+
     if (isActive) {
       link.classList.add('active');
     } else {
@@ -351,9 +351,9 @@ function initCommandPalette() {
     palette.className = 'cmd-palette';
     palette.innerHTML = `
       <div class="cmd-palette-content">
-        <input 
-          type="text" 
-          class="cmd-palette-input" 
+        <input
+          type="text"
+          class="cmd-palette-input"
           placeholder="Type a command or search... (Esc to close)"
           aria-label="Search commands"
         />
@@ -381,18 +381,18 @@ function initCommandPalette() {
   ];
 
   function renderResults(query = '') {
-    const filtered = query.length === 0 
-      ? commands 
-      : commands.filter(cmd => 
+    const filtered = query.length === 0
+      ? commands
+      : commands.filter(cmd =>
           cmd.label.toLowerCase().includes(query.toLowerCase()) ||
           cmd.id.toLowerCase().includes(query.toLowerCase())
         );
 
-    results.innerHTML = filtered.length === 0 
+    results.innerHTML = filtered.length === 0
       ? '<div class="empty-state" style="padding: 40px 20px;"><div style="font-size: 2rem; margin-bottom: 12px;">❌</div><div class="empty-state-title">No commands found</div><div class="empty-state-copy">Try searching for a different command</div></div>'
       : filtered.map((cmd, idx) => `
-          <button 
-            class="cmd-palette-item ${idx === 0 ? 'selected' : ''}" 
+          <button
+            class="cmd-palette-item ${idx === 0 ? 'selected' : ''}"
             data-id="${cmd.id}"
             role="option"
           >
@@ -485,7 +485,7 @@ function initCommandPalette() {
 function openTinderMode() {
   // Create or show Tinder mode shell
   let tinderShell = document.querySelector('.tinder-mode-shell');
-  
+
   if (!tinderShell) {
     // Initialize Tinder job queue and state
     window.tinderState = {
@@ -500,7 +500,7 @@ function openTinderMode() {
         { company: 'WaveApp Co', title: 'Product Manager', description: 'Own the product strategy and roadmap for our mobile app. Work closely with engineering and design to ship amazing features.\n\nRemote • Austin, TX • $130-170K', tags: ['Remote', 'Product', 'Mobile'] },
       ]
     };
-    
+
     tinderShell = document.createElement('div');
     tinderShell.className = 'tinder-mode-shell';
     tinderShell.innerHTML = `
@@ -553,11 +553,11 @@ function openTinderMode() {
       </div>
     `;
     document.body.appendChild(tinderShell);
-    
+
     // Set up keyboard controls for Tinder mode
     setupTinderKeyboardControls();
   }
-  
+
   document.body.classList.add('tinder-mode');
 }
 
@@ -566,11 +566,11 @@ function setupTinderKeyboardControls() {
   if (window.tinderKeyHandler) {
     document.removeEventListener('keydown', window.tinderKeyHandler);
   }
-  
+
   // Create handler function
   window.tinderKeyHandler = (e) => {
     if (!document.body.classList.contains('tinder-mode')) return;
-    
+
     switch(e.key) {
       case 'ArrowLeft':
         e.preventDefault();
@@ -586,14 +586,14 @@ function setupTinderKeyboardControls() {
         break;
     }
   };
-  
+
   // Add new listener
   document.addEventListener('keydown', window.tinderKeyHandler);
 }
 
 function tinderKeyHandler(e) {
   if (!document.body.classList.contains('tinder-mode')) return;
-  
+
   switch(e.key) {
     case 'ArrowLeft':
       e.preventDefault();
@@ -627,13 +627,13 @@ function tinderSkip() {
     console.log('Queue complete!');
     return;
   }
-  
+
   const card = document.querySelector('#tinder-current-card');
   if (card) {
     card.style.transition = 'all 300ms ease';
     card.style.transform = 'translateX(-150%) rotate(-15deg)';
     card.style.opacity = '0';
-    
+
     setTimeout(() => {
       window.tinderState.currentIndex++;
       loadNextCard();
@@ -647,16 +647,16 @@ function tinderSave() {
     console.log('Queue complete!');
     return;
   }
-  
+
   window.tinderState.saved++;
   updateTinderStats();
-  
+
   const card = document.querySelector('#tinder-current-card');
   if (card) {
     card.style.transition = 'all 300ms ease';
     card.style.transform = 'translateX(150%) rotate(15deg)';
     card.style.opacity = '0';
-    
+
     setTimeout(() => {
       window.tinderState.currentIndex++;
       loadNextCard();
@@ -670,17 +670,17 @@ function tinderPromote() {
     console.log('Queue complete!');
     return;
   }
-  
+
   window.tinderState.promoted++;
   window.tinderState.saved++;
   updateTinderStats();
-  
+
   const card = document.querySelector('#tinder-current-card');
   if (card) {
     card.style.transition = 'all 300ms ease';
     card.style.transform = 'translateY(-150%) scale(0.8)';
     card.style.opacity = '0';
-    
+
     setTimeout(() => {
       window.tinderState.currentIndex++;
       loadNextCard();
@@ -695,10 +695,10 @@ function loadNextCard() {
     showEndScreen();
     return;
   }
-  
+
   const job = window.tinderState.jobs[window.tinderState.currentIndex];
   const card = document.querySelector('#tinder-current-card');
-  
+
   if (card) {
     card.innerHTML = `
       <div class="tinder-card-company">${job.company}</div>
@@ -708,7 +708,7 @@ function loadNextCard() {
         ${job.tags.map(tag => `<span class="tinder-tag">${tag}</span>`).join('')}
       </div>
     `;
-    
+
     // Reset animation styles
     card.style.transition = 'all 300ms ease';
     card.style.transform = 'translateX(0) rotate(0)';
@@ -768,7 +768,7 @@ export function initContextMenus() {
   // Global context menu handling
   document.addEventListener('contextmenu', (e) => {
     const target = e.target;
-    
+
     // Job cards (pipeline, capture, etc)
     if (target.closest('.app-card')) {
       e.preventDefault();
@@ -857,7 +857,7 @@ function showInputContextMenu(e, input) {
   }
   items.push({ divider: true });
   items.push({ label: '🔤 Select All', action: () => input.select() });
-  
+
   if (input.value) {
     items.push({ label: '🗑️ Clear', action: () => { input.value = ''; input.dispatchEvent(new Event('input')); } });
   }
@@ -899,7 +899,7 @@ function showButtonContextMenu(e, button) {
 function showTabContextMenu(e, tab) {
   const menu = document.querySelector('#global-context-menu');
   const tabLabel = tab.querySelector('.tab-label')?.textContent || 'Tab';
-  
+
   const items = [
     { label: `📋 Copy "${tabLabel}"`, action: () => copyToClipboard(tabLabel) },
   ];

@@ -1,12 +1,12 @@
 import {
-  activateNav,
-  bindGlobalRefresh,
-  emptyState,
-  fetchJson,
-  formatDateTime,
-  renderInsightList,
-  renderMissionFlow,
-  initPremiumNavbar
+    activateNav,
+    bindGlobalRefresh,
+    emptyState,
+    fetchJson,
+    formatDateTime,
+    initPremiumNavbar,
+    renderInsightList,
+    renderMissionFlow
 } from './shared.js';
 
 const state = {
@@ -1169,18 +1169,18 @@ function loadPreferences() {
   if (saved) {
     state.preferences = JSON.parse(saved);
   }
-  
+
   // Load Work Type preferences
   document.getElementById('pref-remote').checked = state.preferences.workType.includes('remote');
   document.getElementById('pref-hybrid').checked = state.preferences.workType.includes('hybrid');
   document.getElementById('pref-onsite').checked = state.preferences.workType.includes('onsite');
-  
+
   // Load Job Type preferences
   document.getElementById('pref-fulltime').checked = state.preferences.jobTypes.includes('fulltime');
   document.getElementById('pref-contract').checked = state.preferences.jobTypes.includes('contract');
   document.getElementById('pref-parttime').checked = state.preferences.jobTypes.includes('parttime');
   document.getElementById('pref-freelance').checked = state.preferences.jobTypes.includes('freelance');
-  
+
   // Load Role preferences
   document.getElementById('pref-eng').checked = state.preferences.roles.includes('engineering');
   document.getElementById('pref-design').checked = state.preferences.roles.includes('design');
@@ -1188,12 +1188,12 @@ function loadPreferences() {
   document.getElementById('pref-data').checked = state.preferences.roles.includes('data');
   document.getElementById('pref-ops').checked = state.preferences.roles.includes('operations');
   document.getElementById('pref-sales').checked = state.preferences.roles.includes('sales');
-  
+
   // Load Salary Range
   if (state.preferences.salaryMin) document.getElementById('salary-min').value = state.preferences.salaryMin;
   if (state.preferences.salaryMax) document.getElementById('salary-max').value = state.preferences.salaryMax;
   updateSalaryDisplay();
-  
+
   // Load Skills
   if (state.preferences.skills.length > 0) {
     document.getElementById('pref-skills').value = state.preferences.skills.join(', ');
@@ -1206,21 +1206,21 @@ function initPreferenceListeners() {
   ['pref-remote', 'pref-hybrid', 'pref-onsite'].forEach(id => {
     document.getElementById(id).addEventListener('change', savePreferences);
   });
-  
+
   // Job Type
   ['pref-fulltime', 'pref-contract', 'pref-parttime', 'pref-freelance'].forEach(id => {
     document.getElementById(id).addEventListener('change', savePreferences);
   });
-  
+
   // Roles
   ['pref-eng', 'pref-design', 'pref-product', 'pref-data', 'pref-ops', 'pref-sales'].forEach(id => {
     document.getElementById(id).addEventListener('change', savePreferences);
   });
-  
+
   // Salary Range
   document.getElementById('salary-min').addEventListener('change', savePreferences);
   document.getElementById('salary-max').addEventListener('change', savePreferences);
-  
+
   // Skills
   document.getElementById('pref-skills').addEventListener('blur', updateSkillsTags);
 }
@@ -1231,14 +1231,14 @@ function savePreferences() {
   if (document.getElementById('pref-remote').checked) state.preferences.workType.push('remote');
   if (document.getElementById('pref-hybrid').checked) state.preferences.workType.push('hybrid');
   if (document.getElementById('pref-onsite').checked) state.preferences.workType.push('onsite');
-  
+
   // Collect Job Types
   state.preferences.jobTypes = [];
   if (document.getElementById('pref-fulltime').checked) state.preferences.jobTypes.push('fulltime');
   if (document.getElementById('pref-contract').checked) state.preferences.jobTypes.push('contract');
   if (document.getElementById('pref-parttime').checked) state.preferences.jobTypes.push('parttime');
   if (document.getElementById('pref-freelance').checked) state.preferences.jobTypes.push('freelance');
-  
+
   // Collect Roles
   state.preferences.roles = [];
   if (document.getElementById('pref-eng').checked) state.preferences.roles.push('engineering');
@@ -1247,16 +1247,16 @@ function savePreferences() {
   if (document.getElementById('pref-data').checked) state.preferences.roles.push('data');
   if (document.getElementById('pref-ops').checked) state.preferences.roles.push('operations');
   if (document.getElementById('pref-sales').checked) state.preferences.roles.push('sales');
-  
+
   // Collect Salary
   const salaryMin = document.getElementById('salary-min').value;
   const salaryMax = document.getElementById('salary-max').value;
   state.preferences.salaryMin = salaryMin ? parseInt(salaryMin) : null;
   state.preferences.salaryMax = salaryMax ? parseInt(salaryMax) : null;
-  
+
   // Save to localStorage
   localStorage.setItem('jobPreferences', JSON.stringify(state.preferences));
-  
+
   // Update display
   updateSalaryDisplay();
   showSaveStatus();
@@ -1266,7 +1266,7 @@ function updateSalaryDisplay() {
   const min = state.preferences.salaryMin;
   const max = state.preferences.salaryMax;
   const display = document.querySelector('#salary-display');
-  
+
   if (min || max) {
     const minStr = min ? `$${(min / 1000).toFixed(0)}K` : 'No min';
     const maxStr = max ? `$${(max / 1000).toFixed(0)}K` : 'No max';
@@ -1282,7 +1282,7 @@ function updateSkillsTags() {
     .split(',')
     .map(s => s.trim())
     .filter(s => s.length > 0);
-  
+
   renderSkillsTags();
   savePreferences();
 }
@@ -1321,11 +1321,11 @@ function initSettingsTabs() {
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
       const tabName = tab.getAttribute('data-tab');
-      
+
       // Update tab buttons
       tabs.forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
-      
+
       // Update content visibility
       contents.forEach(content => {
         content.classList.remove('active');
@@ -1340,4 +1340,3 @@ bindEditorInteractions();
 refresh();
 
 initPremiumNavbar();
-

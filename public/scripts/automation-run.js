@@ -1,17 +1,17 @@
 import {
-  activateNav,
-  bindGlobalRefresh,
-  emptyState,
-  fetchJson,
-  formatDateTime,
-  formatDuration,
-  getAutomationCounts,
-  getAutomationProfileLabel,
-  getAutomationStatusClass,
-  getAutomationStatusLabel,
-  parseJson,
-  startAutoRefresh,
-  initPremiumNavbar
+    activateNav,
+    bindGlobalRefresh,
+    emptyState,
+    fetchJson,
+    formatDateTime,
+    formatDuration,
+    getAutomationCounts,
+    getAutomationProfileLabel,
+    getAutomationStatusClass,
+    getAutomationStatusLabel,
+    initPremiumNavbar,
+    parseJson,
+    startAutoRefresh
 } from './shared.js';
 
 const refs = {
@@ -186,4 +186,3 @@ refresh();
 startAutoRefresh(refresh, 15000);
 
 initPremiumNavbar();
-

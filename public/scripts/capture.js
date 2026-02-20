@@ -1,13 +1,13 @@
 import {
-  activateNav,
-  bindGlobalRefresh,
-  createApplicationFromDraft,
-  emptyState,
-  fetchJson,
-  formatDateTime,
-  renderInsightList,
-  startAutoRefresh,
-  initPremiumNavbar
+    activateNav,
+    bindGlobalRefresh,
+    createApplicationFromDraft,
+    emptyState,
+    fetchJson,
+    formatDateTime,
+    initPremiumNavbar,
+    renderInsightList,
+    startAutoRefresh
 } from './shared.js';
 
 const state = {
@@ -206,4 +206,3 @@ refresh();
 startAutoRefresh(refresh, 15000);
 
 initPremiumNavbar();
-

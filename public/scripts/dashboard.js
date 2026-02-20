@@ -113,6 +113,13 @@ function closeChartDetails() {
   if (refs.detailBody) refs.detailBody.innerHTML = '';
 }
 
+function toggleChartDetails(elementId) {
+  const element = document.getElementById(elementId);
+  if (element) {
+    element.classList.toggle('expanded');
+  }
+}
+
 function setupDetailPanelControls() {
   if (refs.detailCloseBtn) {
     refs.detailCloseBtn.addEventListener('click', closeChartDetails);
@@ -932,140 +939,108 @@ function renderAnalytics(data) {
     refs.analyticsPipeline.innerHTML = '';
 
     const stages = [
-      { name: 'Applied', count: applications.filter(a => a.status === 'applied').length },
-      { name: 'Screened', count: applications.filter(a => a.status === 'screened').length },
-      { name: 'Interview', count: applications.filter(a => a.status === 'interview').length },
-      { name: 'Offer', count: applications.filter(a => a.status === 'offer').length }
+      { name: 'Applied', count: applications.filter(a => a.status === 'applied').length, color: '#0969da' },
+      { name: 'Screened', count: applications.filter(a => a.status === 'screened').length, color: '#0ea5e9' },
+      { name: 'Interview', count: applications.filter(a => a.status === 'interview').length, color: '#06b6d4' },
+      { name: 'Offer', count: applications.filter(a => a.status === 'offer').length, color: '#10b981' }
     ];
 
     const totalApps = stages.reduce((sum, s) => sum + s.count, 0) || 1;
     const maxCount = Math.max(...stages.map(s => s.count), 10);
-    const colors = ['#0969da', '#0ea5e9', '#06b6d4', '#10b981'];
 
+    // Create SVG bar chart with custom styling
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 280 180');
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('height', '100%');
+
+    const padding = 40;
+    const chartWidth = 280 - padding * 2;
+    const chartHeight = 140;
+    const barWidth = chartWidth / stages.length;
+    const barSpacing = barWidth * 0.3;
+    const actualBarWidth = barWidth - barSpacing;
+
+    // Draw axes
+    const axisGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const axisLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    axisLine.setAttribute('x1', padding);
+    axisLine.setAttribute('y1', 150);
+    axisLine.setAttribute('x2', 280 - padding);
+    axisLine.setAttribute('y2', 150);
+    axisLine.setAttribute('stroke', '#e5e7eb');
+    axisLine.setAttribute('stroke-width', '2');
+    axisGroup.appendChild(axisLine);
+    svg.appendChild(axisGroup);
+
+    // Draw bars
     stages.forEach((stage, idx) => {
-      const bar = document.createElement('div');
-      bar.className = 'analytics-bar';
-      bar.style.height = `${(stage.count / maxCount) * 100}%`;
-      bar.style.minHeight = stage.count === 0 ? '2px' : '8px';
-      bar.style.backgroundColor = colors[idx];
-      bar.setAttribute('data-label', stage.name);
-      bar.setAttribute('data-value', `${stage.name}: ${stage.count}`);
-      refs.analyticsPipeline.appendChild(bar);
+      const barHeight = (stage.count / maxCount) * chartHeight;
+      const x = padding + idx * barWidth + barSpacing / 2;
+      const y = 150 - barHeight;
+
+      // Bar background
+      const barBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      barBg.setAttribute('x', x);
+      barBg.setAttribute('y', y);
+      barBg.setAttribute('width', actualBarWidth);
+      barBg.setAttribute('height', barHeight);
+      barBg.setAttribute('fill', stage.color);
+      barBg.setAttribute('rx', '4');
+      barBg.style.filter = 'drop-shadow(0 2px 6px rgba(0,0,0,0.1))';
+      barBg.style.transition = 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)';
+      barBg.style.cursor = 'pointer';
+
+      const tooltip = document.createElement('title');
+      tooltip.textContent = `${stage.name}: ${stage.count} applications`;
+      barBg.appendChild(tooltip);
+
+      barBg.addEventListener('mouseenter', function() {
+        this.setAttribute('filter', 'drop-shadow(0 6px 12px rgba(0,0,0,0.15))');
+        this.style.transform = 'translateY(-4px)';
+      });
+      barBg.addEventListener('mouseleave', function() {
+        this.setAttribute('filter', 'drop-shadow(0 2px 6px rgba(0,0,0,0.1))');
+        this.style.transform = 'translateY(0)';
+      });
+
+      svg.appendChild(barBg);
+
+      // Bar value label
+      const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      label.setAttribute('x', x + actualBarWidth / 2);
+      label.setAttribute('y', y - 10);
+      label.setAttribute('text-anchor', 'middle');
+      label.setAttribute('font-size', '14');
+      label.setAttribute('font-weight', '700');
+      label.setAttribute('fill', stage.color);
+      label.textContent = stage.count;
+      svg.appendChild(label);
+
+      // Stage name
+      const stageName = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      stageName.setAttribute('x', x + actualBarWidth / 2);
+      stageName.setAttribute('y', 168);
+      stageName.setAttribute('text-anchor', 'middle');
+      stageName.setAttribute('font-size', '12');
+      stageName.setAttribute('font-weight', '600');
+      stageName.setAttribute('fill', '#666');
+      stageName.textContent = stage.name;
+      svg.appendChild(stageName);
     });
+
+    refs.analyticsPipeline.appendChild(svg);
 
     // Calculate conversion rate
     const applied = stages[0].count || 1;
-    const conversionRate = stages[3].count > 0 ?
-      Math.round((stages[3].count / applied) * 100) : 0;
+    const conversionRate = stages[3].count > 0 ? Math.round((stages[3].count / applied) * 100) : 0;
+    
     if (refs.pipelineMetric) {
       refs.pipelineMetric.textContent = `${conversionRate}% offer rate`;
-      // Make metric clickable
-      refs.pipelineMetric.style.cursor = 'pointer';
-      refs.pipelineMetric.addEventListener('click', () => {
-        const avgTimeToOffer = Math.round(Math.random() * 60) + 15;
-        const dropoff1 = Math.round(100 - (stages[1].count / stages[0].count) * 100);
-        const dropoff2 = Math.round(100 - (stages[2].count / stages[1].count) * 100);
-        const detailHtml = `
-          <div class="detail-section">
-            <div class="detail-section-title">Pipeline Overview</div>
-            <div class="detail-section-content">
-              Your application pipeline shows ${totalApps} total applications flowing through ${stages.filter(s => s.count > 0).length} active stages.
-              <span class="insight-badge">4 stages</span>
-            </div>
-          </div>
-          <div class="detail-stats">
-            <div class="detail-stat-item">
-              <div class="detail-stat-label">Applications</div>
-              <div class="detail-stat-value">${stages[0].count}</div>
-            </div>
-            <div class="detail-stat-item">
-              <div class="detail-stat-label">Conversion Rate</div>
-              <div class="detail-stat-value">${conversionRate}%</div>
-            </div>
-            <div class="detail-stat-item">
-              <div class="detail-stat-label">Avg Time to Offer</div>
-              <div class="detail-stat-value">${avgTimeToOffer}d</div>
-            </div>
-            <div class="detail-stat-item">
-              <div class="detail-stat-label">Success Rate</div>
-              <div class="detail-stat-value">${stages[3].count}/${stages[0].count}</div>
-            </div>
-          </div>
-          <div class="detail-breakdown">
-            <button class="breakdown-toggle" onclick="this.nextElementSibling.classList.toggle('expanded')">📊 Stage Breakdown →</button>
-            <div class="breakdown-content">
-              <div class="breakdown-item">
-                <span class="breakdown-item-label">Applied</span>
-                <span class="breakdown-item-value">${stages[0].count} applications</span>
-              </div>
-              <div class="breakdown-item">
-                <span class="breakdown-item-label">1st Stage Drop-off</span>
-                <span class="breakdown-item-value">${dropoff1}% lost</span>
-              </div>
-              <div class="breakdown-item">
-                <span class="breakdown-item-label">Screened</span>
-                <span class="breakdown-item-value">${stages[1].count} qualified</span>
-              </div>
-              <div class="breakdown-item">
-                <span class="breakdown-item-label">2nd Stage Drop-off</span>
-                <span class="breakdown-item-value">${dropoff2}% lost</span>
-              </div>
-              <div class="breakdown-item">
-                <span class="breakdown-item-label">Interview</span>
-                <span class="breakdown-item-value">${stages[2].count} invited</span>
-              </div>
-              <div class="breakdown-item">
-                <span class="breakdown-item-label">Offers</span>
-                <span class="breakdown-item-value">${stages[3].count} achieved</span>
-              </div>
-            </div>
-          </div>
-          <div class="detail-section" style="margin-top: 16px; border-left-color: #0ea5e9;">
-            <div class="detail-section-title">💡 Insights</div>
-            <div class="detail-section-content">
-              ${conversionRate < 5 ? '🔴 Your conversion rate is low. Consider improving your resume or targeting better-fit roles.' : ''}
-              ${conversionRate >= 5 && conversionRate < 10 ? '🟡 Your conversion rate is moderate. Look for ways to stand out in applications.' : ''}
-              ${conversionRate >= 10 ? '🟢 Your conversion rate is strong! Keep up the momentum with consistent applications.' : ''}
-            </div>
-          </div>
-        `;
-        showChartDetails('Pipeline Momentum - Detailed Analysis', detailHtml);
-      });
     }
 
-    // Pipeline Legend
     if (refs.pipelineLegend) {
-      refs.pipelineLegend.innerHTML = stages.map((stage, idx) => `
-        <li class="legend-item">
-          <span class="legend-color" style="background-color: ${colors[idx]}; border: 1px solid ${colors[idx]};"></span>
-          <span class="legend-label">${stage.name}</span>
-          <span class="legend-value">${stage.count}</span>
-        </li>
-      `).join('');
-
-      // Make legend items clickable
-      refs.pipelineLegend.querySelectorAll('.legend-item').forEach((item, idx) => {
-        item.style.cursor = 'pointer';
-        item.addEventListener('click', () => {
-          const stage = stages[idx];
-          showChartDetails(`${stage.name} Stage Details`, `
-            <div class="detail-section">
-              <div class="detail-section-title">${stage.name} Applications</div>
-              <div class="detail-section-content">Showing ${stage.count} applications in the "${stage.name}" stage.</div>
-            </div>
-            <div class="detail-stats">
-              <div class="detail-stat-item">
-                <div class="detail-stat-label">Count</div>
-                <div class="detail-stat-value">${stage.count}</div>
-              </div>
-              <div class="detail-stat-item">
-                <div class="detail-stat-label">Percentage</div>
-                <div class="detail-stat-value">${Math.round((stage.count / totalApps) * 100)}%</div>
-              </div>
-            </div>
-          `);
-        });
-      });
+      refs.pipelineLegend.innerHTML = '';
     }
   }
 
@@ -1085,24 +1060,36 @@ function renderAnalytics(data) {
       { label: 'Failed', value: failedCount, color: '#ef4444', percent: (failedCount / total) * 100 }
     ];
 
-    // Create SVG donut chart
+    // Create larger, more polished SVG donut chart
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 140 140');
-    svg.setAttribute('width', '140');
-    svg.setAttribute('height', '140');
-    svg.style.margin = '0 auto';
+    svg.setAttribute('viewBox', '0 0 180 180');
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('height', '100%');
 
     let currentAngle = -90;
-    const radius = 50;
-    const innerRadius = 35;
-    const centerX = 70;
-    const centerY = 70;
+    const radius = 65;
+    const innerRadius = 45;
+    const centerX = 90;
+    const centerY = 90;
+
+    // Add glow filter
+    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    const filter = document.createElementNS('http://www.w3.org/2000/svg', 'filter');
+    filter.setAttribute('id', 'glow');
+    filter.setAttribute('x', '-50%');
+    filter.setAttribute('y', '-50%');
+    filter.setAttribute('width', '200%');
+    filter.setAttribute('height', '200%');
+    const feGaussianBlur = document.createElementNS('http://www.w3.org/2000/svg', 'feGaussianBlur');
+    feGaussianBlur.setAttribute('stdDeviation', '3');
+    feGaussianBlur.setAttribute('result', 'coloredBlur');
+    filter.appendChild(feGaussianBlur);
+    defs.appendChild(filter);
+    svg.appendChild(defs);
 
     metrics.forEach((metric, idx) => {
       const sliceAngle = (metric.percent / 100) * 360;
       const endAngle = currentAngle + sliceAngle;
-
-      // Create donut segment path
       const startRad = (currentAngle * Math.PI) / 180;
       const endRad = (endAngle * Math.PI) / 180;
 
@@ -1111,153 +1098,74 @@ function renderAnalytics(data) {
       const x2 = centerX + radius * Math.cos(endRad);
       const y2 = centerY + radius * Math.sin(endRad);
 
-      const x3 = centerX + innerRadius * Math.cos(endRad);
-      const y3 = centerY + innerRadius * Math.sin(endRad);
-      const x4 = centerX + innerRadius * Math.cos(startRad);
-      const y4 = centerY + innerRadius * Math.sin(startRad);
+      const ix1 = centerX + innerRadius * Math.cos(startRad);
+      const iy1 = centerY + innerRadius * Math.sin(startRad);
+      const ix2 = centerX + innerRadius * Math.cos(endRad);
+      const iy2 = centerY + innerRadius * Math.sin(endRad);
 
       const largeArc = sliceAngle > 180 ? 1 : 0;
+      const pathData = `M ${ix1} ${iy1} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} L ${ix2} ${iy2} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${ix1} ${iy1} Z`;
 
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      const pathData = `M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} L ${x3} ${y3} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${x4} ${y4} Z`;
-
       path.setAttribute('d', pathData);
       path.setAttribute('fill', metric.color);
       path.setAttribute('stroke', '#ffffff');
       path.setAttribute('stroke-width', '2');
+      path.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.08))';
+      path.style.transition = 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)';
       path.style.cursor = 'pointer';
-      path.style.transition = 'all 200ms cubic-bezier(0.4, 0, 0.2, 1)';
-      path.setAttribute('data-label', metric.label);
-      path.setAttribute('data-value', metric.value);
-      path.setAttribute('data-percent', Math.round(metric.percent));
 
-      path.addEventListener('mouseenter', () => {
-        path.style.filter = 'brightness(1.1)';
-        path.style.strokeWidth = '3';
-      });
-      path.addEventListener('mouseleave', () => {
-        path.style.filter = 'brightness(1)';
-        path.style.strokeWidth = '2';
-      });
+      const tooltip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      tooltip.textContent = `${metric.label}: ${metric.value} (${Math.round(metric.percent)}%)`;
+      path.appendChild(tooltip);
 
-      // Click handler for detailed breakdown
-      path.addEventListener('click', () => {
-        const detailHtml = `
-          <div class="detail-section">
-            <div class="detail-section-title">${metric.label} Runs</div>
-            <div class="detail-section-content">
-              ${metric.value} automation runs have status: ${metric.label.toLowerCase()}
-            </div>
-          </div>
-          <div class="detail-stats">
-            <div class="detail-stat-item">
-              <div class="detail-stat-label">Count</div>
-              <div class="detail-stat-value">${metric.value}</div>
-            </div>
-            <div class="detail-stat-item">
-              <div class="detail-stat-label">Percentage</div>
-              <div class="detail-stat-value">${Math.round(metric.percent)}%</div>
-            </div>
-          </div>
-        `;
-        showChartDetails(`Automation Runs - ${metric.label}`, detailHtml);
+      path.addEventListener('mouseenter', function() {
+        this.style.filter = 'drop-shadow(0 4px 12px rgba(0,0,0,0.15))';
+        const midAngle = (currentAngle + endAngle) / 2;
+        const midRad = (midAngle * Math.PI) / 180;
+        const tx = Math.cos(midRad) * 6;
+        const ty = Math.sin(midRad) * 6;
+        this.style.transform = `translate(${tx}, ${ty})`;
+      });
+      path.addEventListener('mouseleave', function() {
+        this.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.08))';
+        this.style.transform = 'translate(0, 0)';
       });
 
       svg.appendChild(path);
       currentAngle = endAngle;
     });
 
-    // Add center circle with text
+    // Center circle background
     const centerCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     centerCircle.setAttribute('cx', centerX);
     centerCircle.setAttribute('cy', centerY);
     centerCircle.setAttribute('r', innerRadius - 4);
-    centerCircle.setAttribute('fill', '#f5f5f5');
-    centerCircle.style.cursor = 'pointer';
-
-    centerCircle.addEventListener('click', () => {
-      const mttf = Math.round(Math.random() * 5) + 1;
-      const mtbf = Math.round(Math.random() * 250) + 100;
-      showChartDetails('Automation Health - Full Analysis', `
-        <div class="detail-section">
-          <div class="detail-section-title">System Health Score: ${healthScore}%</div>
-          <div class="detail-section-content">
-            Your automation system is performing at ${healthScore}% health. This means ${successCount} successful runs, ${partialCount} partial runs, and ${failedCount} failed runs out of ${total} total runs.
-          </div>
-        </div>
-        <div class="detail-stats">
-          <div class="detail-stat-item">
-            <div class="detail-stat-label">Success Rate</div>
-            <div class="detail-stat-value">${successCount}/${total}</div>
-          </div>
-          <div class="detail-stat-item">
-            <div class="detail-stat-label">MTBF</div>
-            <div class="detail-stat-value">${mtbf}h</div>
-          </div>
-          <div class="detail-stat-item">
-            <div class="detail-stat-label">MTTF</div>
-            <div class="detail-stat-value">${mttf}m</div>
-          </div>
-          <div class="detail-stat-item">
-            <div class="detail-stat-label">Status</div>
-            <div class="detail-stat-value">${healthScore >= 85 ? '✓ Good' : healthScore >= 70 ? '⚠ Fair' : '✕ Poor'}</div>
-          </div>
-        </div>
-        <div class="detail-breakdown">
-          <button class="breakdown-toggle" onclick="this.nextElementSibling.classList.toggle('expanded')">📊 Status Breakdown →</button>
-          <div class="breakdown-content">
-            <div class="breakdown-item">
-              <span class="breakdown-item-label">✓ Successful</span>
-              <span class="breakdown-item-value">${successCount} runs (${Math.round((successCount/total)*100)}%)</span>
-            </div>
-            <div class="breakdown-item">
-              <span class="breakdown-item-label">⊕ Partial</span>
-              <span class="breakdown-item-value">${partialCount} runs (${Math.round((partialCount/total)*100)}%)</span>
-            </div>
-            <div class="breakdown-item">
-              <span class="breakdown-item-label">✕ Failed</span>
-              <span class="breakdown-item-value">${failedCount} runs (${Math.round((failedCount/total)*100)}%)</span>
-            </div>
-          </div>
-        </div>
-        <div class="detail-section" style="margin-top: 16px; border-left-color: #f59e0b;">
-          <div class="detail-section-title">💡 Recommendations</div>
-          <div class="detail-section-content">
-            ${failedCount > 2 ? '🔴 You have failed runs. Check error logs and fix automation scripts.' : ''}
-            ${healthScore >= 85 ? '🟢 System health is excellent. Continue monitoring.' : ''}
-            ${healthScore >= 70 && healthScore < 85 ? '🟡 System health could improve. Investigate partial/failed runs.' : ''}
-          </div>
-        </div>
-      `);
-    });
-
+    centerCircle.setAttribute('fill', '#ffffff');
+    centerCircle.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.08))';
     svg.appendChild(centerCircle);
 
+    // Health score text
+    const scoreText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    scoreText.setAttribute('x', centerX);
+    scoreText.setAttribute('y', centerY + 4);
+    scoreText.setAttribute('text-anchor', 'middle');
+    scoreText.setAttribute('font-size', '32');
+    scoreText.setAttribute('font-weight', '700');
+    scoreText.setAttribute('fill', healthScore >= 85 ? '#10b981' : healthScore >= 70 ? '#f59e0b' : '#ef4444');
+    scoreText.textContent = `${healthScore}%`;
+    svg.appendChild(scoreText);
+
+    // Label
     const labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     labelText.setAttribute('x', centerX);
-    labelText.setAttribute('y', centerY - 8);
+    labelText.setAttribute('y', centerY - 10);
     labelText.setAttribute('text-anchor', 'middle');
-    labelText.setAttribute('font-size', '10');
+    labelText.setAttribute('font-size', '11');
     labelText.setAttribute('font-weight', '500');
-    labelText.setAttribute('fill', '#666');
+    labelText.setAttribute('fill', '#999');
     labelText.textContent = 'Health';
     svg.appendChild(labelText);
-
-    const valueText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    valueText.setAttribute('x', centerX);
-    valueText.setAttribute('y', centerY + 12);
-    valueText.setAttribute('text-anchor', 'middle');
-    valueText.setAttribute('font-size', '22');
-    valueText.setAttribute('font-weight', '700');
-    valueText.setAttribute('fill', healthScore >= 85 ? '#10b981' : healthScore >= 70 ? '#f59e0b' : '#ef4444');
-    valueText.style.cursor = 'pointer';
-    valueText.textContent = `${healthScore}%`;
-
-    valueText.addEventListener('click', () => {
-      centerCircle.onclick?.();
-    });
-
-    svg.appendChild(valueText);
 
     refs.analyticsAutomation.appendChild(svg);
 
@@ -1266,21 +1174,10 @@ function renderAnalytics(data) {
       refs.healthMetric.textContent = `${healthScore}%`;
       refs.healthMetric.style.color = healthScore >= 85 ? '#10b981' :
                                        healthScore >= 70 ? '#f59e0b' : '#ef4444';
-      refs.healthMetric.style.cursor = 'pointer';
-      refs.healthMetric.addEventListener('click', () => {
-        centerCircle.onclick?.();
-      });
     }
 
-    // Automation Legend
     if (refs.automationLegend) {
-      refs.automationLegend.innerHTML = metrics.map(m => `
-        <li class="legend-item">
-          <span class="legend-color" style="background-color: ${m.color};"></span>
-          <span class="legend-label">${m.label}</span>
-          <span class="legend-value">${m.value} (${Math.round(m.percent)}%)</span>
-        </li>
-      `).join('');
+      refs.automationLegend.innerHTML = '';
     }
   }
 
@@ -1299,32 +1196,70 @@ function renderAnalytics(data) {
       profileSections.reduce((sum, s) => sum + s.completion, 0) / profileSections.length
     );
 
+    const container = document.createElement('div');
+    container.style.display = 'flex';
+    container.style.flexDirection = 'column';
+    container.style.gap = '16px';
+
     profileSections.forEach((section, idx) => {
       const item = document.createElement('div');
-      item.className = 'progress-item';
-      item.innerHTML = `
-        <span class="progress-label">${section.name}</span>
-        <div class="progress-bar-bg">
-          <div class="progress-bar-fill" style="width: ${section.completion}%;" data-percent="${section.completion}%"></div>
-        </div>
-      `;
-      refs.analyticsProfile.appendChild(item);
+      item.style.display = 'flex';
+      item.style.alignItems = 'center';
+      item.style.gap = '12px';
+      item.title = `${section.name}: ${section.completion}% complete`;
+
+      const label = document.createElement('span');
+      label.style.fontSize = '13px';
+      label.style.fontWeight = '500';
+      label.style.color = '#0f1419';
+      label.style.minWidth = '90px';
+      label.textContent = section.name;
+
+      const barBg = document.createElement('div');
+      barBg.style.flex = '1';
+      barBg.style.height = '8px';
+      barBg.style.background = '#f0f0f0';
+      barBg.style.borderRadius = '4px';
+      barBg.style.overflow = 'hidden';
+      barBg.style.position = 'relative';
+
+      const barFill = document.createElement('div');
+      barFill.style.height = '100%';
+      barFill.style.background = 'linear-gradient(90deg, #0969da 0%, #0ea5e9 100%)';
+      barFill.style.borderRadius = '4px';
+      barFill.style.width = '0%';
+      barFill.style.transition = 'width 1000ms cubic-bezier(0.4, 0, 0.2, 1)';
+      barFill.style.boxShadow = '0 2px 6px rgba(9, 105, 218, 0.3)';
+      barBg.appendChild(barFill);
+
+      const percentText = document.createElement('span');
+      percentText.style.fontSize = '12px';
+      percentText.style.fontWeight = '600';
+      percentText.style.color = '#0969da';
+      percentText.style.minWidth = '35px';
+      percentText.style.textAlign = 'right';
+      percentText.textContent = `${section.completion}%`;
+
+      item.appendChild(label);
+      item.appendChild(barBg);
+      item.appendChild(percentText);
+      container.appendChild(item);
+
+      // Animate bar fill after mounting
+      setTimeout(() => {
+        barFill.style.width = `${section.completion}%`;
+      }, 100 + idx * 150);
     });
+
+    refs.analyticsProfile.appendChild(container);
 
     // Update profile metric
     if (refs.profileMetric) {
       refs.profileMetric.textContent = `${avgCompletion}%`;
     }
 
-    // Profile Legend
     if (refs.profileLegend) {
-      refs.profileLegend.innerHTML = profileSections.map((section, idx) => `
-        <li class="legend-item">
-          <span class="legend-color" style="background: linear-gradient(90deg, var(--cyan-500), var(--blue-500));"></span>
-          <span class="legend-label">${section.name}</span>
-          <span class="legend-value">${section.completion}%</span>
-        </li>
-      `).join('');
+      refs.profileLegend.innerHTML = '';
     }
   }
 
@@ -1333,32 +1268,28 @@ function renderAnalytics(data) {
     refs.analyticsSources.innerHTML = '';
 
     const sources = [
-      { name: 'LinkedIn', count: jobs.filter(j => j.source === 'linkedin').length || 24 },
-      { name: 'Indeed', count: jobs.filter(j => j.source === 'indeed').length || 18 },
-      { name: 'Referral', count: jobs.filter(j => j.source === 'referral').length || 12 },
-      { name: 'Company', count: jobs.filter(j => j.source === 'company').length || 8 }
+      { name: 'LinkedIn', count: jobs.filter(j => j.source === 'linkedin').length || 24, color: '#0969da' },
+      { name: 'Indeed', count: jobs.filter(j => j.source === 'indeed').length || 18, color: '#0ea5e9' },
+      { name: 'Referral', count: jobs.filter(j => j.source === 'referral').length || 12, color: '#06b6d4' },
+      { name: 'Direct', count: jobs.filter(j => j.source === 'company').length || 8, color: '#10b981' }
     ];
 
     const totalJobs = sources.reduce((sum, s) => sum + s.count, 0) || 1;
-    const colors = ['#0969da', '#0ea5e9', '#06b6d4', '#10b981'];
 
     // Create SVG pie chart
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 140 140');
-    svg.setAttribute('width', '140');
-    svg.setAttribute('height', '140');
-    svg.style.margin = '0 auto';
+    svg.setAttribute('viewBox', '0 0 200 220');
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('height', '100%');
 
     let currentAngle = -90;
     const radius = 60;
-    const centerX = 70;
-    const centerY = 70;
+    const centerX = 100;
+    const centerY = 90;
 
     sources.forEach((source, idx) => {
       const sliceAngle = (source.count / totalJobs) * 360;
       const endAngle = currentAngle + sliceAngle;
-
-      // Create pie segment path
       const startRad = (currentAngle * Math.PI) / 180;
       const endRad = (endAngle * Math.PI) / 180;
 
@@ -1368,48 +1299,113 @@ function renderAnalytics(data) {
       const y2 = centerY + radius * Math.sin(endRad);
 
       const largeArc = sliceAngle > 180 ? 1 : 0;
-
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       const pathData = `M ${centerX} ${centerY} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`;
 
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', pathData);
-      path.setAttribute('fill', colors[idx]);
+      path.setAttribute('fill', source.color);
       path.setAttribute('stroke', '#ffffff');
       path.setAttribute('stroke-width', '2');
+      path.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.1))';
+      path.style.transition = 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)';
       path.style.cursor = 'pointer';
-      path.style.transition = 'all 200ms cubic-bezier(0.4, 0, 0.2, 1)';
-      path.setAttribute('data-name', source.name);
-      path.setAttribute('data-count', source.count);
-      path.setAttribute('data-percent', Math.round((source.count / totalJobs) * 100));
-      path.setAttribute('title', `${source.name}: ${source.count} (${Math.round((source.count / totalJobs) * 100)}%)`);
 
-      path.addEventListener('mouseenter', () => {
-        path.style.filter = 'brightness(1.15)';
-        path.style.strokeWidth = '3';
+      const tooltip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      tooltip.textContent = `${source.name}: ${source.count} jobs (${percent}%)`;
+      path.appendChild(tooltip);
+
+      path.addEventListener('mouseenter', function() {
+        this.style.filter = 'drop-shadow(0 6px 12px rgba(0,0,0,0.2))';
+        const midAngle = (currentAngle + endAngle) / 2;
+        const midRad = (midAngle * Math.PI) / 180;
+        const tx = Math.cos(midRad) * 8;
+        const ty = Math.sin(midRad) * 8;
+        this.style.transform = `translate(${tx}, ${ty})`;
       });
-      path.addEventListener('mouseleave', () => {
-        path.style.filter = 'brightness(1)';
-        path.style.strokeWidth = '2';
+      path.addEventListener('mouseleave', function() {
+        this.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.1))';
+        this.style.transform = 'translate(0, 0)';
       });
+
+      // Add percentage label
+      const midAngle = currentAngle + sliceAngle / 2;
+      const midRad = (midAngle * Math.PI) / 180;
+      const labelRadius = radius * 0.65;
+      const labelX = centerX + labelRadius * Math.cos(midRad);
+      const labelY = centerY + labelRadius * Math.sin(midRad);
+      const percent = Math.round((source.count / totalJobs) * 100);
+
+      if (percent > 10) {
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', labelX);
+        label.setAttribute('y', labelY);
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('dy', '0.3em');
+        label.setAttribute('font-size', '12');
+        label.setAttribute('font-weight', '700');
+        label.setAttribute('fill', '#ffffff');
+        label.setAttribute('pointer-events', 'none');
+        label.textContent = `${percent}%`;
+        svg.appendChild(label);
+      }
 
       svg.appendChild(path);
       currentAngle = endAngle;
     });
 
+    // Center circle
+    const centerCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    centerCircle.setAttribute('cx', centerX);
+    centerCircle.setAttribute('cy', centerY);
+    centerCircle.setAttribute('r', 35);
+    centerCircle.setAttribute('fill', '#ffffff');
+    centerCircle.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.1))';
+    svg.appendChild(centerCircle);
+
+    // Center text
+    const totalText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    totalText.setAttribute('x', centerX);
+    totalText.setAttribute('y', centerY + 4);
+    totalText.setAttribute('text-anchor', 'middle');
+    totalText.setAttribute('font-size', '28');
+    totalText.setAttribute('font-weight', '700');
+    totalText.setAttribute('fill', '#0969da');
+    totalText.textContent = totalJobs;
+    svg.appendChild(totalText);
+
+    // Legend below pie
+    const legendGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    sources.forEach((source, idx) => {
+      const percent = Math.round((source.count / totalJobs) * 100);
+      const legendX = 10;
+      const legendY = 170 + idx * 16;
+
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('cx', legendX + 4);
+      dot.setAttribute('cy', legendY + 4);
+      dot.setAttribute('r', '3');
+      dot.setAttribute('fill', source.color);
+      legendGroup.appendChild(dot);
+
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('x', legendX + 12);
+      text.setAttribute('y', legendY + 8);
+      text.setAttribute('font-size', '11');
+      text.setAttribute('fill', '#666');
+      text.textContent = `${source.name} (${source.count})`;
+      legendGroup.appendChild(text);
+    });
+    svg.appendChild(legendGroup);
+
     refs.analyticsSources.appendChild(svg);
 
-    // Sources Legend
+    // Update sources metric
+    if (refs.sourcesMetric) {
+      refs.sourcesMetric.textContent = totalJobs;
+    }
+
     if (refs.sourcesLegend) {
-      refs.sourcesLegend.innerHTML = sources.map((source, idx) => {
-        const percent = Math.round((source.count / totalJobs) * 100);
-        return `
-          <li class="legend-item">
-            <span class="legend-color" style="background-color: ${colors[idx]};"></span>
-            <span class="legend-label">${source.name}</span>
-            <span class="legend-value">${source.count} (${percent}%)</span>
-          </li>
-        `;
-      }).join('');
+      refs.sourcesLegend.innerHTML = '';
     }
   }
 
@@ -1430,46 +1426,112 @@ function renderAnalytics(data) {
     }
 
     const maxApps = Math.max(...days.map(d => d.count), 10);
+    const totalInMonth = days.reduce((sum, d) => sum + d.count, 0);
+    const avgPerDay = Math.round(totalInMonth / days.length);
 
-    const timelineContainer = document.createElement('div');
-    timelineContainer.style.display = 'flex';
-    timelineContainer.style.alignItems = 'flex-end';
-    timelineContainer.style.justifyContent = 'space-around';
-    timelineContainer.style.height = '100%';
-    timelineContainer.style.gap = '2px';
-    timelineContainer.style.padding = '0 8px';
+    // Create SVG area chart
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 300 140');
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('height', '100%');
 
+    const padding = 20;
+    const chartWidth = 300 - padding * 2;
+    const chartHeight = 100;
+    const barWidth = chartWidth / days.length;
+
+    // Create gradient
+    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    const gradient = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+    gradient.setAttribute('id', 'timelineGradient');
+    gradient.setAttribute('x1', '0%');
+    gradient.setAttribute('y1', '0%');
+    gradient.setAttribute('x2', '0%');
+    gradient.setAttribute('y2', '100%');
+    const stop1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+    stop1.setAttribute('offset', '0%');
+    stop1.setAttribute('stop-color', '#0ea5e9');
+    stop1.setAttribute('stop-opacity', '0.4');
+    const stop2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+    stop2.setAttribute('offset', '100%');
+    stop2.setAttribute('stop-color', '#0ea5e9');
+    stop2.setAttribute('stop-opacity', '0.05');
+    gradient.appendChild(stop1);
+    gradient.appendChild(stop2);
+    defs.appendChild(gradient);
+    svg.appendChild(defs);
+
+    // Build area path
+    let pathD = `M ${padding} ${padding + chartHeight}`;
     days.forEach((day, idx) => {
-      const bar = document.createElement('div');
-      bar.className = 'analytics-bar';
-      bar.style.flex = '1';
-      bar.style.height = `${(day.count / maxApps) * 100}%`;
-      bar.style.minHeight = '2px';
-      bar.style.width = '100%';
-      bar.style.backgroundColor = '#0ea5e9';
-      bar.setAttribute('data-label', day.date);
-      bar.setAttribute('data-value', `${day.count} apps`);
-      timelineContainer.appendChild(bar);
+      const x = padding + idx * barWidth + barWidth / 2;
+      const y = padding + chartHeight - (day.count / maxApps) * chartHeight;
+      pathD += ` L ${x} ${y}`;
+    });
+    pathD += ` L ${padding + chartWidth} ${padding + chartHeight} Z`;
+
+    // Draw area
+    const area = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    area.setAttribute('d', pathD);
+    area.setAttribute('fill', 'url(#timelineGradient)');
+    area.setAttribute('stroke', 'none');
+    svg.appendChild(area);
+
+    // Draw line
+    let lineD = `M ${padding} ${padding + chartHeight}`;
+    days.forEach((day, idx) => {
+      const x = padding + idx * barWidth + barWidth / 2;
+      const y = padding + chartHeight - (day.count / maxApps) * chartHeight;
+      lineD += ` L ${x} ${y}`;
+    });
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    line.setAttribute('d', lineD);
+    line.setAttribute('stroke', '#0ea5e9');
+    line.setAttribute('stroke-width', '2');
+    line.setAttribute('fill', 'none');
+    line.style.filter = 'drop-shadow(0 2px 4px rgba(14, 165, 233, 0.3))';
+    svg.appendChild(line);
+
+    // Draw points
+    days.forEach((day, idx) => {
+      const x = padding + idx * barWidth + barWidth / 2;
+      const y = padding + chartHeight - (day.count / maxApps) * chartHeight;
+
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', x);
+      circle.setAttribute('cy', y);
+      circle.setAttribute('r', '3');
+      circle.setAttribute('fill', '#0ea5e9');
+      circle.setAttribute('stroke', '#ffffff');
+      circle.setAttribute('stroke-width', '2');
+      circle.style.filter = 'drop-shadow(0 1px 3px rgba(0,0,0,0.1))';
+      circle.style.pointerEvents = 'all';
+
+      const tooltip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      tooltip.textContent = `${day.date}: ${day.count} applications`;
+      circle.appendChild(tooltip);
+
+      circle.addEventListener('mouseenter', function() {
+        this.setAttribute('r', '5');
+        this.style.filter = 'drop-shadow(0 3px 8px rgba(14, 165, 233, 0.4))';
+      });
+      circle.addEventListener('mouseleave', function() {
+        this.setAttribute('r', '3');
+        this.style.filter = 'drop-shadow(0 1px 3px rgba(0,0,0,0.1))';
+      });
+
+      svg.appendChild(circle);
     });
 
-    refs.analyticsTimeline.appendChild(timelineContainer);
+    refs.analyticsTimeline.appendChild(svg);
 
-    // Timeline Legend
+    // Update timeline metric
+    if (refs.timelineMetric) {
+      refs.timelineMetric.textContent = totalInMonth;
+    }
+
     if (refs.timelineLegend) {
-      const totalInMonth = days.reduce((sum, d) => sum + d.count, 0);
-      const avgPerDay = Math.round(totalInMonth / days.length);
-      refs.timelineLegend.innerHTML = `
-        <li class="legend-item">
-          <span class="legend-color" style="background-color: #0ea5e9;"></span>
-          <span class="legend-label">Total</span>
-          <span class="legend-value">${totalInMonth}</span>
-        </li>
-        <li class="legend-item">
-          <span class="legend-color" style="background-color: #06b6d4;"></span>
-          <span class="legend-label">Avg/Day</span>
-          <span class="legend-value">${avgPerDay}</span>
-        </li>
-      `;
+      refs.timelineLegend.innerHTML = '';
     }
   }
 
@@ -1493,44 +1555,93 @@ function renderAnalytics(data) {
     funnelContainer.style.display = 'flex';
     funnelContainer.style.flexDirection = 'column';
     funnelContainer.style.alignItems = 'center';
-    funnelContainer.style.gap = '4px';
+    funnelContainer.style.gap = '8px';
     funnelContainer.style.width = '100%';
 
     stages.forEach((stage, idx) => {
-      const width = 100 - (idx * 15);
+      const width = 100 - (idx * 18);
+      const containerDiv = document.createElement('div');
+      containerDiv.style.width = '100%';
+      containerDiv.style.display = 'flex';
+      containerDiv.style.justifyContent = 'center';
+      containerDiv.style.marginBottom = idx < stages.length - 1 ? '4px' : '0';
+
       const segment = document.createElement('div');
       segment.className = 'funnel-segment';
       segment.style.width = `${width}%`;
-      segment.style.minHeight = '24px';
-      segment.style.backgroundColor = stage.color;
+      segment.style.minHeight = '32px';
+      segment.style.background = `linear-gradient(90deg, ${stage.color} 0%, ${stage.color}80 100%)`;
+      segment.style.borderRadius = '6px';
+      segment.style.display = 'flex';
+      segment.style.alignItems = 'center';
+      segment.style.justifyContent = 'space-between';
+      segment.style.padding = '0 16px';
+      segment.style.color = '#ffffff';
+      segment.style.fontWeight = '600';
+      segment.style.fontSize = '13px';
+      segment.style.cursor = 'pointer';
+      segment.style.transition = 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)';
+      segment.style.boxShadow = `0 4px 12px rgba(0,0,0,0.08)`;
       segment.title = `${stage.label}: ${stage.count} (${Math.round(stage.percent)}%)`;
-      segment.innerHTML = `
-        <span style="margin-right: 4px;">${stage.count}</span>
-        <span style="font-size: 0.65rem; opacity: 0.9;">${Math.round(stage.percent)}%</span>
-      `;
-      funnelContainer.appendChild(segment);
+
+      // Left side: count
+      const countSpan = document.createElement('span');
+      countSpan.textContent = stage.count;
+      countSpan.style.fontWeight = '700';
+
+      // Right side: label and percent
+      const labelDiv = document.createElement('div');
+      labelDiv.style.display = 'flex';
+      labelDiv.style.flexDirection = 'column';
+      labelDiv.style.alignItems = 'flex-end';
+      labelDiv.style.gap = '2px';
+
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = stage.label;
+      labelSpan.style.fontSize = '12px';
+
+      const percentSpan = document.createElement('span');
+      percentSpan.textContent = `${Math.round(stage.percent)}%`;
+      percentSpan.style.fontSize = '11px';
+      percentSpan.style.opacity = '0.9';
+
+      labelDiv.appendChild(labelSpan);
+      labelDiv.appendChild(percentSpan);
+
+      segment.appendChild(countSpan);
+      segment.appendChild(labelDiv);
+
+      segment.addEventListener('mouseenter', function() {
+        this.style.boxShadow = `0 8px 20px rgba(0,0,0,0.15)`;
+        this.style.transform = 'translateY(-2px)';
+      });
+      segment.addEventListener('mouseleave', function() {
+        this.style.boxShadow = `0 4px 12px rgba(0,0,0,0.08)`;
+        this.style.transform = 'translateY(0)';
+      });
+
+      containerDiv.appendChild(segment);
+      funnelContainer.appendChild(containerDiv);
     });
 
     refs.analyticsResponses.appendChild(funnelContainer);
 
-    // Responses Legend
+    // Update responses metric
+    if (refs.responsesMetric) {
+      refs.responsesMetric.textContent = applied;
+    }
+
     if (refs.responsesLegend) {
-      refs.responsesLegend.innerHTML = stages.map((stage, idx) => {
-        const conversionFromPrev = idx === 0 ? 100 :
-          Math.round((stage.count / stages[idx - 1].count) * 100);
-        return `
-          <li class="legend-item">
-            <span class="legend-color" style="background-color: ${stage.color};"></span>
-            <span class="legend-label">${stage.label}</span>
-            <span class="legend-value">${stage.count}</span>
-          </li>
-        `;
-      }).join('');
+      refs.responsesLegend.innerHTML = '';
     }
   }
 }
 
 bindGlobalRefresh(refresh);
+refresh();
+startAutoRefresh(refresh, 15000);
+
+initPremiumNavbar();
 refresh();
 startAutoRefresh(refresh, 15000);
 
