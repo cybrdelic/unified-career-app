@@ -311,6 +311,98 @@ export function renderInsightList(container, insights = []) {
   }
 }
 
+let giLightingInitialized = false;
+
+function clamp01(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(1, Math.max(0, n));
+}
+
+function initGILighting() {
+  if (giLightingInitialized) return;
+  giLightingInitialized = true;
+
+  // Touch-only devices: skip cursor-driven lighting.
+  if (window.matchMedia?.('(hover: none)').matches || window.matchMedia?.('(pointer: coarse)').matches) {
+    return;
+  }
+
+  const SURFACE_SELECTOR = [
+    '.profile-dropdown',
+    '.dropdown-menu',
+    '.chart-tooltip',
+    '.chart-detail-content',
+    '.chart-drilldown',
+    '.analytics-donut-chart',
+    '.header-icon',
+    '.top-actions .btn',
+    '.avatar-btn'
+  ].join(', ');
+
+  let surfaces = [];
+  let lastPointer = { x: 0, y: 0 };
+  let rafPending = false;
+  let scanPending = false;
+  let observer = null;
+
+  const scanSurfaces = () => {
+    scanPending = false;
+    surfaces = Array.from(document.querySelectorAll(SURFACE_SELECTOR));
+  };
+
+  const scheduleScan = () => {
+    if (scanPending) return;
+    scanPending = true;
+    requestAnimationFrame(scanSurfaces);
+  };
+
+  const update = () => {
+    rafPending = false;
+    const px = lastPointer.x;
+    const py = lastPointer.y;
+    for (const el of surfaces) {
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) continue;
+
+      // Only update elements near the viewport to keep this cheap.
+      if (rect.bottom < -50 || rect.top > window.innerHeight + 50) continue;
+      if (rect.right < -50 || rect.left > window.innerWidth + 50) continue;
+
+      const nx = clamp01((px - rect.left) / rect.width);
+      const ny = clamp01((py - rect.top) / rect.height);
+      const x = Math.round(nx * 1000) / 10;
+      const y = Math.round(ny * 1000) / 10;
+      const xi = Math.round((100 - x) * 10) / 10;
+      const yi = Math.round((100 - y) * 10) / 10;
+
+      el.style.setProperty('--gi-x', `${x}%`);
+      el.style.setProperty('--gi-y', `${y}%`);
+      el.style.setProperty('--gi-xi', `${xi}%`);
+      el.style.setProperty('--gi-yi', `${yi}%`);
+    }
+  };
+
+  const onPointerMove = (e) => {
+    lastPointer = { x: e.clientX, y: e.clientY };
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(update);
+  };
+
+  scanSurfaces();
+  window.addEventListener('pointermove', onPointerMove, { passive: true });
+  window.addEventListener('scroll', () => {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(update);
+  }, { passive: true });
+  window.addEventListener('resize', scheduleScan, { passive: true });
+
+  observer = new MutationObserver(scheduleScan);
+  observer.observe(document.body, { childList: true, subtree: true });
+}
+
 /* Premium Navbar Features for White Lab Aesthetic */
 export function initPremiumNavbar() {
   const topbar = document.querySelector('.topbar');
@@ -338,6 +430,9 @@ export function initPremiumNavbar() {
 
   // Initialize Context Menus (right-click)
   initContextMenus();
+
+  // Cursor-driven lighting for metal/neumorphic materials
+  initGILighting();
 }
 
 function initAvatarDropdown() {

@@ -53,6 +53,12 @@
   --metal-lo: rgba(0, 0, 0, 0.08);
   --metal-rim: rgba(255, 255, 255, 0.18);
 
+  /* GI cursor lighting defaults (per-element vars are set by JS) */
+  --gi-x: 50%;
+  --gi-y: 35%;
+  --gi-xi: 50%;
+  --gi-yi: 65%;
+
   /* Controls */
   --control-h: 30px;
   --control-radius: 8px;
@@ -431,17 +437,21 @@ body.page-dashboard .top-actions .btn {
 
 body.page-dashboard #global-refresh-btn {
   background: transparent;
+  background-image: none;
   border-color: transparent;
   box-shadow: none;
 }
 
 body.page-dashboard #global-refresh-btn:hover {
-  background: rgba(0, 0, 0, 0.04);
+  background-color: rgba(0, 0, 0, 0.04);
   border-color: var(--line-700);
 }
 
 .top-actions .btn {
-  background: rgba(255, 255, 255, 0.78);
+  background-color: rgba(255, 255, 255, 0.78);
+  background-image:
+    radial-gradient(180px 140px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 66%),
+    radial-gradient(240px 190px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 74%);
   border: 1px solid var(--line-700);
   color: var(--ink-200);
   min-height: 36px;
@@ -470,7 +480,7 @@ body.page-dashboard #global-refresh-btn:hover {
 .top-actions .btn:hover {
   border-color: var(--line-600);
   color: var(--ink-100);
-  background: rgba(255, 255, 255, 0.92);
+  background-color: rgba(255, 255, 255, 0.92);
   box-shadow: none;
   transform: none;
 }
@@ -574,6 +584,9 @@ body.page-dashboard #global-refresh-btn:hover {
   right: 0;
   min-width: 200px;
   background: var(--overlay-900);
+  background-image:
+    radial-gradient(220px 180px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.70) 0%, rgba(255, 255, 255, 0.0) 62%),
+    radial-gradient(260px 220px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.07) 0%, rgba(0, 0, 0, 0.0) 70%);
   border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
   box-shadow:
@@ -689,7 +702,10 @@ body.page-dashboard #global-refresh-btn:hover {
   padding: 0 10px;
   height: 30px;
   border: 1px solid transparent;
-  background: transparent;
+  background-color: transparent;
+  background-image:
+    radial-gradient(160px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(220px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
   border-radius: 8px;
   cursor: pointer;
   font-size: 0.86rem;
@@ -703,7 +719,7 @@ body.page-dashboard #global-refresh-btn:hover {
 
 .header-icon:hover {
   border-color: var(--line-700);
-  background: rgba(0, 0, 0, 0.04);
+  background-color: rgba(0, 0, 0, 0.04);
   box-shadow: none;
   transform: none;
 }
@@ -740,6 +756,9 @@ body.page-dashboard #global-refresh-btn:hover {
 .dropdown-menu {
   position: fixed;
   background: var(--overlay-900);
+  background-image:
+    radial-gradient(260px 210px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.0) 64%),
+    radial-gradient(320px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 72%);
   border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
   box-shadow:
@@ -1969,12 +1988,17 @@ body.page-dashboard .analytics-card .analytics-chart-container {
 .analytics-pie-chart svg {
   width: min(100%, 176px);
   height: min(100%, 176px);
+  position: relative;
+  z-index: 1;
 }
 
 /* Custom Tooltip */
 .chart-tooltip {
   position: fixed;
   background: var(--overlay-900);
+  background-image:
+    radial-gradient(260px 210px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.0) 66%),
+    radial-gradient(320px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 72%);
   color: var(--ink-100);
   padding: 10px 12px;
   border-radius: var(--radius-md);
@@ -2029,6 +2053,8 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   flex-direction: column;
   background: rgba(245, 246, 248, 0.38);
   background-image:
+    radial-gradient(340px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(420px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 74%),
     radial-gradient(220px 180px at var(--lens-x, 52%) var(--lens-y, 22%), rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.0) 70%),
     radial-gradient(320px 240px at var(--lens-x, 52%) var(--lens-y, 22%), rgba(0, 0, 0, 0.07) 0%, rgba(0, 0, 0, 0.0) 72%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(245, 246, 248, 0.18) 100%),
@@ -2742,6 +2768,53 @@ body.page-dashboard .analytics-card .analytics-chart-container {
 /* Donut Chart Styles */
 .analytics-donut-chart {
   justify-content: center;
+  isolation: isolate;
+  --donut-dial-size: min(176px, 100%);
+  /* Slightly smaller than the SVG box so the bezel doesn't feel overly wide */
+  --donut-embed-size: calc(var(--donut-dial-size) - 16px);
+}
+
+/* Neumorphic donut embedding + metal bezel (behind the SVG; preserves interactivity) */
+.analytics-donut-chart::before,
+.analytics-donut-chart::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--donut-embed-size);
+  height: var(--donut-embed-size);
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Recessed socket */
+.analytics-donut-chart::before {
+  background:
+    radial-gradient(circle at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.92) 0%, rgba(245, 246, 248, 0.92) 44%, rgba(232, 235, 241, 0.98) 100%),
+    radial-gradient(circle at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.07) 0%, rgba(0, 0, 0, 0.0) 60%);
+  box-shadow:
+    inset 10px 12px 18px rgba(0, 0, 0, 0.10),
+    inset -9px -9px 16px rgba(255, 255, 255, 0.88),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  filter: saturate(1.03) contrast(1.01);
+}
+
+/* Metal beveled bezel */
+.analytics-donut-chart::after {
+  background:
+    radial-gradient(circle at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.70) 0%, rgba(255, 255, 255, 0.18) 36%, rgba(255, 255, 255, 0.0) 64%),
+    radial-gradient(circle at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.0) 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(0, 0, 0, 0.02) 100%);
+  border: 1px solid var(--metal-edge);
+  box-shadow:
+    inset 0 1px 0 var(--metal-hi),
+    inset 0 -1px 0 var(--metal-lo),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.20),
+    0 10px 22px rgba(0, 0, 0, 0.10),
+    0 1px 0 rgba(255, 255, 255, 0.38);
+  opacity: 0.95;
 }
 
 .donut-segment {
@@ -3061,6 +3134,9 @@ body.page-dashboard .analytics-card .analytics-chart-container {
 
 .chart-detail-content {
   background: var(--overlay-900);
+  background-image:
+    radial-gradient(340px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(420px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.0) 74%);
   border: 1px solid var(--metal-edge);
   border-radius: var(--radius-lg);
   padding: 24px;

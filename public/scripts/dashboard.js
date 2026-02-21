@@ -85,6 +85,271 @@ let sourceDrilldownEl = null;
 let sourceDrilldownOpen = false;
 let sourceDrilldownLensCleanup = null;
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+let donutUidCounter = 0;
+
+function svgEl(tag) {
+  return document.createElementNS(SVG_NS, tag);
+}
+
+function nextDonutUid(prefix = 'donut') {
+  donutUidCounter += 1;
+  return `${prefix}-${donutUidCounter}`;
+}
+
+function normalizeHexColor(hex) {
+  const v = String(hex || '').trim();
+  if (!v.startsWith('#')) return null;
+  if (v.length === 4) {
+    const r = v[1];
+    const g = v[2];
+    const b = v[3];
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  if (v.length === 7) return v;
+  return null;
+}
+
+function blendHex(hex, targetHex, t) {
+  const a = normalizeHexColor(hex);
+  const b = normalizeHexColor(targetHex);
+  const tt = clamp(Number(t) || 0, 0, 1);
+  if (!a || !b) return hex;
+  const ar = parseInt(a.slice(1, 3), 16);
+  const ag = parseInt(a.slice(3, 5), 16);
+  const ab = parseInt(a.slice(5, 7), 16);
+  const br = parseInt(b.slice(1, 3), 16);
+  const bg = parseInt(b.slice(3, 5), 16);
+  const bb = parseInt(b.slice(5, 7), 16);
+  const rr = Math.round(ar + (br - ar) * tt);
+  const rg = Math.round(ag + (bg - ag) * tt);
+  const rb = Math.round(ab + (bb - ab) * tt);
+  return `#${rr.toString(16).padStart(2, '0')}${rg.toString(16).padStart(2, '0')}${rb.toString(16).padStart(2, '0')}`;
+}
+
+function rgbStringToHex(value) {
+  const raw = String(value || '').trim();
+  const m = raw.match(/^rgba?\(([^)]+)\)$/i);
+  if (!m) return null;
+  const parts = m[1]
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length < 3) return null;
+
+  const toByte = (s) => {
+    if (s.endsWith('%')) {
+      const pct = Number.parseFloat(s.slice(0, -1));
+      if (!Number.isFinite(pct)) return null;
+      return clamp(Math.round((pct / 100) * 255), 0, 255);
+    }
+    const n = Number.parseFloat(s);
+    if (!Number.isFinite(n)) return null;
+    return clamp(Math.round(n), 0, 255);
+  };
+
+  const r = toByte(parts[0]);
+  const g = toByte(parts[1]);
+  const b = toByte(parts[2]);
+  if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) return null;
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+function resolveCssColorToHex(value, fallbackHex = '#64748b') {
+  const v = String(value || '').trim();
+  const asHex = normalizeHexColor(v);
+  if (asHex) return asHex;
+
+  const asRgb = rgbStringToHex(v);
+  if (asRgb) return asRgb;
+
+  const varMatch = v.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*([^\)]+)\s*)?\)$/);
+  if (varMatch) {
+    const name = varMatch[1];
+    const fallback = varMatch[2] ? String(varMatch[2]).trim() : '';
+    const root = document.documentElement;
+    const computed = getComputedStyle(root).getPropertyValue(name).trim();
+    if (computed) return resolveCssColorToHex(computed, fallbackHex);
+    if (fallback) return resolveCssColorToHex(fallback, fallbackHex);
+  }
+
+  // Last resort: ask the browser to compute the color.
+  try {
+    const probe = document.createElement('span');
+    probe.style.color = v;
+    probe.style.display = 'none';
+    document.body.appendChild(probe);
+    const computed = getComputedStyle(probe).color;
+    probe.remove();
+    const hex = rgbStringToHex(computed);
+    if (hex) return hex;
+  } catch {
+    // ignore
+  }
+
+  return normalizeHexColor(fallbackHex) || '#64748b';
+}
+
+function addDonutRealismDefs(svg, { uid, width, height, cx, cy, outerR, innerR, seed = 3 }) {
+  const defs = svgEl('defs');
+
+  const ringMask = svgEl('mask');
+  ringMask.setAttribute('id', `${uid}-ring-mask`);
+  const maskRect = svgEl('rect');
+  maskRect.setAttribute('x', '0');
+  maskRect.setAttribute('y', '0');
+  maskRect.setAttribute('width', String(width));
+  maskRect.setAttribute('height', String(height));
+  maskRect.setAttribute('fill', 'black');
+  ringMask.appendChild(maskRect);
+  const maskOuter = svgEl('circle');
+  maskOuter.setAttribute('cx', String(cx));
+  maskOuter.setAttribute('cy', String(cy));
+  maskOuter.setAttribute('r', String(outerR));
+  maskOuter.setAttribute('fill', 'white');
+  ringMask.appendChild(maskOuter);
+  const maskInner = svgEl('circle');
+  maskInner.setAttribute('cx', String(cx));
+  maskInner.setAttribute('cy', String(cy));
+  maskInner.setAttribute('r', String(innerR));
+  maskInner.setAttribute('fill', 'black');
+  ringMask.appendChild(maskInner);
+  defs.appendChild(ringMask);
+
+  const softShadow = svgEl('filter');
+  softShadow.setAttribute('id', `${uid}-soft-shadow`);
+  softShadow.setAttribute('x', '-30%');
+  softShadow.setAttribute('y', '-30%');
+  softShadow.setAttribute('width', '160%');
+  softShadow.setAttribute('height', '160%');
+  const ds1 = svgEl('feDropShadow');
+  ds1.setAttribute('dx', '0');
+  ds1.setAttribute('dy', '2');
+  ds1.setAttribute('stdDeviation', '2');
+  ds1.setAttribute('flood-color', 'rgba(0,0,0,0.22)');
+  const ds2 = svgEl('feDropShadow');
+  ds2.setAttribute('dx', '0');
+  ds2.setAttribute('dy', '10');
+  ds2.setAttribute('stdDeviation', '10');
+  ds2.setAttribute('flood-color', 'rgba(0,0,0,0.12)');
+  softShadow.appendChild(ds1);
+  softShadow.appendChild(ds2);
+  defs.appendChild(softShadow);
+
+  const centerInset = svgEl('filter');
+  centerInset.setAttribute('id', `${uid}-center-inset`);
+  centerInset.setAttribute('x', '-30%');
+  centerInset.setAttribute('y', '-30%');
+  centerInset.setAttribute('width', '160%');
+  centerInset.setAttribute('height', '160%');
+  const cis1 = svgEl('feDropShadow');
+  cis1.setAttribute('dx', '0');
+  cis1.setAttribute('dy', '1');
+  cis1.setAttribute('stdDeviation', '1.2');
+  cis1.setAttribute('flood-color', 'rgba(0,0,0,0.14)');
+  centerInset.appendChild(cis1);
+  defs.appendChild(centerInset);
+
+  const centerFill = svgEl('radialGradient');
+  centerFill.setAttribute('id', `${uid}-center-fill`);
+  centerFill.setAttribute('cx', '35%');
+  centerFill.setAttribute('cy', '30%');
+  centerFill.setAttribute('r', '85%');
+  const cf0 = svgEl('stop');
+  cf0.setAttribute('offset', '0%');
+  cf0.setAttribute('stop-color', 'rgba(255,255,255,0.98)');
+  const cf1 = svgEl('stop');
+  cf1.setAttribute('offset', '55%');
+  cf1.setAttribute('stop-color', 'rgba(248,249,251,0.98)');
+  const cf2 = svgEl('stop');
+  cf2.setAttribute('offset', '100%');
+  cf2.setAttribute('stop-color', 'rgba(233,236,241,0.98)');
+  centerFill.appendChild(cf0);
+  centerFill.appendChild(cf1);
+  centerFill.appendChild(cf2);
+  defs.appendChild(centerFill);
+
+  const outerRim = svgEl('linearGradient');
+  outerRim.setAttribute('id', `${uid}-outer-rim`);
+  outerRim.setAttribute('gradientUnits', 'userSpaceOnUse');
+  outerRim.setAttribute('x1', String(cx));
+  outerRim.setAttribute('y1', String(cy - outerR));
+  outerRim.setAttribute('x2', String(cx));
+  outerRim.setAttribute('y2', String(cy + outerR));
+  const or0 = svgEl('stop');
+  or0.setAttribute('offset', '0%');
+  or0.setAttribute('stop-color', 'rgba(255,255,255,0.65)');
+  const or1 = svgEl('stop');
+  or1.setAttribute('offset', '55%');
+  or1.setAttribute('stop-color', 'rgba(255,255,255,0.10)');
+  const or2 = svgEl('stop');
+  or2.setAttribute('offset', '100%');
+  or2.setAttribute('stop-color', 'rgba(0,0,0,0.22)');
+  outerRim.appendChild(or0);
+  outerRim.appendChild(or1);
+  outerRim.appendChild(or2);
+  defs.appendChild(outerRim);
+
+  const innerRim = svgEl('linearGradient');
+  innerRim.setAttribute('id', `${uid}-inner-rim`);
+  innerRim.setAttribute('gradientUnits', 'userSpaceOnUse');
+  innerRim.setAttribute('x1', String(cx));
+  innerRim.setAttribute('y1', String(cy - innerR));
+  innerRim.setAttribute('x2', String(cx));
+  innerRim.setAttribute('y2', String(cy + innerR));
+  const ir0 = svgEl('stop');
+  ir0.setAttribute('offset', '0%');
+  ir0.setAttribute('stop-color', 'rgba(0,0,0,0.18)');
+  const ir1 = svgEl('stop');
+  ir1.setAttribute('offset', '50%');
+  ir1.setAttribute('stop-color', 'rgba(255,255,255,0.06)');
+  const ir2 = svgEl('stop');
+  ir2.setAttribute('offset', '100%');
+  ir2.setAttribute('stop-color', 'rgba(255,255,255,0.55)');
+  innerRim.appendChild(ir0);
+  innerRim.appendChild(ir1);
+  innerRim.appendChild(ir2);
+  defs.appendChild(innerRim);
+
+  const grain = svgEl('filter');
+  grain.setAttribute('id', `${uid}-grain`);
+  grain.setAttribute('x', '0');
+  grain.setAttribute('y', '0');
+  grain.setAttribute('width', '100%');
+  grain.setAttribute('height', '100%');
+  const turb = svgEl('feTurbulence');
+  turb.setAttribute('type', 'fractalNoise');
+  turb.setAttribute('baseFrequency', '0.9');
+  turb.setAttribute('numOctaves', '2');
+  turb.setAttribute('seed', String(seed));
+  turb.setAttribute('result', 'noise');
+  const cm = svgEl('feColorMatrix');
+  cm.setAttribute('in', 'noise');
+  cm.setAttribute('type', 'matrix');
+  cm.setAttribute('values', '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.32 0');
+  cm.setAttribute('result', 'noiseA');
+  const comp = svgEl('feComposite');
+  comp.setAttribute('in', 'noiseA');
+  comp.setAttribute('in2', 'SourceGraphic');
+  comp.setAttribute('operator', 'in');
+  grain.appendChild(turb);
+  grain.appendChild(cm);
+  grain.appendChild(comp);
+  defs.appendChild(grain);
+
+  svg.appendChild(defs);
+  return {
+    defs,
+    ringMaskId: `${uid}-ring-mask`,
+    softShadowId: `${uid}-soft-shadow`,
+    centerInsetId: `${uid}-center-inset`,
+    centerFillId: `${uid}-center-fill`,
+    outerRimId: `${uid}-outer-rim`,
+    innerRimId: `${uid}-inner-rim`,
+    grainId: `${uid}-grain`
+  };
+}
+
 function escapeHtml(input) {
   return String(input)
     .replaceAll('&', '&amp;')
@@ -1636,11 +1901,12 @@ function renderAnalytics(data) {
       { label: 'Failed', value: failedCount, color: '#ef4444', percent: (failedCount / total) * 100 }
     ];
 
-    // Create larger, more polished SVG donut chart
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    // Create photoreal-ish SVG donut chart (depth + bevel + specular + micrograin)
+    const svg = svgEl('svg');
     svg.setAttribute('viewBox', '0 0 180 180');
     svg.setAttribute('width', '100%');
     svg.setAttribute('height', '100%');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
     let currentAngle = -90;
     const radius = 65;
@@ -1648,22 +1914,48 @@ function renderAnalytics(data) {
     const centerX = 90;
     const centerY = 90;
 
-    // Add glow filter
-    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-    const filter = document.createElementNS('http://www.w3.org/2000/svg', 'filter');
-    filter.setAttribute('id', 'glow');
-    filter.setAttribute('x', '-50%');
-    filter.setAttribute('y', '-50%');
-    filter.setAttribute('width', '200%');
-    filter.setAttribute('height', '200%');
-    const feGaussianBlur = document.createElementNS('http://www.w3.org/2000/svg', 'feGaussianBlur');
-    feGaussianBlur.setAttribute('stdDeviation', '3');
-    feGaussianBlur.setAttribute('result', 'coloredBlur');
-    filter.appendChild(feGaussianBlur);
-    defs.appendChild(filter);
-    svg.appendChild(defs);
+    const uid = nextDonutUid('donut-auto');
+    const defsInfo = addDonutRealismDefs(svg, {
+      uid,
+      width: 180,
+      height: 180,
+      cx: centerX,
+      cy: centerY,
+      outerR: radius,
+      innerR: innerRadius,
+      seed: 11 + (donutUidCounter % 9)
+    });
+
+    const ringGroup = svgEl('g');
+    ringGroup.setAttribute('filter', `url(#${defsInfo.softShadowId})`);
+    svg.appendChild(ringGroup);
 
     metrics.forEach((metric, idx) => {
+      const base = resolveCssColorToHex(metric.color, '#64748b');
+      const hi = blendHex(base, '#ffffff', 0.22);
+      const lo = blendHex(base, '#000000', 0.18);
+
+      const grad = svgEl('linearGradient');
+      grad.setAttribute('id', `${uid}-slice-grad-${idx}`);
+      grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+      grad.setAttribute('x1', String(centerX - radius));
+      grad.setAttribute('y1', String(centerY - radius));
+      grad.setAttribute('x2', String(centerX + radius));
+      grad.setAttribute('y2', String(centerY + radius));
+      const s0 = svgEl('stop');
+      s0.setAttribute('offset', '0%');
+      s0.setAttribute('stop-color', hi);
+      const s1 = svgEl('stop');
+      s1.setAttribute('offset', '55%');
+      s1.setAttribute('stop-color', base);
+      const s2 = svgEl('stop');
+      s2.setAttribute('offset', '100%');
+      s2.setAttribute('stop-color', lo);
+      grad.appendChild(s0);
+      grad.appendChild(s1);
+      grad.appendChild(s2);
+      defsInfo.defs.appendChild(grad);
+
       const sliceAngle = (metric.percent / 100) * 360;
       const endAngle = currentAngle + sliceAngle;
       const startRad = (currentAngle * Math.PI) / 180;
@@ -1682,21 +1974,21 @@ function renderAnalytics(data) {
       const largeArc = sliceAngle > 180 ? 1 : 0;
       const pathData = `M ${ix1} ${iy1} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} L ${ix2} ${iy2} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${ix1} ${iy1} Z`;
 
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      const path = svgEl('path');
       path.setAttribute('d', pathData);
-      path.setAttribute('fill', metric.color);
-      path.setAttribute('stroke', '#ffffff');
-      path.setAttribute('stroke-width', '2');
-      path.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.08))';
+      path.setAttribute('fill', `url(#${uid}-slice-grad-${idx})`);
+      path.setAttribute('stroke', 'rgba(255,255,255,0.55)');
+      path.setAttribute('stroke-width', '1.35');
+      path.style.filter = 'none';
       path.style.transition = 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)';
       path.style.cursor = 'pointer';
 
-      const tooltip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      const tooltip = svgEl('title');
       tooltip.textContent = `${metric.label}: ${metric.value} (${Math.round(metric.percent)}%)`;
       path.appendChild(tooltip);
 
       path.addEventListener('mouseenter', function() {
-        this.style.filter = 'drop-shadow(0 4px 12px rgba(0,0,0,0.15))';
+        this.style.filter = 'drop-shadow(0 10px 18px rgba(0,0,0,0.18))';
         const midAngle = (currentAngle + endAngle) / 2;
         const midRad = (midAngle * Math.PI) / 180;
         const tx = Math.cos(midRad) * 6;
@@ -1704,25 +1996,79 @@ function renderAnalytics(data) {
         this.style.transform = `translate(${tx}, ${ty})`;
       });
       path.addEventListener('mouseleave', function() {
-        this.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.08))';
+        this.style.filter = 'none';
         this.style.transform = 'translate(0, 0)';
       });
 
-      svg.appendChild(path);
+      ringGroup.appendChild(path);
       currentAngle = endAngle;
     });
 
+    // Outer/inner rim lines: read as thickness
+    const outerEdge = svgEl('circle');
+    outerEdge.setAttribute('cx', centerX);
+    outerEdge.setAttribute('cy', centerY);
+    outerEdge.setAttribute('r', String(radius - 0.8));
+    outerEdge.setAttribute('fill', 'none');
+    outerEdge.setAttribute('stroke', `url(#${defsInfo.outerRimId})`);
+    outerEdge.setAttribute('stroke-width', '2.2');
+    outerEdge.setAttribute('opacity', '0.85');
+    ringGroup.appendChild(outerEdge);
+
+    const innerEdge = svgEl('circle');
+    innerEdge.setAttribute('cx', centerX);
+    innerEdge.setAttribute('cy', centerY);
+    innerEdge.setAttribute('r', String(innerRadius + 0.6));
+    innerEdge.setAttribute('fill', 'none');
+    innerEdge.setAttribute('stroke', `url(#${defsInfo.innerRimId})`);
+    innerEdge.setAttribute('stroke-width', '1.8');
+    innerEdge.setAttribute('opacity', '0.75');
+    ringGroup.appendChild(innerEdge);
+
+    // Specular highlight sweep (masked to ring)
+    const spec = svgEl('path');
+    const a0 = (-125 * Math.PI) / 180;
+    const a1 = (-25 * Math.PI) / 180;
+    const sx0 = centerX + (radius - 5) * Math.cos(a0);
+    const sy0 = centerY + (radius - 5) * Math.sin(a0);
+    const sx1 = centerX + (radius - 5) * Math.cos(a1);
+    const sy1 = centerY + (radius - 5) * Math.sin(a1);
+    spec.setAttribute('d', `M ${sx0} ${sy0} A ${radius - 5} ${radius - 5} 0 0 1 ${sx1} ${sy1}`);
+    spec.setAttribute('fill', 'none');
+    spec.setAttribute('stroke', 'rgba(255,255,255,0.55)');
+    spec.setAttribute('stroke-width', String(radius - innerRadius - 18));
+    spec.setAttribute('stroke-linecap', 'round');
+    spec.setAttribute('opacity', '0.16');
+    spec.style.filter = 'blur(0.8px)';
+    spec.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
+    spec.style.pointerEvents = 'none';
+    svg.appendChild(spec);
+
+    // Micrograin overlay (masked to ring)
+    const grainRect = svgEl('rect');
+    grainRect.setAttribute('x', '0');
+    grainRect.setAttribute('y', '0');
+    grainRect.setAttribute('width', '180');
+    grainRect.setAttribute('height', '180');
+    grainRect.setAttribute('filter', `url(#${defsInfo.grainId})`);
+    grainRect.setAttribute('opacity', '0.10');
+    grainRect.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
+    grainRect.style.pointerEvents = 'none';
+    svg.appendChild(grainRect);
+
     // Center circle background
-    const centerCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    const centerCircle = svgEl('circle');
     centerCircle.setAttribute('cx', centerX);
     centerCircle.setAttribute('cy', centerY);
     centerCircle.setAttribute('r', innerRadius - 4);
-    centerCircle.setAttribute('fill', '#ffffff');
-    centerCircle.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.08))';
+    centerCircle.setAttribute('fill', `url(#${defsInfo.centerFillId})`);
+    centerCircle.setAttribute('filter', `url(#${defsInfo.centerInsetId})`);
+    centerCircle.setAttribute('stroke', 'rgba(0,0,0,0.06)');
+    centerCircle.setAttribute('stroke-width', '1');
     svg.appendChild(centerCircle);
 
     // Health score text
-    const scoreText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    const scoreText = svgEl('text');
     scoreText.setAttribute('x', centerX);
     scoreText.setAttribute('y', centerY + 4);
     scoreText.setAttribute('text-anchor', 'middle');
@@ -1733,7 +2079,7 @@ function renderAnalytics(data) {
     svg.appendChild(scoreText);
 
     // Label
-    const labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    const labelText = svgEl('text');
     labelText.setAttribute('x', centerX);
     labelText.setAttribute('y', centerY - 10);
     labelText.setAttribute('text-anchor', 'middle');
@@ -2233,11 +2579,23 @@ function renderJobSourceDistribution(jobs) {
     );
   };
 
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const svg = svgEl('svg');
   svg.setAttribute('viewBox', '0 0 200 200');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('width', '100%');
   svg.setAttribute('height', '100%');
+
+  const uid = nextDonutUid('donut-sources');
+  const defsInfo = addDonutRealismDefs(svg, {
+    uid,
+    width: 200,
+    height: 200,
+    cx: 100,
+    cy: 100,
+    outerR: 72,
+    innerR: 44,
+    seed: 21 + (donutUidCounter % 9)
+  });
 
   const centerX = 100;
   const centerY = 100;
@@ -2264,14 +2622,15 @@ function renderJobSourceDistribution(jobs) {
     };
   };
 
-  const ringBase = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  const ringBase = svgEl('circle');
   ringBase.setAttribute('cx', centerX);
   ringBase.setAttribute('cy', centerY);
   ringBase.setAttribute('r', midR);
   ringBase.setAttribute('fill', 'none');
-  ringBase.setAttribute('stroke', 'var(--line-700)');
+  ringBase.setAttribute('stroke', 'rgba(148,163,184,0.42)');
   ringBase.setAttribute('stroke-width', String(ringW));
   ringBase.setAttribute('opacity', '0.55');
+  ringBase.setAttribute('filter', `url(#${defsInfo.softShadowId})`);
   svg.appendChild(ringBase);
 
   const arcPath = (startAngle, endAngle, radius) => {
@@ -2311,15 +2670,52 @@ function renderJobSourceDistribution(jobs) {
     const color = sliceColors[Math.min(idx, sliceColors.length - 1)];
     const pct = Math.round(fraction * 100);
 
-    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const base = resolveCssColorToHex(color, '#64748b');
+    const hi = blendHex(base, '#ffffff', 0.20);
+    const lo = blendHex(base, '#000000', 0.20);
+    const grad = svgEl('linearGradient');
+    grad.setAttribute('id', `${uid}-stroke-grad-${idx}`);
+    grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    grad.setAttribute('x1', String(centerX - outerR));
+    grad.setAttribute('y1', String(centerY - outerR));
+    grad.setAttribute('x2', String(centerX + outerR));
+    grad.setAttribute('y2', String(centerY + outerR));
+    const g0 = svgEl('stop');
+    g0.setAttribute('offset', '0%');
+    g0.setAttribute('stop-color', hi);
+    const g1 = svgEl('stop');
+    g1.setAttribute('offset', '60%');
+    g1.setAttribute('stop-color', base);
+    const g2 = svgEl('stop');
+    g2.setAttribute('offset', '100%');
+    g2.setAttribute('stop-color', lo);
+    grad.appendChild(g0);
+    grad.appendChild(g1);
+    grad.appendChild(g2);
+    defsInfo.defs.appendChild(grad);
+
+    // Depth shadow stroke underlay
+    const shadowP = svgEl('path');
+    shadowP.setAttribute('d', arcPath(start, end, midR));
+    shadowP.setAttribute('fill', 'none');
+    shadowP.setAttribute('stroke', 'rgba(0,0,0,0.22)');
+    shadowP.setAttribute('stroke-width', String(ringW + 2));
+    shadowP.setAttribute('stroke-linecap', 'round');
+    shadowP.setAttribute('opacity', '0.55');
+    shadowP.setAttribute('transform', 'translate(0 1.6)');
+    shadowP.style.filter = 'blur(0.35px)';
+    shadowP.style.pointerEvents = 'none';
+    svg.appendChild(shadowP);
+
+    const p = svgEl('path');
     p.setAttribute('d', arcPath(start, end, midR));
     p.setAttribute('fill', 'none');
-    p.setAttribute('stroke', color);
+    p.setAttribute('stroke', `url(#${uid}-stroke-grad-${idx})`);
     p.setAttribute('stroke-width', String(ringW));
     p.setAttribute('stroke-linecap', 'round');
     p.style.cursor = 'pointer';
     p.style.transition = 'filter 140ms ease, opacity 140ms ease, stroke-width 140ms ease';
-    p.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.10))';
+    p.style.filter = 'none';
     p.setAttribute('aria-label', `${slice.name}: ${formatCount(slice.count)} jobs (${pct}%)`);
 
     const mid = (start + end) / 2;
@@ -2331,7 +2727,7 @@ function renderJobSourceDistribution(jobs) {
     };
 
     p.addEventListener('mouseenter', () => {
-      p.style.filter = 'drop-shadow(0 6px 12px rgba(0,0,0,0.16))';
+      p.style.filter = 'drop-shadow(0 10px 16px rgba(0,0,0,0.18))';
       p.style.strokeWidth = String(ringW + 2);
       showChartTooltip(
         {
@@ -2365,7 +2761,7 @@ function renderJobSourceDistribution(jobs) {
       );
     });
     p.addEventListener('mouseleave', () => {
-      p.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.10))';
+      p.style.filter = 'none';
       p.style.strokeWidth = String(ringW);
       hideChartTooltip();
     });
@@ -2382,11 +2778,13 @@ function renderJobSourceDistribution(jobs) {
   centerCircle.setAttribute('cx', centerX);
   centerCircle.setAttribute('cy', centerY);
   centerCircle.setAttribute('r', innerR - 6);
-  centerCircle.setAttribute('fill', 'var(--surface-900)');
-  centerCircle.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.08))';
+  centerCircle.setAttribute('fill', `url(#${defsInfo.centerFillId})`);
+  centerCircle.setAttribute('filter', `url(#${defsInfo.centerInsetId})`);
+  centerCircle.setAttribute('stroke', 'rgba(0,0,0,0.06)');
+  centerCircle.setAttribute('stroke-width', '1');
   svg.appendChild(centerCircle);
 
-  const labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  const labelText = svgEl('text');
   labelText.setAttribute('x', centerX);
   labelText.setAttribute('y', centerY - 16);
   labelText.setAttribute('text-anchor', 'middle');
@@ -2396,7 +2794,7 @@ function renderJobSourceDistribution(jobs) {
   labelText.textContent = 'Jobs (30d)';
   svg.appendChild(labelText);
 
-  const totalText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  const totalText = svgEl('text');
   totalText.setAttribute('x', centerX);
   totalText.setAttribute('y', centerY + 8);
   totalText.setAttribute('text-anchor', 'middle');
@@ -2405,6 +2803,57 @@ function renderJobSourceDistribution(jobs) {
   totalText.setAttribute('fill', 'var(--blue-600)');
   totalText.textContent = formatCount(totalJobs);
   svg.appendChild(totalText);
+
+  const outerEdge = svgEl('circle');
+  outerEdge.setAttribute('cx', centerX);
+  outerEdge.setAttribute('cy', centerY);
+  outerEdge.setAttribute('r', String(outerR - 0.8));
+  outerEdge.setAttribute('fill', 'none');
+  outerEdge.setAttribute('stroke', `url(#${defsInfo.outerRimId})`);
+  outerEdge.setAttribute('stroke-width', '2.2');
+  outerEdge.setAttribute('opacity', '0.85');
+  outerEdge.style.pointerEvents = 'none';
+  svg.appendChild(outerEdge);
+
+  const innerEdge = svgEl('circle');
+  innerEdge.setAttribute('cx', centerX);
+  innerEdge.setAttribute('cy', centerY);
+  innerEdge.setAttribute('r', String(innerR + 0.6));
+  innerEdge.setAttribute('fill', 'none');
+  innerEdge.setAttribute('stroke', `url(#${defsInfo.innerRimId})`);
+  innerEdge.setAttribute('stroke-width', '1.8');
+  innerEdge.setAttribute('opacity', '0.75');
+  innerEdge.style.pointerEvents = 'none';
+  svg.appendChild(innerEdge);
+
+  const spec = svgEl('path');
+  const a0 = (-125 * Math.PI) / 180;
+  const a1 = (-25 * Math.PI) / 180;
+  const sx0 = centerX + (outerR - 5) * Math.cos(a0);
+  const sy0 = centerY + (outerR - 5) * Math.sin(a0);
+  const sx1 = centerX + (outerR - 5) * Math.cos(a1);
+  const sy1 = centerY + (outerR - 5) * Math.sin(a1);
+  spec.setAttribute('d', `M ${sx0} ${sy0} A ${outerR - 5} ${outerR - 5} 0 0 1 ${sx1} ${sy1}`);
+  spec.setAttribute('fill', 'none');
+  spec.setAttribute('stroke', 'rgba(255,255,255,0.55)');
+  spec.setAttribute('stroke-width', String(ringW - 18));
+  spec.setAttribute('stroke-linecap', 'round');
+  spec.setAttribute('opacity', '0.14');
+  spec.style.filter = 'blur(0.8px)';
+  spec.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
+  spec.style.pointerEvents = 'none';
+  svg.appendChild(spec);
+
+  const grainRect = svgEl('rect');
+  grainRect.setAttribute('x', '0');
+  grainRect.setAttribute('y', '0');
+  grainRect.setAttribute('width', '200');
+  grainRect.setAttribute('height', '200');
+  grainRect.setAttribute('filter', `url(#${defsInfo.grainId})`);
+  grainRect.setAttribute('opacity', '0.09');
+  grainRect.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
+  grainRect.style.pointerEvents = 'none';
+  svg.appendChild(grainRect);
 
   refs.analyticsSources.appendChild(svg);
 }
