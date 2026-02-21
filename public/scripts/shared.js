@@ -342,6 +342,8 @@ function initGILighting() {
     '.funnel-stage',
     '.progress-track',
     '.header-icon',
+    '.sb-action-btn',
+    '.sb-neo-icon',
     '.top-actions .btn',
     '.avatar-btn'
   ].join(', ');

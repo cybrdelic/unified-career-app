@@ -54,45 +54,11 @@
         <span class="page-headline-copy">Quick overview of everything happening right now.</span>
         <span id="dashboard-status" class="hero-subtitle">Loading...</span>
       </p>
-      <div class="dashboard-header-icons">
-        <button class="header-icon" id="next-steps-btn" type="button" title="View next steps">
-          <span>→</span>
-          <span class="icon-label">Next Steps</span>
-        </button>
-        <div id="next-steps-dropdown" class="dropdown-menu dropdown-collapsed">
-          <ul id="next-steps-list" class="card-list"></ul>
-        </div>
-        <button class="header-icon" id="runs-btn" type="button" title="View recent runs">
-          <span>⚡</span>
-          <span class="icon-label">Runs</span>
-        </button>
-        <div id="runs-dropdown" class="dropdown-menu dropdown-collapsed">
-          <ul id="runs-list" class="card-list"></ul>
-        </div>
-        <div class="header-alerts">
-          <button class="alert-icon" data-alert="risk" type="button" title="View issues">
-            <span class="alert-badge">⚠️</span>
-            <span class="alert-count" data-alert-type="risk">0</span>
-          </button>
-          <button class="alert-icon" data-alert="opportunity" type="button" title="View opportunities">
-            <span class="alert-badge">✨</span>
-            <span class="alert-count" data-alert-type="opportunity">0</span>
-          </button>
-          <button class="alert-icon" data-alert="warning" type="button" title="View warnings">
-            <span class="alert-badge">🔔</span>
-            <span class="alert-count" data-alert-type="warning">0</span>
-          </button>
-        </div>
-        <div id="alerts-dropdown" class="dropdown-menu dropdown-collapsed">
-          <ul id="alerts-list" class="card-list"></ul>
-        </div>
-      </div>
     </div>
 
     <main class="viewport">
       <section class="workspace dashboard-workspace">
-        <!-- Analytics Cards Row 1 -->
-        <div class="dashboard-analytics dashboard-analytics-row1">
+        <div class="dashboard-analytics">
           <article class="surface panel analytics-card panel-flex">
             <div class="panel-head">
               <div>
@@ -140,10 +106,7 @@
               <ul class="chart-legend" id="profile-legend"></ul>
             </div>
           </article>
-        </div>
 
-        <!-- Analytics Cards Row 2 -->
-        <div class="dashboard-analytics dashboard-analytics-row2">
           <article class="surface panel analytics-card panel-flex">
             <div class="panel-head">
               <div>
@@ -206,29 +169,65 @@
 
     <!-- Status Bar -->
     <footer class="status-bar" id="status-bar">
-      <span class="status-bar-segment" id="sb-server">
-        <span class="status-bar-dot dot-grey"></span>
-        <span>Server</span>
-      </span>
-      <span class="status-bar-segment" id="sb-apps">
-        <span class="status-bar-label">Apps</span>
-        <span id="sb-apps-count">--</span>
-      </span>
-      <span class="status-bar-segment" id="sb-jobs">
-        <span class="status-bar-label">Jobs</span>
-        <span id="sb-jobs-count">--</span>
-      </span>
-      <span class="status-bar-segment" id="sb-events">
-        <span class="status-bar-label">Events</span>
-        <span id="sb-events-count">--</span>
-      </span>
-      <span class="status-bar-segment" id="sb-automation">
-        <span class="status-bar-dot dot-grey"></span>
+      <div class="status-bar-segment" id="sb-server">
+        <span class="status-bar-label">Server</span>
+        <span id="sb-server-text">--</span>
+      </div>
+
+      <div class="status-bar-segment sb-data" id="sb-data">
+        <span class="sb-item">
+          <span class="status-bar-label">Apps</span>
+          <span id="sb-apps-count">--</span>
+        </span>
+        <span class="sb-divider" aria-hidden="true"></span>
+        <span class="sb-item">
+          <span class="status-bar-label">Jobs</span>
+          <span id="sb-jobs-count">--</span>
+        </span>
+        <span class="sb-divider" aria-hidden="true"></span>
+        <button class="sb-action-btn" id="runs-btn" type="button" title="View recent runs">Runs</button>
+        <div id="runs-dropdown" class="dropdown-menu dropdown-collapsed">
+          <ul id="runs-list" class="card-list"></ul>
+        </div>
+        <span class="sb-divider" aria-hidden="true"></span>
+        <span class="sb-item">
+          <span class="status-bar-label">Events</span>
+          <span id="sb-events-count">--</span>
+        </span>
+      </div>
+
+      <div class="status-bar-segment sb-next" id="sb-next">
+        <button class="sb-action-btn" id="next-steps-btn" type="button" title="View next steps">Next Steps</button>
+        <div id="next-steps-dropdown" class="dropdown-menu dropdown-collapsed">
+          <ul id="next-steps-list" class="card-list"></ul>
+        </div>
+      </div>
+
+      <div class="status-bar-segment sb-alerts" id="sb-alerts" aria-label="Alerts">
+        <button class="sb-neo-icon" data-alert="risk" type="button" title="View issues" aria-label="Issues">
+          <span class="sb-neo-mark" aria-hidden="true"></span>
+          <span class="alert-count" data-alert-type="risk">0</span>
+        </button>
+        <button class="sb-neo-icon" data-alert="opportunity" type="button" title="View opportunities" aria-label="Opportunities">
+          <span class="sb-neo-mark" aria-hidden="true"></span>
+          <span class="alert-count" data-alert-type="opportunity">0</span>
+        </button>
+        <button class="sb-neo-icon" data-alert="warning" type="button" title="View warnings" aria-label="Warnings">
+          <span class="sb-neo-mark" aria-hidden="true"></span>
+          <span class="alert-count" data-alert-type="warning">0</span>
+        </button>
+        <div id="alerts-dropdown" class="dropdown-menu dropdown-collapsed">
+          <ul id="alerts-list" class="card-list"></ul>
+        </div>
+      </div>
+
+      <div class="status-bar-segment" id="sb-automation">
+        <span class="status-bar-label">Automation</span>
         <span id="sb-automation-text">Automation idle</span>
-      </span>
-      <span class="status-bar-segment" id="sb-refresh">
+      </div>
+      <div class="status-bar-segment" id="sb-refresh">
         <span id="sb-refresh-text">Last refresh: --</span>
-      </span>
+      </div>
     </footer>
 
     <script type="module" src="/scripts/dashboard.js"></script>

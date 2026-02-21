@@ -74,11 +74,10 @@ const refs = {
   detailBody: document.querySelector('#detail-body'),
   detailCloseBtn: document.querySelector('#detail-close-btn'),
   // Status Bar
-  sbServerDot: document.querySelector('#sb-server .status-bar-dot'),
+  sbServerText: document.querySelector('#sb-server-text'),
   sbAppsCount: document.querySelector('#sb-apps-count'),
   sbJobsCount: document.querySelector('#sb-jobs-count'),
   sbEventsCount: document.querySelector('#sb-events-count'),
-  sbAutomationDot: document.querySelector('#sb-automation .status-bar-dot'),
   sbAutomationText: document.querySelector('#sb-automation-text'),
   sbRefreshText: document.querySelector('#sb-refresh-text')
 };
@@ -1106,10 +1105,8 @@ function renderSystemStatus(summary, automationStatus) {
 }
 
 function renderStatusBar({ applications = [], jobs = [], events = [], automationStatus = {} }) {
-  // Server dot – if we got here the fetch succeeded
-  if (refs.sbServerDot) {
-    refs.sbServerDot.className = 'status-bar-dot dot-green';
-  }
+  // Server – if we got here the fetch succeeded
+  if (refs.sbServerText) refs.sbServerText.textContent = 'Online';
 
   // Counts
   if (refs.sbAppsCount)   refs.sbAppsCount.textContent   = applications.length;
@@ -1118,21 +1115,16 @@ function renderStatusBar({ applications = [], jobs = [], events = [], automation
 
   // Automation status
   const latestRun = automationStatus?.latestRun;
-  if (refs.sbAutomationDot && refs.sbAutomationText) {
+  if (refs.sbAutomationText) {
     if (automationStatus?.running) {
-      refs.sbAutomationDot.className = 'status-bar-dot dot-blue';
       refs.sbAutomationText.textContent = `Run #${automationStatus.activeRun?.id ?? '?'} running`;
     } else if (latestRun?.status === 'completed') {
-      refs.sbAutomationDot.className = 'status-bar-dot dot-green';
       refs.sbAutomationText.textContent = `Run #${latestRun.id} completed`;
     } else if (latestRun?.status === 'failed') {
-      refs.sbAutomationDot.className = 'status-bar-dot dot-red';
       refs.sbAutomationText.textContent = `Run #${latestRun.id} failed`;
     } else if (latestRun) {
-      refs.sbAutomationDot.className = 'status-bar-dot dot-amber';
       refs.sbAutomationText.textContent = `Run #${latestRun.id} ${latestRun.status}`;
     } else {
-      refs.sbAutomationDot.className = 'status-bar-dot dot-grey';
       refs.sbAutomationText.textContent = 'No runs yet';
     }
   }
@@ -1621,12 +1613,36 @@ async function refresh() {
   } catch (error) {
     refs.status.className = 'hero-subtitle status-danger';
     refs.status.textContent = `Dashboard refresh failed: ${error.message}`;
-    if (refs.sbServerDot) refs.sbServerDot.className = 'status-bar-dot dot-red';
+    if (refs.sbServerText) refs.sbServerText.textContent = 'Offline';
   }
 }
 
 function renderAlerts(data) {
   if (!refs.alertsList) return;
+
+  const positionDropdown = (dropdownEl, anchorEl, opts = {}) => {
+    if (!dropdownEl || !anchorEl) return;
+
+    const margin = 12;
+    const anchor = anchorEl.getBoundingClientRect();
+
+    // Ensure width is measurable even when collapsed.
+    const prevDisplay = dropdownEl.style.display;
+    if (!prevDisplay) dropdownEl.style.display = 'block';
+    const dropdownRect = dropdownEl.getBoundingClientRect();
+    if (!prevDisplay) dropdownEl.style.display = '';
+
+    const width = Math.max(dropdownRect.width || 0, 320);
+    let left = anchor.left;
+    if (opts.align === 'right') left = anchor.right - width;
+
+    left = Math.max(margin, Math.min(left, window.innerWidth - width - margin));
+
+    dropdownEl.style.left = `${Math.round(left)}px`;
+    dropdownEl.style.right = 'auto';
+    dropdownEl.style.top = 'auto';
+    dropdownEl.style.bottom = '36px';
+  };
 
   const risk = [];
   const opportunity = [];
@@ -1728,6 +1744,7 @@ function renderAlerts(data) {
         }
         // Toggle alerts dropdown
         if (refs.alertsDropdown) {
+          positionDropdown(refs.alertsDropdown, btn, { align: 'right' });
           refs.alertsDropdown.classList.toggle('dropdown-expanded');
           refs.alertsDropdown.classList.toggle('dropdown-collapsed');
         }
@@ -1749,6 +1766,7 @@ function renderAlerts(data) {
         }
         // Toggle next steps dropdown
         if (refs.nextStepsDropdown) {
+          positionDropdown(refs.nextStepsDropdown, refs.nextStepsBtn, { align: 'left' });
           refs.nextStepsDropdown.classList.toggle('dropdown-expanded');
           refs.nextStepsDropdown.classList.toggle('dropdown-collapsed');
         }
@@ -1770,6 +1788,7 @@ function renderAlerts(data) {
         }
         // Toggle runs dropdown
         if (refs.runsDropdown) {
+          positionDropdown(refs.runsDropdown, refs.runsBtn, { align: 'left' });
           refs.runsDropdown.classList.toggle('dropdown-expanded');
           refs.runsDropdown.classList.toggle('dropdown-collapsed');
         }

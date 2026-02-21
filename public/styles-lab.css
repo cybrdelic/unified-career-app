@@ -1822,26 +1822,16 @@ textarea.input-field {
 
 .dashboard-workspace {
   grid-template-columns: 1fr;
-  grid-template-rows: auto auto auto;
-  grid-template-areas:
-    'analytics-row1'
-    'analytics-row2'
-    'automation';
+  grid-template-rows: auto;
+  grid-template-areas: 'analytics';
   gap: var(--panel-gap);
 }
 
 .dashboard-analytics {
+  grid-area: analytics;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--panel-gap);
-}
-
-.dashboard-analytics-row1 {
-  grid-area: analytics-row1;
-}
-
-.dashboard-analytics-row2 {
-  grid-area: analytics-row2;
 }
 
 /* Dashboard: macOS-like grouped sections (avoid “card grid” look) */
@@ -1862,6 +1852,30 @@ body.page-dashboard .dashboard-analytics > .surface.analytics-card {
 
 body.page-dashboard .panel::before {
   display: none;
+}
+
+/* Dashboard: 6-up analytics needs compact headers */
+body.page-dashboard .analytics-card .panel-head {
+  padding: 12px 12px 8px;
+  gap: 10px;
+}
+
+body.page-dashboard .analytics-card .panel-title {
+  font-size: 0.9rem;
+  letter-spacing: 0.2px;
+}
+
+body.page-dashboard .analytics-card .panel-kpi {
+  font-size: 1.05rem;
+}
+
+body.page-dashboard .analytics-card .panel-subtitle {
+  display: none;
+}
+
+body.page-dashboard .analytics-card .chart-metric {
+  font-size: 0.82rem;
+  padding: 6px 10px;
 }
 
 body.page-dashboard .analytics-card .panel-head {
@@ -5703,7 +5717,7 @@ svg path[data-label]:hover {
   box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.85), 0 -4px 12px rgba(0, 0, 0, 0.06);
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .status-bar-segment {
@@ -5718,6 +5732,285 @@ svg path[data-label]:hover {
   line-height: 1;
 }
 
+/* Status bar: grouped sections */
+.status-bar-segment.sb-data {
+  gap: 8px;
+  padding: 0 10px;
+}
+
+.status-bar-segment.sb-next {
+  padding: 0 10px;
+}
+
+.status-bar-segment.sb-alerts {
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.status-bar .sb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-bar .sb-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--line-700);
+  opacity: 1;
+}
+
+.status-bar .sb-action-btn {
+  height: 100%;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-500);
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing), color var(--transition-base) var(--easing);
+}
+
+.status-bar .sb-action-btn:hover {
+  border-color: var(--line-700);
+  background: rgba(0, 0, 0, 0.03);
+  color: var(--ink-200);
+}
+
+.status-bar .sb-action-btn:focus-visible {
+  outline: 2px solid var(--blue-500);
+  outline-offset: 2px;
+}
+
+/* Status bar: neumorphic GI alert icons */
+.status-bar .sb-neo-icon {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid var(--metal-edge);
+  background: var(--surface-900);
+  background-image:
+    radial-gradient(120px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.0) 62%),
+    radial-gradient(170px 120px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.065) 0%, rgba(0, 0, 0, 0.0) 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 58%);
+  box-shadow:
+    inset 0 1px 0 var(--metal-hi),
+    inset 0 -1px 0 var(--metal-lo),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+    0 1px 0 rgba(0, 0, 0, 0.02);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--ink-300);
+  user-select: none;
+  -webkit-user-select: none;
+  transition: border-color var(--transition-base) var(--easing), background var(--transition-base) var(--easing), color var(--transition-base) var(--easing);
+}
+
+/* Metal rim + specular sweep layers */
+.status-bar .sb-neo-icon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px var(--metal-edge-strong),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+  opacity: 0.55;
+}
+
+.status-bar .sb-neo-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(90px 60px at var(--gi-x, 50%) var(--gi-y, 28%), rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.0) 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 52%),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.018) 0px, rgba(0, 0, 0, 0.018) 1px, rgba(0,  0, 0, 0.0) 2px, rgba(0, 0, 0, 0.0) 4px);
+  opacity: 0.45;
+}
+
+.status-bar .sb-neo-icon:hover {
+  border-color: var(--metal-edge-strong);
+  color: var(--ink-200);
+}
+
+.status-bar .sb-neo-icon:hover::before {
+  opacity: 0.75;
+}
+
+.status-bar .sb-neo-icon:hover::after {
+  opacity: 0.6;
+}
+
+.status-bar .sb-neo-icon:active {
+  background: var(--surface-850);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.09),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.status-bar .sb-neo-icon:focus-visible {
+  outline: 2px solid var(--blue-500);
+  outline-offset: 2px;
+}
+
+.status-bar .sb-neo-mark {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  display: inline-block;
+  z-index: 2;
+}
+
+/* Issues (risk): warning triangle + exclamation */
+.status-bar .sb-neo-icon[data-alert="risk"] .sb-neo-mark::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 11px solid var(--ink-300);
+  opacity: 0.9;
+}
+
+.status-bar .sb-neo-icon[data-alert="risk"] .sb-neo-mark::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  width: 2px;
+  height: 5px;
+  background: var(--surface-900);
+  box-shadow: 0 7px 0 0 var(--surface-900);
+  border-radius: 1px;
+  opacity: 0.95;
+}
+
+/* Opportunities: sparkle star */
+.status-bar .sb-neo-icon[data-alert="opportunity"] .sb-neo-mark::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  background: var(--ink-300);
+  clip-path: polygon(
+    50% 0%,
+    62% 28%,
+    92% 35%,
+    70% 56%,
+    78% 86%,
+    50% 72%,
+    22% 86%,
+    30% 56%,
+    8% 35%,
+    38% 28%
+  );
+  opacity: 0.9;
+}
+
+.status-bar .sb-neo-icon[data-alert="opportunity"] .sb-neo-mark::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 2px;
+  height: 10px;
+  background: var(--surface-900);
+  opacity: 0.22;
+  border-radius: 1px;
+}
+
+/* Warnings: bell */
+.status-bar .sb-neo-icon[data-alert="warning"] .sb-neo-mark::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--ink-300);
+  border-bottom: 0;
+  border-radius: 6px 6px 2px 2px;
+  opacity: 0.9;
+}
+
+.status-bar .sb-neo-icon[data-alert="warning"] .sb-neo-mark::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 9px;
+  width: 4px;
+  height: 3px;
+  background: var(--ink-300);
+  border-radius: 0 0 3px 3px;
+  opacity: 0.9;
+}
+
+.status-bar .sb-neo-icon:hover .sb-neo-mark::before,
+.status-bar .sb-neo-icon:hover .sb-neo-mark::after {
+  opacity: 1;
+}
+
+/* Alert count badge in status bar icons */
+.status-bar .sb-neo-icon .alert-count {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  background: var(--surface-900);
+  color: var(--ink-400);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  font-weight: 800;
+  border: 1px solid var(--line-700);
+  line-height: 1;
+  z-index: 3;
+  pointer-events: none;
+  transform: translate(0, 0);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.70),
+    0 2px 0 rgba(0, 0, 0, 0.03),
+    0 10px 18px rgba(0, 0, 0, 0.10);
+}
+
+/* Status bar dropdowns should open above the bar */
+.status-bar #next-steps-dropdown,
+.status-bar #runs-dropdown,
+.status-bar #alerts-dropdown {
+  top: auto;
+  bottom: 36px;
+}
+
+/* default anchors; JS may override via inline styles */
+.status-bar #next-steps-dropdown,
+.status-bar #runs-dropdown {
+  left: 12px;
+  right: auto;
+}
+
+.status-bar #alerts-dropdown {
+  right: 12px;
+  left: auto;
+}
+
 .status-bar-segment:first-child {
   padding-left: 16px;
 }
@@ -5726,19 +6019,6 @@ svg path[data-label]:hover {
   margin-left: auto;
   padding-right: 16px;
 }
-
-.status-bar-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.status-bar-dot.dot-green  { background: #22c55e; box-shadow: 0 0 4px rgba(34, 197, 94, 0.45); }
-.status-bar-dot.dot-amber  { background: #f59e0b; box-shadow: 0 0 4px rgba(245, 158, 11, 0.45); }
-.status-bar-dot.dot-red    { background: #ef4444; box-shadow: 0 0 4px rgba(239, 68, 68, 0.45); }
-.status-bar-dot.dot-blue   { background: #3b82f6; box-shadow: 0 0 4px rgba(59, 130, 246, 0.45); }
-.status-bar-dot.dot-grey   { background: #94a3b8; }
 
 .status-bar-label {
   font-weight: 600;
