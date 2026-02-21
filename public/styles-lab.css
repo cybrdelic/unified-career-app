@@ -5920,6 +5920,121 @@ svg path[data-label]:hover {
   gap: 6px;
 }
 
+/* Status bar: notification list dropdowns (Next Steps + Alerts) */
+.status-bar #next-steps-dropdown,
+.status-bar #alerts-dropdown {
+  min-width: 520px;
+  max-width: 680px;
+  /* Calm interior; keep GI on the rim, not as a big wash behind text */
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 72%),
+    radial-gradient(520px 340px at 50% 115%, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.0) 70%);
+}
+
+.status-bar #next-steps-dropdown .card-list,
+.status-bar #alerts-dropdown .card-list {
+  padding: 0;
+  gap: 0;
+}
+
+.status-bar #next-steps-dropdown .card-item,
+.status-bar #alerts-dropdown .card {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-700);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  padding: 10px 12px;
+}
+
+.status-bar #next-steps-dropdown .card-item:first-child,
+.status-bar #alerts-dropdown .card:first-child {
+  border-top: 1px solid var(--line-700);
+}
+
+.status-bar #next-steps-dropdown .card-item:hover,
+.status-bar #alerts-dropdown .card:hover {
+  border-color: transparent;
+  background: rgba(0, 0, 0, 0.03);
+  box-shadow: none;
+  transform: none;
+}
+
+.status-bar #next-steps-dropdown .card-item:active,
+.status-bar #alerts-dropdown .card:active {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+/* Next Steps list text sizing (more like table rows) */
+.status-bar #next-steps-dropdown .item-title {
+  font-size: 0.78rem;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.status-bar #next-steps-dropdown .item-meta {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--ink-300);
+}
+
+.status-bar #next-steps-dropdown .card-actions {
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+/* Make the left accent always subtly present (instead of a big hover move) */
+.status-bar #next-steps-dropdown .card-item::before {
+  width: 2px;
+  opacity: 0.55;
+}
+
+/* Alerts list: compact copy + toned left accents */
+.status-bar #alerts-dropdown .card {
+  position: relative;
+  --alert-accent: var(--blue-500);
+}
+
+.status-bar #alerts-dropdown .card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--alert-accent);
+  opacity: 0.70;
+}
+
+.status-bar #alerts-dropdown .card.card-risk {
+  --alert-accent: var(--danger-500);
+}
+
+.status-bar #alerts-dropdown .card.card-warning {
+  --alert-accent: var(--warn-500);
+}
+
+.status-bar #alerts-dropdown .card.card-opportunity,
+.status-bar #alerts-dropdown .card.card-good {
+  --alert-accent: var(--good-500);
+}
+
+.status-bar #alerts-dropdown .card-title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.status-bar #alerts-dropdown .card-copy {
+  margin: 6px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--ink-300);
+}
+
 .status-bar .sb-table-dropdown {
   min-width: 520px;
   max-width: 680px;
