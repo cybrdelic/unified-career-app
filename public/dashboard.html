@@ -97,6 +97,8 @@
             <div class="panel-head">
               <div>
                 <h2 class="panel-title">Pipeline Momentum</h2>
+                <p class="panel-kpi" id="pipeline-kpi">--</p>
+                <p class="panel-insight" id="pipeline-insight"></p>
                 <p class="panel-subtitle">Applications by stage.</p>
               </div>
               <div class="chart-metric" id="pipeline-metric">--</div>
@@ -111,6 +113,8 @@
             <div class="panel-head">
               <div>
                 <h2 class="panel-title">Automation Health</h2>
+                <p class="panel-kpi" id="health-kpi">--</p>
+                <p class="panel-insight" id="health-insight"></p>
                 <p class="panel-subtitle">Reliability score.</p>
               </div>
               <div class="chart-metric health-score" id="health-metric">--%</div>
@@ -125,6 +129,8 @@
             <div class="panel-head">
               <div>
                 <h2 class="panel-title">Profile Readiness</h2>
+                <p class="panel-kpi" id="profile-kpi">--</p>
+                <p class="panel-insight" id="profile-insight"></p>
                 <p class="panel-subtitle">Completion status.</p>
               </div>
               <div class="chart-metric" id="profile-metric">--%</div>
@@ -142,11 +148,13 @@
             <div class="panel-head">
               <div>
                 <h2 class="panel-title">Job Source Distribution</h2>
-                <p class="panel-subtitle">Where your jobs come from.</p>
+                <p class="panel-kpi" id="sources-kpi">--</p>
+                <p class="panel-insight" id="sources-insight"></p>
+                <p class="panel-subtitle">Where your jobs come from (last 30 days).</p>
               </div>
             </div>
             <div class="analytics-chart-container">
-              <div id="analytics-sources" class="analytics-chart analytics-pie-chart"></div>
+              <div id="analytics-sources" class="analytics-chart analytics-donut-chart"></div>
               <ul class="chart-legend" id="sources-legend"></ul>
             </div>
           </article>
@@ -155,6 +163,8 @@
             <div class="panel-head">
               <div>
                 <h2 class="panel-title">Application Timeline</h2>
+                <p class="panel-kpi" id="timeline-kpi">--</p>
+                <p class="panel-insight" id="timeline-insight"></p>
                 <p class="panel-subtitle">Trend over last 30 days.</p>
               </div>
             </div>
@@ -168,6 +178,8 @@
             <div class="panel-head">
               <div>
                 <h2 class="panel-title">Response Metrics</h2>
+                <p class="panel-kpi" id="responses-kpi">--</p>
+                <p class="panel-insight" id="responses-insight"></p>
                 <p class="panel-subtitle">Interview & offer progression.</p>
               </div>
             </div>
@@ -178,18 +190,6 @@
           </article>
         </div>
 
-        <!-- Automation Status -->
-        <article class="surface panel panel-automation panel-flex">
-          <div class="panel-head">
-            <div>
-              <h2 class="panel-title">Automation Status</h2>
-              <p class="panel-subtitle">Last run state and history.</p>
-            </div>
-          </div>
-          <div id="automation-status" class="automation-status"></div>
-          <div id="dashboard-automation-progress" class="automation-live-progress"></div>
-          <ul id="automation-history" class="card-list panel-scroll dashboard-automation-history"></ul>
-        </article>
       </section>
     </main>
 

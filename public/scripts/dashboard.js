@@ -34,23 +34,35 @@ const refs = {
   analyticsPipeline: document.querySelector('#analytics-pipeline'),
   pipelineMetric: document.querySelector('#pipeline-metric'),
   pipelineLegend: document.querySelector('#pipeline-legend'),
+  pipelineKpi: document.querySelector('#pipeline-kpi'),
+  pipelineInsight: document.querySelector('#pipeline-insight'),
   // Analytics - Automation Health
   analyticsAutomation: document.querySelector('#analytics-automation'),
   healthMetric: document.querySelector('#health-metric'),
   automationLegend: document.querySelector('#automation-legend'),
+  healthKpi: document.querySelector('#health-kpi'),
+  healthInsight: document.querySelector('#health-insight'),
   // Analytics - Profile Readiness
   analyticsProfile: document.querySelector('#analytics-profile'),
   profileMetric: document.querySelector('#profile-metric'),
   profileLegend: document.querySelector('#profile-legend'),
+  profileKpi: document.querySelector('#profile-kpi'),
+  profileInsight: document.querySelector('#profile-insight'),
   // Analytics - Job Sources
   analyticsSources: document.querySelector('#analytics-sources'),
   sourcesLegend: document.querySelector('#sources-legend'),
+  sourcesKpi: document.querySelector('#sources-kpi'),
+  sourcesInsight: document.querySelector('#sources-insight'),
   // Analytics - Timeline
   analyticsTimeline: document.querySelector('#analytics-timeline'),
   timelineLegend: document.querySelector('#timeline-legend'),
+  timelineKpi: document.querySelector('#timeline-kpi'),
+  timelineInsight: document.querySelector('#timeline-insight'),
   // Analytics - Responses
   analyticsResponses: document.querySelector('#analytics-responses'),
   responsesLegend: document.querySelector('#responses-legend'),
+  responsesKpi: document.querySelector('#responses-kpi'),
+  responsesInsight: document.querySelector('#responses-insight'),
   // Automation Status
   automationStatus: document.querySelector('#automation-status'),
   automationProgress: document.querySelector('#dashboard-automation-progress'),
@@ -64,10 +76,428 @@ const refs = {
 
 activateNav('dashboard');
 
+let chartTooltipEl = null;
+let chartTooltipConnectorEl = null;
+let chartTooltipHideTimer = null;
+
+let sourceDrilldownEl = null;
+let sourceDrilldownOpen = false;
+
+function escapeHtml(input) {
+  return String(input)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function safeDate(value) {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d;
+}
+
+function startOfDay(date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function addDays(date, deltaDays) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + deltaDays);
+  return d;
+}
+
+function ensureChartTooltip() {
+  if (chartTooltipEl && chartTooltipConnectorEl) return;
+  chartTooltipEl = document.createElement('div');
+  chartTooltipEl.className = 'chart-tooltip';
+  chartTooltipEl.setAttribute('aria-hidden', 'true');
+
+  chartTooltipConnectorEl = document.createElement('div');
+  chartTooltipConnectorEl.className = 'chart-tooltip-connector';
+  chartTooltipConnectorEl.setAttribute('aria-hidden', 'true');
+
+  document.body.appendChild(chartTooltipEl);
+  document.body.appendChild(chartTooltipConnectorEl);
+}
+
+function hideChartTooltip({ immediate = false } = {}) {
+  if (!chartTooltipEl || !chartTooltipConnectorEl) return;
+  if (chartTooltipHideTimer) {
+    clearTimeout(chartTooltipHideTimer);
+    chartTooltipHideTimer = null;
+  }
+  const doHide = () => {
+    chartTooltipEl.classList.remove('visible');
+    chartTooltipConnectorEl.classList.remove('visible');
+    chartTooltipEl.setAttribute('aria-hidden', 'true');
+    chartTooltipConnectorEl.setAttribute('aria-hidden', 'true');
+  };
+  if (immediate) {
+    doHide();
+    return;
+  }
+  chartTooltipHideTimer = setTimeout(doHide, 40);
+}
+
+function showChartTooltip({ flag, title, color, rows = [], hint = '', avoid = null }, anchor) {
+  if (!anchor) return;
+  ensureChartTooltip();
+  if (!chartTooltipEl || !chartTooltipConnectorEl) return;
+  if (chartTooltipHideTimer) {
+    clearTimeout(chartTooltipHideTimer);
+    chartTooltipHideTimer = null;
+  }
+
+  const safeFlag = flag ? String(flag) : '';
+  const safeTitle = title ? String(title) : '';
+  const safeColor = color ? String(color) : 'var(--ink-300)';
+  const safeHint = hint ? String(hint) : '';
+
+  chartTooltipEl.innerHTML = `
+    <div class="chart-tooltip-flag-row">
+      ${safeFlag ? `<span class="chart-tooltip-flag">${escapeHtml(safeFlag)}</span>` : ''}
+    </div>
+    <div class="chart-tooltip-value">
+      <span class="chart-tooltip-dot" style="background:${safeColor}"></span>
+      <span class="chart-tooltip-main">${escapeHtml(safeTitle)}</span>
+    </div>
+    ${rows.length || safeHint ? `<div class="chart-tooltip-rows">
+      ${rows
+        .map(
+          (r) =>
+            `<div class="chart-tooltip-row"><span class="chart-tooltip-key">${escapeHtml(
+              r.key
+            )}</span><span class="chart-tooltip-val">${escapeHtml(r.val)}</span></div>`
+        )
+        .join('')}
+      ${safeHint ? `<div class="chart-tooltip-hint">${escapeHtml(safeHint)}</div>` : ''}
+    </div>` : ''}
+  `;
+
+  const margin = 10;
+  const viewportW = window.innerWidth;
+  const viewportH = window.innerHeight;
+
+  const avoidRects = [];
+  if (avoid && typeof avoid === 'object') {
+    if (Array.isArray(avoid)) {
+      for (const r of avoid) {
+        if (r && Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.width) && Number.isFinite(r.height)) {
+          avoidRects.push(r);
+        }
+      }
+    } else if (
+      Number.isFinite(avoid.x) &&
+      Number.isFinite(avoid.y) &&
+      Number.isFinite(avoid.width) &&
+      Number.isFinite(avoid.height)
+    ) {
+      avoidRects.push(avoid);
+    }
+  }
+
+  // Make it measurable.
+  chartTooltipEl.style.left = '0px';
+  chartTooltipEl.style.top = '0px';
+  chartTooltipEl.classList.add('visible');
+  chartTooltipConnectorEl.classList.add('visible');
+  chartTooltipEl.setAttribute('aria-hidden', 'false');
+  chartTooltipConnectorEl.setAttribute('aria-hidden', 'false');
+
+  const rect = chartTooltipEl.getBoundingClientRect();
+  const prefersRight = anchor.x < viewportW * 0.62;
+
+  const candidates = [
+    {
+      placement: prefersRight ? 'right' : 'left',
+      x: prefersRight ? anchor.x + 14 : anchor.x - 14 - rect.width,
+      y: anchor.y - rect.height / 2
+    },
+    {
+      placement: prefersRight ? 'left' : 'right',
+      x: prefersRight ? anchor.x - 14 - rect.width : anchor.x + 14,
+      y: anchor.y - rect.height / 2
+    },
+    {
+      placement: 'top',
+      x: anchor.x - rect.width / 2,
+      y: anchor.y - rect.height - 14
+    },
+    {
+      placement: 'bottom',
+      x: anchor.x - rect.width / 2,
+      y: anchor.y + 14
+    }
+  ];
+
+  const clampCandidate = (c) => {
+    return {
+      placement: c.placement,
+      x: clamp(c.x, margin, viewportW - rect.width - margin),
+      y: clamp(c.y, margin, viewportH - rect.height - margin)
+    };
+  };
+
+  const intersectArea = (a, b) => {
+    const x1 = Math.max(a.x, b.x);
+    const y1 = Math.max(a.y, b.y);
+    const x2 = Math.min(a.x + a.width, b.x + b.width);
+    const y2 = Math.min(a.y + a.height, b.y + b.height);
+    const w = Math.max(0, x2 - x1);
+    const h = Math.max(0, y2 - y1);
+    return w * h;
+  };
+
+  const scoreCandidate = (c) => {
+    if (!avoidRects.length) return 0;
+    const tip = { x: c.x, y: c.y, width: rect.width, height: rect.height };
+    let score = 0;
+    for (const r of avoidRects) score += intersectArea(tip, r);
+    return score;
+  };
+
+  let best = null;
+  for (const raw of candidates) {
+    const c = clampCandidate(raw);
+    const score = scoreCandidate(c);
+    if (!best || score < best.score) {
+      best = { ...c, score };
+      if (score === 0) break;
+    }
+  }
+
+  chartTooltipEl.style.left = `${best.x}px`;
+  chartTooltipEl.style.top = `${best.y}px`;
+
+  const tipRect = chartTooltipEl.getBoundingClientRect();
+  let targetX = tipRect.left;
+  let targetY = tipRect.top;
+
+  if (best.placement === 'right') {
+    targetX = tipRect.left;
+    targetY = clamp(anchor.y, tipRect.top + 12, tipRect.bottom - 12);
+  } else if (best.placement === 'left') {
+    targetX = tipRect.right;
+    targetY = clamp(anchor.y, tipRect.top + 12, tipRect.bottom - 12);
+  } else if (best.placement === 'top') {
+    targetX = clamp(anchor.x, tipRect.left + 12, tipRect.right - 12);
+    targetY = tipRect.bottom;
+  } else {
+    targetX = clamp(anchor.x, tipRect.left + 12, tipRect.right - 12);
+    targetY = tipRect.top;
+  }
+
+  const dx = targetX - anchor.x;
+  const dy = targetY - anchor.y;
+  const length = Math.max(0, Math.hypot(dx, dy));
+  const angle = Math.atan2(dy, dx);
+
+  chartTooltipConnectorEl.style.left = `${anchor.x}px`;
+  chartTooltipConnectorEl.style.top = `${anchor.y}px`;
+  chartTooltipConnectorEl.style.width = `${length}px`;
+  chartTooltipConnectorEl.style.transform = `rotate(${angle}rad)`;
+}
+
+function ensureSourceDrilldown() {
+  if (sourceDrilldownEl) return;
+  sourceDrilldownEl = document.createElement('div');
+  sourceDrilldownEl.className = 'chart-drilldown';
+  sourceDrilldownEl.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(sourceDrilldownEl);
+}
+
+function closeSourceDrilldown() {
+  if (!sourceDrilldownEl) return;
+  sourceDrilldownEl.classList.remove('open');
+  sourceDrilldownEl.setAttribute('aria-hidden', 'true');
+  sourceDrilldownEl.innerHTML = '';
+  sourceDrilldownOpen = false;
+}
+
+function openSourceDrilldown(payload, point, { avoid = null } = {}) {
+  ensureSourceDrilldown();
+  if (!sourceDrilldownEl) return;
+
+  const title = payload?.title ? String(payload.title) : 'Details';
+  const subtitle = payload?.subtitle ? String(payload.subtitle) : '';
+  const color = payload?.color ? String(payload.color) : 'var(--ink-300)';
+  const metrics = Array.isArray(payload?.metrics) ? payload.metrics : [];
+  const items = Array.isArray(payload?.items) ? payload.items : [];
+
+  sourceDrilldownEl.innerHTML = `
+    <div class="chart-drilldown-head">
+      <div class="chart-drilldown-title-row">
+        <span class="chart-drilldown-dot" style="background:${color}"></span>
+        <div class="chart-drilldown-title">${escapeHtml(title)}</div>
+      </div>
+      <button class="chart-drilldown-close" type="button" aria-label="Close">✕</button>
+    </div>
+    ${subtitle ? `<div class="chart-drilldown-sub">${escapeHtml(subtitle)}</div>` : ''}
+    ${metrics.length ? `<div class="chart-drilldown-metrics">
+      ${metrics
+        .map(
+          (m) =>
+            `<div class="chart-drilldown-metric"><span class="k">${escapeHtml(
+              m.key
+            )}</span><span class="v">${escapeHtml(m.val)}</span></div>`
+        )
+        .join('')}
+    </div>` : ''}
+    <div class="chart-drilldown-grid">
+      ${items
+        .map((it) => {
+          const href = it.href ? String(it.href) : '#';
+          const topLeft = it.topLeft ? String(it.topLeft) : '';
+          const topRight = it.topRight ? String(it.topRight) : '';
+          const bottom = it.bottom ? String(it.bottom) : '';
+          const badges = Array.isArray(it.badges) ? it.badges : [];
+          return `
+            <a class="chart-drilldown-item" href="${escapeHtml(href)}" target="_blank" rel="noreferrer">
+              <div class="chart-drilldown-item-top">
+                <div class="chart-drilldown-item-left">${escapeHtml(topLeft)}</div>
+                <div class="chart-drilldown-item-right">${escapeHtml(topRight)}</div>
+              </div>
+              ${badges.length ? `<div class="chart-drilldown-badges">${badges
+                .map((b) => `<span class="chart-drilldown-badge">${escapeHtml(b)}</span>`)
+                .join('')}</div>` : ''}
+              ${bottom ? `<div class="chart-drilldown-item-bottom">${escapeHtml(bottom)}</div>` : ''}
+            </a>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+
+  sourceDrilldownEl.querySelector('.chart-drilldown-close')?.addEventListener('click', closeSourceDrilldown);
+
+  const margin = 10;
+  const x0 = clamp(Number(point?.x || 0), margin, window.innerWidth - margin);
+  const y0 = clamp(Number(point?.y || 0), margin, window.innerHeight - margin);
+
+  // Start at the click point so we can measure size.
+  sourceDrilldownEl.style.left = `${x0}px`;
+  sourceDrilldownEl.style.top = `${y0}px`;
+  sourceDrilldownEl.classList.add('open');
+  sourceDrilldownEl.setAttribute('aria-hidden', 'false');
+  sourceDrilldownOpen = true;
+
+  const rect = sourceDrilldownEl.getBoundingClientRect();
+
+  const avoidRects = [];
+  if (avoid && typeof avoid === 'object') {
+    if (Array.isArray(avoid)) {
+      for (const r of avoid) {
+        if (r && Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.width) && Number.isFinite(r.height)) {
+          avoidRects.push(r);
+        }
+      }
+    } else if (
+      Number.isFinite(avoid.x) &&
+      Number.isFinite(avoid.y) &&
+      Number.isFinite(avoid.width) &&
+      Number.isFinite(avoid.height)
+    ) {
+      avoidRects.push(avoid);
+    }
+  }
+
+  const intersectArea = (a, b) => {
+    const x1 = Math.max(a.x, b.x);
+    const y1 = Math.max(a.y, b.y);
+    const x2 = Math.min(a.x + a.width, b.x + b.width);
+    const y2 = Math.min(a.y + a.height, b.y + b.height);
+    const w = Math.max(0, x2 - x1);
+    const h = Math.max(0, y2 - y1);
+    return w * h;
+  };
+
+  const scoreCandidate = (c) => {
+    if (!avoidRects.length) return 0;
+    const panel = { x: c.x, y: c.y, width: rect.width, height: rect.height };
+    let score = 0;
+    for (const r of avoidRects) score += intersectArea(panel, r);
+    return score;
+  };
+
+  const candidates = [
+    { placement: 'right', x: x0 + 12, y: y0 - 18 },
+    { placement: 'left', x: x0 - rect.width - 12, y: y0 - 18 },
+    { placement: 'bottom', x: x0 - rect.width * 0.5, y: y0 + 12 },
+    { placement: 'top', x: x0 - rect.width * 0.5, y: y0 - rect.height - 12 }
+  ].map((c) => ({
+    placement: c.placement,
+    x: clamp(c.x, margin, window.innerWidth - rect.width - margin),
+    y: clamp(c.y, margin, window.innerHeight - rect.height - margin)
+  }));
+
+  let best = null;
+  for (const c of candidates) {
+    const score = scoreCandidate(c);
+    if (!best || score < best.score) {
+      best = { ...c, score };
+      if (score === 0) break;
+    }
+  }
+
+  sourceDrilldownEl.style.left = `${best.x}px`;
+  sourceDrilldownEl.style.top = `${best.y}px`;
+}
+
+function svgToScreenPoint(svg, x, y) {
+  try {
+    if (!svg || typeof svg.createSVGPoint !== 'function') return null;
+    const pt = svg.createSVGPoint();
+    pt.x = x;
+    pt.y = y;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return null;
+    const sp = pt.matrixTransform(ctm);
+    return { x: Math.round(sp.x), y: Math.round(sp.y) };
+  } catch {
+    return null;
+  }
+}
+
+function formatAgeCompact(dateValue) {
+  const days = ageInDays(dateValue);
+  if (days == null) return '';
+  if (days < 1) return 'today';
+  if (days === 1) return '1d';
+  if (days < 30) return `${days}d`;
+  const months = Math.round(days / 30);
+  return `${months}mo`;
+}
+
 function formatCount(value) {
   const count = Number(value || 0);
   if (!Number.isFinite(count)) return '0';
   return count.toLocaleString();
+}
+
+function chartEmptyState(message, title = 'No data') {
+  const wrap = document.createElement('div');
+  wrap.className = 'empty-state';
+
+  const t = document.createElement('div');
+  t.className = 'empty-state-title';
+  t.textContent = title;
+
+  const copy = document.createElement('div');
+  copy.className = 'empty-state-copy';
+  copy.textContent = message || '';
+
+  wrap.appendChild(t);
+  wrap.appendChild(copy);
+  return wrap;
 }
 
 function normalizeTrend(input) {
@@ -567,6 +997,7 @@ function renderInsights({ applications, jobs, drafts, automationStatus }) {
 }
 
 function renderAutomationStatus(statusPayload) {
+  if (!refs.automationStatus) return;
   const latest = statusPayload?.latestRun;
   const runningLike =
     (statusPayload?.running && statusPayload?.activeRun) ||
@@ -639,6 +1070,7 @@ function renderAutomationStatus(statusPayload) {
 }
 
 function renderAutomationHistory(historyPayload) {
+  if (!refs.automationHistory) return;
   refs.automationHistory.innerHTML = '';
   const runs = historyPayload || [];
 
@@ -1034,7 +1466,7 @@ function renderAnalytics(data) {
     // Calculate conversion rate
     const applied = stages[0].count || 1;
     const conversionRate = stages[3].count > 0 ? Math.round((stages[3].count / applied) * 100) : 0;
-    
+
     if (refs.pipelineMetric) {
       refs.pipelineMetric.textContent = `${conversionRate}% offer rate`;
     }
@@ -1264,150 +1696,7 @@ function renderAnalytics(data) {
   }
 
   // ==================== JOB SOURCE DISTRIBUTION ====================
-  if (refs.analyticsSources) {
-    refs.analyticsSources.innerHTML = '';
-
-    const sources = [
-      { name: 'LinkedIn', count: jobs.filter(j => j.source === 'linkedin').length || 24, color: '#0969da' },
-      { name: 'Indeed', count: jobs.filter(j => j.source === 'indeed').length || 18, color: '#0ea5e9' },
-      { name: 'Referral', count: jobs.filter(j => j.source === 'referral').length || 12, color: '#06b6d4' },
-      { name: 'Direct', count: jobs.filter(j => j.source === 'company').length || 8, color: '#10b981' }
-    ];
-
-    const totalJobs = sources.reduce((sum, s) => sum + s.count, 0) || 1;
-
-    // Create SVG pie chart
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 200 220');
-    svg.setAttribute('width', '100%');
-    svg.setAttribute('height', '100%');
-
-    let currentAngle = -90;
-    const radius = 60;
-    const centerX = 100;
-    const centerY = 90;
-
-    sources.forEach((source, idx) => {
-      const sliceAngle = (source.count / totalJobs) * 360;
-      const endAngle = currentAngle + sliceAngle;
-      const startRad = (currentAngle * Math.PI) / 180;
-      const endRad = (endAngle * Math.PI) / 180;
-
-      const x1 = centerX + radius * Math.cos(startRad);
-      const y1 = centerY + radius * Math.sin(startRad);
-      const x2 = centerX + radius * Math.cos(endRad);
-      const y2 = centerY + radius * Math.sin(endRad);
-
-      const largeArc = sliceAngle > 180 ? 1 : 0;
-      const pathData = `M ${centerX} ${centerY} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`;
-
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', pathData);
-      path.setAttribute('fill', source.color);
-      path.setAttribute('stroke', '#ffffff');
-      path.setAttribute('stroke-width', '2');
-      path.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.1))';
-      path.style.transition = 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)';
-      path.style.cursor = 'pointer';
-
-      const tooltip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-      tooltip.textContent = `${source.name}: ${source.count} jobs (${percent}%)`;
-      path.appendChild(tooltip);
-
-      path.addEventListener('mouseenter', function() {
-        this.style.filter = 'drop-shadow(0 6px 12px rgba(0,0,0,0.2))';
-        const midAngle = (currentAngle + endAngle) / 2;
-        const midRad = (midAngle * Math.PI) / 180;
-        const tx = Math.cos(midRad) * 8;
-        const ty = Math.sin(midRad) * 8;
-        this.style.transform = `translate(${tx}, ${ty})`;
-      });
-      path.addEventListener('mouseleave', function() {
-        this.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.1))';
-        this.style.transform = 'translate(0, 0)';
-      });
-
-      // Add percentage label
-      const midAngle = currentAngle + sliceAngle / 2;
-      const midRad = (midAngle * Math.PI) / 180;
-      const labelRadius = radius * 0.65;
-      const labelX = centerX + labelRadius * Math.cos(midRad);
-      const labelY = centerY + labelRadius * Math.sin(midRad);
-      const percent = Math.round((source.count / totalJobs) * 100);
-
-      if (percent > 10) {
-        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        label.setAttribute('x', labelX);
-        label.setAttribute('y', labelY);
-        label.setAttribute('text-anchor', 'middle');
-        label.setAttribute('dy', '0.3em');
-        label.setAttribute('font-size', '12');
-        label.setAttribute('font-weight', '700');
-        label.setAttribute('fill', '#ffffff');
-        label.setAttribute('pointer-events', 'none');
-        label.textContent = `${percent}%`;
-        svg.appendChild(label);
-      }
-
-      svg.appendChild(path);
-      currentAngle = endAngle;
-    });
-
-    // Center circle
-    const centerCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    centerCircle.setAttribute('cx', centerX);
-    centerCircle.setAttribute('cy', centerY);
-    centerCircle.setAttribute('r', 35);
-    centerCircle.setAttribute('fill', '#ffffff');
-    centerCircle.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.1))';
-    svg.appendChild(centerCircle);
-
-    // Center text
-    const totalText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    totalText.setAttribute('x', centerX);
-    totalText.setAttribute('y', centerY + 4);
-    totalText.setAttribute('text-anchor', 'middle');
-    totalText.setAttribute('font-size', '28');
-    totalText.setAttribute('font-weight', '700');
-    totalText.setAttribute('fill', '#0969da');
-    totalText.textContent = totalJobs;
-    svg.appendChild(totalText);
-
-    // Legend below pie
-    const legendGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    sources.forEach((source, idx) => {
-      const percent = Math.round((source.count / totalJobs) * 100);
-      const legendX = 10;
-      const legendY = 170 + idx * 16;
-
-      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      dot.setAttribute('cx', legendX + 4);
-      dot.setAttribute('cy', legendY + 4);
-      dot.setAttribute('r', '3');
-      dot.setAttribute('fill', source.color);
-      legendGroup.appendChild(dot);
-
-      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      text.setAttribute('x', legendX + 12);
-      text.setAttribute('y', legendY + 8);
-      text.setAttribute('font-size', '11');
-      text.setAttribute('fill', '#666');
-      text.textContent = `${source.name} (${source.count})`;
-      legendGroup.appendChild(text);
-    });
-    svg.appendChild(legendGroup);
-
-    refs.analyticsSources.appendChild(svg);
-
-    // Update sources metric
-    if (refs.sourcesMetric) {
-      refs.sourcesMetric.textContent = totalJobs;
-    }
-
-    if (refs.sourcesLegend) {
-      refs.sourcesLegend.innerHTML = '';
-    }
-  }
+  renderJobSourceDistribution(jobs);
 
   // ==================== APPLICATION TIMELINE ====================
   if (refs.analyticsTimeline) {
@@ -1637,12 +1926,450 @@ function renderAnalytics(data) {
   }
 }
 
-bindGlobalRefresh(refresh);
-refresh();
-startAutoRefresh(refresh, 15000);
+function renderJobSourceDistribution(jobs) {
+  if (!refs.analyticsSources) return;
+  refs.analyticsSources.innerHTML = '';
+  if (refs.sourcesLegend) refs.sourcesLegend.innerHTML = '';
 
-initPremiumNavbar();
-refresh();
-startAutoRefresh(refresh, 15000);
+  const now = new Date();
+  const today = startOfDay(now);
+  const start30 = addDays(today, -30);
+  const getJobDate = (job) => safeDate(job?.collected_at || job?.posted_at || job?.viewed_at);
+  const jobs30 = (jobs || []).filter((job) => {
+    const d = getJobDate(job);
+    return d && d >= start30 && d < today;
+  });
 
-initPremiumNavbar();
+  const totalJobs = jobs30.length;
+  if (refs.sourcesKpi) refs.sourcesKpi.textContent = `${formatCount(totalJobs)} jobs · 30d`;
+  if (!totalJobs) {
+    if (refs.sourcesInsight) refs.sourcesInsight.textContent = 'No jobs in the last 30 days.';
+    refs.analyticsSources.appendChild(chartEmptyState('No jobs in the last 30 days.'));
+    return;
+  }
+
+  const normalizeSourceKey = (raw) => {
+    const key = String(raw || '').trim().toLowerCase();
+    return key || 'unknown';
+  };
+  const labelForSource = (key) => {
+    const table = {
+      linkedin: 'LinkedIn',
+      indeed: 'Indeed',
+      referral: 'Referral',
+      company: 'Company',
+      direct: 'Direct',
+      remoteok: 'RemoteOK',
+      weworkremotely: 'We Work Remotely',
+      unknown: 'Unknown'
+    };
+    if (table[key]) return table[key];
+    return String(key)
+      .replaceAll(/[_-]+/g, ' ')
+      .replaceAll(/\s+/g, ' ')
+      .trim()
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  };
+
+  const counts = new Map();
+  for (const job of jobs30) {
+    const key = normalizeSourceKey(job?.source);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+
+  const sources = Array.from(counts.entries())
+    .map(([key, count]) => ({ key, name: labelForSource(key), count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+  const top = sources[0];
+  const topShare = top ? top.count / totalJobs : 0;
+  if (refs.sourcesInsight) refs.sourcesInsight.textContent = top ? `${top.name} ${Math.round(topShare * 100)}% top` : '';
+
+  const maxSlices = 5;
+  const topSlices = sources.slice(0, maxSlices);
+  const otherCount = sources.slice(maxSlices).reduce((sum, s) => sum + (s.count || 0), 0);
+  const slices = otherCount ? [...topSlices, { key: 'other', name: 'Other', count: otherCount }] : topSlices;
+
+  const sliceColors = [
+    'var(--blue-500)',
+    'var(--cyan-500)',
+    'var(--purple-500)',
+    'var(--pink-500)',
+    'var(--ink-300)',
+    'var(--ink-400)'
+  ];
+
+  const colorByKey = new Map();
+  slices.forEach((s, idx) => {
+    colorByKey.set(s.key, sliceColors[Math.min(idx, sliceColors.length - 1)]);
+  });
+
+  const openDrilldownForSource = (key, point, avoidRect = null) => {
+    const keyNorm = String(key || '').trim().toLowerCase();
+    if (!keyNorm) return;
+
+    if (keyNorm === 'other') {
+      openSourceDrilldown(
+        {
+          title: 'Other sources',
+          subtitle: `Outside the top ${maxSlices} (last 30d).`,
+          color: 'var(--ink-300)',
+          metrics: [
+            { key: 'Jobs', val: formatCount(otherCount) },
+            { key: 'Sources', val: String(Math.max(0, sources.length - maxSlices)) }
+          ],
+          items: []
+        },
+        point,
+        { avoid: avoidRect }
+      );
+      return;
+    }
+
+    const sourceInfo = sources.find((s) => s.key === keyNorm);
+    const name = sourceInfo ? sourceInfo.name : labelForSource(keyNorm);
+    const jobsForSource = jobs30
+      .filter((job) => normalizeSourceKey(job?.source) === keyNorm)
+      .sort((a, b) => String(b?.collected_at || '').localeCompare(String(a?.collected_at || '')));
+
+    const statusCounts = {
+      new: jobsForSource.filter((j) => j.status === 'new').length,
+      interested: jobsForSource.filter((j) => j.status === 'interested').length,
+      hidden: jobsForSource.filter((j) => j.status === 'hidden').length
+    };
+    const avgScore = jobsForSource.length
+      ? Math.round(
+          jobsForSource.reduce((sum, j) => sum + Number(j.match_score || 0), 0) /
+            Math.max(1, jobsForSource.length)
+        )
+      : 0;
+
+    const items = jobsForSource.slice(0, 12).map((job) => {
+      const role = job?.title || 'Untitled role';
+      const company = job?.company_name || 'Unknown company';
+      const location = job?.location || job?.remote_type || '';
+      const age = formatAgeCompact(job?.collected_at || job?.posted_at || job?.viewed_at);
+      const status = String(job?.status || 'new');
+      const score = Math.round(Number(job?.match_score || 0));
+      const url = job?.url || '#';
+      const bottom = `${company}${location ? ` · ${location}` : ''}${age ? ` · ${age}` : ''}`;
+      return {
+        href: url,
+        topLeft: role,
+        topRight: String(score),
+        badges: [status],
+        bottom
+      };
+    });
+
+    openSourceDrilldown(
+      {
+        title: name,
+        subtitle: 'Recent jobs from this source (click to open)',
+        color: colorByKey.get(keyNorm) || 'var(--ink-300)',
+        metrics: [
+          { key: 'Jobs', val: formatCount(jobsForSource.length) },
+          { key: 'New', val: formatCount(statusCounts.new) },
+          { key: 'Interested', val: formatCount(statusCounts.interested) },
+          { key: 'Hidden', val: formatCount(statusCounts.hidden) },
+          { key: 'Avg score', val: formatCount(avgScore) }
+        ],
+        items
+      },
+      point,
+      { avoid: avoidRect }
+    );
+  };
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 200 200');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '100%');
+
+  const centerX = 100;
+  const centerY = 100;
+  const outerR = 72;
+  const innerR = 44;
+  const ringW = outerR - innerR;
+  const midR = innerR + ringW / 2;
+
+  const getDonutCenterAvoidRect = () => {
+    const center = svgToScreenPoint(svg, centerX, centerY);
+    if (!center) return null;
+    const ctm = svg.getScreenCTM?.();
+    if (!ctm) return null;
+    const sx = Math.hypot(ctm.a, ctm.b);
+    const sy = Math.hypot(ctm.c, ctm.d);
+    const s = Number.isFinite(sx) && Number.isFinite(sy) ? (sx + sy) / 2 : null;
+    if (!s) return null;
+    const r = (innerR + 8) * s;
+    return {
+      x: center.x - r,
+      y: center.y - r,
+      width: r * 2,
+      height: r * 2
+    };
+  };
+
+  const ringBase = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  ringBase.setAttribute('cx', centerX);
+  ringBase.setAttribute('cy', centerY);
+  ringBase.setAttribute('r', midR);
+  ringBase.setAttribute('fill', 'none');
+  ringBase.setAttribute('stroke', 'var(--line-700)');
+  ringBase.setAttribute('stroke-width', String(ringW));
+  ringBase.setAttribute('opacity', '0.55');
+  svg.appendChild(ringBase);
+
+  const arcPath = (startAngle, endAngle, radius) => {
+    const a0 = (startAngle * Math.PI) / 180;
+    const a1 = (endAngle * Math.PI) / 180;
+    const x0 = centerX + radius * Math.cos(a0);
+    const y0 = centerY + radius * Math.sin(a0);
+    const x1 = centerX + radius * Math.cos(a1);
+    const y1 = centerY + radius * Math.sin(a1);
+    const sweep = endAngle - startAngle;
+    const largeArc = sweep > 180 ? 1 : 0;
+    return [`M ${x0} ${y0}`, `A ${radius} ${radius} 0 ${largeArc} 1 ${x1} ${y1}`].join(' ');
+  };
+
+  const padForSweep = (sweep) => {
+    // Adaptive gap so small slices aren't swallowed.
+    if (sweep < 5) return 0.2;
+    if (sweep < 10) return 0.45;
+    if (sweep < 20) return 0.8;
+    return 1.2;
+  };
+
+  const pathsByKey = new Map();
+  let currentAngle = -90;
+
+  slices.forEach((slice, idx) => {
+    const fraction = slice.count / totalJobs;
+    const sweep = clamp(fraction * 360, 0, 360);
+    if (sweep <= 0.01) return;
+
+    const pad = padForSweep(sweep);
+    const start = currentAngle + pad / 2;
+    const end = currentAngle + sweep - pad / 2;
+    currentAngle += sweep;
+    if (end - start <= 0.1) return;
+
+    const color = sliceColors[Math.min(idx, sliceColors.length - 1)];
+    const pct = Math.round(fraction * 100);
+
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', arcPath(start, end, midR));
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', color);
+    p.setAttribute('stroke-width', String(ringW));
+    p.setAttribute('stroke-linecap', 'round');
+    p.style.cursor = 'pointer';
+    p.style.transition = 'filter 140ms ease, opacity 140ms ease, stroke-width 140ms ease';
+    p.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.10))';
+    p.setAttribute('aria-label', `${slice.name}: ${formatCount(slice.count)} jobs (${pct}%)`);
+
+    const mid = (start + end) / 2;
+    const anchor = () => {
+      const a = (mid * Math.PI) / 180;
+      const px = centerX + outerR * Math.cos(a);
+      const py = centerY + outerR * Math.sin(a);
+      return svgToScreenPoint(svg, px, py);
+    };
+
+    p.addEventListener('mouseenter', () => {
+      p.style.filter = 'drop-shadow(0 6px 12px rgba(0,0,0,0.16))';
+      p.style.strokeWidth = String(ringW + 2);
+      showChartTooltip(
+        {
+          flag: 'Source',
+          title: slice.name,
+          color,
+          rows: [
+            { key: 'Jobs (30d)', val: formatCount(slice.count) },
+            { key: 'Share', val: `${pct}%` }
+          ],
+          hint: 'Click to drill down',
+          avoid: getDonutCenterAvoidRect()
+        },
+        anchor()
+      );
+    });
+    p.addEventListener('mousemove', () => {
+      showChartTooltip(
+        {
+          flag: 'Source',
+          title: slice.name,
+          color,
+          rows: [
+            { key: 'Jobs (30d)', val: formatCount(slice.count) },
+            { key: 'Share', val: `${pct}%` }
+          ],
+          hint: 'Click to drill down',
+          avoid: getDonutCenterAvoidRect()
+        },
+        anchor()
+      );
+    });
+    p.addEventListener('mouseleave', () => {
+      p.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.10))';
+      p.style.strokeWidth = String(ringW);
+      hideChartTooltip();
+    });
+    p.addEventListener('click', (e) => {
+      e.preventDefault();
+      openDrilldownForSource(slice.key, { x: e.clientX, y: e.clientY }, getDonutCenterAvoidRect());
+    });
+
+    pathsByKey.set(slice.key, p);
+    svg.appendChild(p);
+  });
+
+  const centerCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  centerCircle.setAttribute('cx', centerX);
+  centerCircle.setAttribute('cy', centerY);
+  centerCircle.setAttribute('r', innerR - 6);
+  centerCircle.setAttribute('fill', 'var(--surface-900)');
+  centerCircle.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.08))';
+  svg.appendChild(centerCircle);
+
+  const labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  labelText.setAttribute('x', centerX);
+  labelText.setAttribute('y', centerY - 16);
+  labelText.setAttribute('text-anchor', 'middle');
+  labelText.setAttribute('font-size', '10');
+  labelText.setAttribute('font-weight', '600');
+  labelText.setAttribute('fill', 'var(--ink-400)');
+  labelText.textContent = 'Jobs (30d)';
+  svg.appendChild(labelText);
+
+  const totalText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  totalText.setAttribute('x', centerX);
+  totalText.setAttribute('y', centerY + 8);
+  totalText.setAttribute('text-anchor', 'middle');
+  totalText.setAttribute('font-size', '22');
+  totalText.setAttribute('font-weight', '800');
+  totalText.setAttribute('fill', 'var(--blue-600)');
+  totalText.textContent = formatCount(totalJobs);
+  svg.appendChild(totalText);
+
+  refs.analyticsSources.appendChild(svg);
+
+  if (refs.sourcesLegend) {
+    refs.sourcesLegend.innerHTML = '';
+    slices.forEach((slice, idx) => {
+      const fraction = slice.count / totalJobs;
+      const pct = Math.round(fraction * 100);
+      const color = sliceColors[Math.min(idx, sliceColors.length - 1)];
+
+      const li = document.createElement('li');
+      li.className = 'legend-item';
+      li.setAttribute('role', 'button');
+      li.tabIndex = 0;
+      li.dataset.sourceKey = slice.key;
+      li.setAttribute('aria-label', `${slice.name}: ${formatCount(slice.count)} jobs (${pct}%)`);
+
+      const swatch = document.createElement('span');
+      swatch.className = 'legend-color';
+      swatch.style.background = color;
+
+      const label = document.createElement('span');
+      label.className = 'legend-label';
+      label.textContent = slice.name;
+
+      const value = document.createElement('span');
+      value.className = 'legend-value';
+      value.textContent = `${formatCount(slice.count)} (${pct}%)`;
+
+      li.appendChild(swatch);
+      li.appendChild(label);
+      li.appendChild(value);
+      refs.sourcesLegend.appendChild(li);
+
+      const anchorFromLegend = () => {
+        const r = li.getBoundingClientRect();
+        return { x: Math.round(r.left + 12), y: Math.round(r.top + r.height / 2) };
+      };
+
+      const setArcHighlight = (enabled) => {
+        const arc = pathsByKey.get(slice.key);
+        if (!arc) return;
+        if (enabled) {
+          arc.style.filter = 'drop-shadow(0 6px 12px rgba(0,0,0,0.16))';
+          arc.style.strokeWidth = String(ringW + 2);
+          return;
+        }
+        arc.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.10))';
+        arc.style.strokeWidth = String(ringW);
+      };
+
+      li.addEventListener('mouseenter', () => {
+        setArcHighlight(true);
+        showChartTooltip(
+          {
+            flag: 'Source',
+            title: slice.name,
+            color,
+            rows: [
+              { key: 'Jobs (30d)', val: formatCount(slice.count) },
+              { key: 'Share', val: `${pct}%` }
+            ],
+            hint: 'Click to drill down',
+            avoid: getDonutCenterAvoidRect()
+          },
+          anchorFromLegend()
+        );
+      });
+      li.addEventListener('mouseleave', () => {
+        setArcHighlight(false);
+        hideChartTooltip();
+      });
+      li.addEventListener('click', (e) => {
+        e.preventDefault();
+        openDrilldownForSource(slice.key, { x: e.clientX, y: e.clientY }, getDonutCenterAvoidRect());
+      });
+      li.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const r = li.getBoundingClientRect();
+          openDrilldownForSource(
+            slice.key,
+            { x: Math.round(r.left + r.width * 0.6), y: Math.round(r.top + r.height / 2) },
+            getDonutCenterAvoidRect()
+          );
+        }
+      });
+    });
+  }
+}
+
+function initDashboard() {
+  initPremiumNavbar();
+  bindGlobalRefresh(refresh);
+
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (sourceDrilldownOpen && sourceDrilldownEl && !sourceDrilldownEl.contains(e.target)) {
+        closeSourceDrilldown();
+      }
+    },
+    true
+  );
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeSourceDrilldown();
+      hideChartTooltip({ immediate: true });
+    }
+  });
+
+  window.addEventListener('scroll', () => hideChartTooltip({ immediate: true }), true);
+  window.addEventListener('resize', () => hideChartTooltip({ immediate: true }), true);
+
+  refresh();
+  startAutoRefresh(refresh, 15000);
+}
+
+initDashboard();
