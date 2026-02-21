@@ -2075,18 +2075,104 @@ body.page-dashboard .analytics-card .analytics-chart-container {
 
 .chart-tooltip-connector {
   position: fixed;
-  height: 2px;
-  background: rgba(0, 0, 0, 0.10);
+  inset: 0;
   opacity: 0;
   pointer-events: none;
-  transform-origin: 0 50%;
   z-index: 9998;
-  border-radius: 999px;
-  box-shadow: none;
 }
 
 .chart-tooltip-connector.visible {
   opacity: 1;
+}
+
+.chart-tooltip-connector-line {
+  position: fixed;
+  height: 2px;
+  background-color: rgba(0, 0, 0, 0.05);
+  background-image:
+    radial-gradient(140px 16px at var(--gi-x, 50%) 50%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 66%),
+    radial-gradient(190px 18px at var(--gi-xi, 50%) 50%, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.0) 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(0, 0, 0, 0.08) 100%);
+  pointer-events: none;
+  transform-origin: 0 50%;
+  border-radius: 999px;
+  opacity: 0.28;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+}
+
+.chart-tooltip-connector-corner {
+  position: fixed;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  opacity: 0.34;
+}
+
+.chart-tooltip-connector-corner::before,
+.chart-tooltip-connector-corner::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.05);
+  background-image:
+    radial-gradient(120px 14px at var(--gi-x, 50%) 50%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 66%),
+    radial-gradient(170px 16px at var(--gi-xi, 50%) 50%, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.0) 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(0, 0, 0, 0.08) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+}
+
+/* Horizontal leg */
+.chart-tooltip-connector-corner::before {
+  height: 2px;
+  width: 12px;
+}
+
+/* Vertical leg */
+.chart-tooltip-connector-corner::after {
+  width: 2px;
+  height: 12px;
+}
+
+/* Corner anchoring: the element's corner sits exactly at the tooltip corner point */
+.chart-tooltip-connector-corner[data-corner="tl"] {
+  transform: translate(0, 0);
+}
+
+.chart-tooltip-connector-corner[data-corner="tr"] {
+  transform: translate(-100%, 0);
+}
+
+.chart-tooltip-connector-corner[data-corner="br"] {
+  transform: translate(-100%, -100%);
+}
+
+.chart-tooltip-connector-corner[data-corner="bl"] {
+  transform: translate(0, -100%);
+}
+
+/* Legs extend inward along the tooltip edges */
+.chart-tooltip-connector-corner[data-corner="tl"]::before,
+.chart-tooltip-connector-corner[data-corner="bl"]::before {
+  left: 0;
+}
+
+.chart-tooltip-connector-corner[data-corner="tr"]::before,
+.chart-tooltip-connector-corner[data-corner="br"]::before {
+  right: 0;
+}
+
+.chart-tooltip-connector-corner[data-corner="tl"]::after,
+.chart-tooltip-connector-corner[data-corner="tr"]::after {
+  top: 0;
+}
+
+.chart-tooltip-connector-corner[data-corner="bl"]::after,
+.chart-tooltip-connector-corner[data-corner="br"]::after {
+  bottom: 0;
 }
 
 /* Top-layer chart drilldown (context-menu style) */

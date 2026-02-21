@@ -147,6 +147,8 @@ activateNav('dashboard');
 
 let chartTooltipEl = null;
 let chartTooltipConnectorEl = null;
+let chartTooltipConnectorLines = null;
+let chartTooltipConnectorCorners = null;
 let chartTooltipHideTimer = null;
 
 let sourceDrilldownEl = null;
@@ -666,7 +668,7 @@ function addDays(date, deltaDays) {
 }
 
 function ensureChartTooltip() {
-  if (chartTooltipEl && chartTooltipConnectorEl) return;
+  if (chartTooltipEl && chartTooltipConnectorEl && chartTooltipConnectorLines && chartTooltipConnectorCorners) return;
   chartTooltipEl = document.createElement('div');
   chartTooltipEl.className = 'chart-tooltip';
   chartTooltipEl.setAttribute('aria-hidden', 'true');
@@ -674,6 +676,21 @@ function ensureChartTooltip() {
   chartTooltipConnectorEl = document.createElement('div');
   chartTooltipConnectorEl.className = 'chart-tooltip-connector';
   chartTooltipConnectorEl.setAttribute('aria-hidden', 'true');
+
+  chartTooltipConnectorLines = Array.from({ length: 4 }, () => {
+    const line = document.createElement('div');
+    line.className = 'chart-tooltip-connector-line';
+    return line;
+  });
+  for (const line of chartTooltipConnectorLines) chartTooltipConnectorEl.appendChild(line);
+
+  chartTooltipConnectorCorners = ['tl', 'tr', 'br', 'bl'].map((corner) => {
+    const el = document.createElement('div');
+    el.className = 'chart-tooltip-connector-corner';
+    el.dataset.corner = corner;
+    return el;
+  });
+  for (const el of chartTooltipConnectorCorners) chartTooltipConnectorEl.appendChild(el);
 
   document.body.appendChild(chartTooltipEl);
   document.body.appendChild(chartTooltipConnectorEl);
@@ -701,7 +718,7 @@ function hideChartTooltip({ immediate = false } = {}) {
 function showChartTooltip({ flag, title, color, rows = [], hint = '', avoid = null }, anchor) {
   if (!anchor) return;
   ensureChartTooltip();
-  if (!chartTooltipEl || !chartTooltipConnectorEl) return;
+  if (!chartTooltipEl || !chartTooltipConnectorEl || !chartTooltipConnectorLines || !chartTooltipConnectorCorners) return;
   if (chartTooltipHideTimer) {
     clearTimeout(chartTooltipHideTimer);
     chartTooltipHideTimer = null;
@@ -789,6 +806,35 @@ function showChartTooltip({ flag, title, color, rows = [], hint = '', avoid = nu
     }
   ];
 
+  // If we have an avoid rect (e.g. a status-bar dropdown table), add placements that live
+  // completely outside it. This prevents the tooltip popover from covering table rows.
+  if (avoidRects.length) {
+    const r = avoidRects[0];
+    const pad = 12;
+    candidates.push(
+      {
+        placement: 'avoid-right',
+        x: r.x + r.width + pad,
+        y: anchor.y - rect.height / 2
+      },
+      {
+        placement: 'avoid-left',
+        x: r.x - pad - rect.width,
+        y: anchor.y - rect.height / 2
+      },
+      {
+        placement: 'avoid-top',
+        x: anchor.x - rect.width / 2,
+        y: r.y - pad - rect.height
+      },
+      {
+        placement: 'avoid-bottom',
+        x: anchor.x - rect.width / 2,
+        y: r.y + r.height + pad
+      }
+    );
+  }
+
   const clampCandidate = (c) => {
     return {
       placement: c.placement,
@@ -829,32 +875,38 @@ function showChartTooltip({ flag, title, color, rows = [], hint = '', avoid = nu
   chartTooltipEl.style.top = `${best.y}px`;
 
   const tipRect = chartTooltipEl.getBoundingClientRect();
-  let targetX = tipRect.left;
-  let targetY = tipRect.top;
 
-  if (best.placement === 'right') {
-    targetX = tipRect.left;
-    targetY = clamp(anchor.y, tipRect.top + 12, tipRect.bottom - 12);
-  } else if (best.placement === 'left') {
-    targetX = tipRect.right;
-    targetY = clamp(anchor.y, tipRect.top + 12, tipRect.bottom - 12);
-  } else if (best.placement === 'top') {
-    targetX = clamp(anchor.x, tipRect.left + 12, tipRect.right - 12);
-    targetY = tipRect.bottom;
-  } else {
-    targetX = clamp(anchor.x, tipRect.left + 12, tipRect.right - 12);
-    targetY = tipRect.top;
+  const positionLine = (lineEl, x1, y1, x2, y2) => {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const length = Math.max(0, Math.hypot(dx, dy));
+    const angle = Math.atan2(dy, dx);
+    lineEl.style.left = `${x1}px`;
+    lineEl.style.top = `${y1}px`;
+    lineEl.style.width = `${length}px`;
+    lineEl.style.transform = `rotate(${angle}rad)`;
+  };
+
+  const corners = [
+    { x: tipRect.left, y: tipRect.top },
+    { x: tipRect.right, y: tipRect.top },
+    { x: tipRect.right, y: tipRect.bottom },
+    { x: tipRect.left, y: tipRect.bottom }
+  ];
+
+  for (let i = 0; i < chartTooltipConnectorLines.length; i += 1) {
+    const c = corners[i] || corners[corners.length - 1];
+    positionLine(chartTooltipConnectorLines[i], anchor.x, anchor.y, c.x, c.y);
   }
 
-  const dx = targetX - anchor.x;
-  const dy = targetY - anchor.y;
-  const length = Math.max(0, Math.hypot(dx, dy));
-  const angle = Math.atan2(dy, dx);
-
-  chartTooltipConnectorEl.style.left = `${anchor.x}px`;
-  chartTooltipConnectorEl.style.top = `${anchor.y}px`;
-  chartTooltipConnectorEl.style.width = `${length}px`;
-  chartTooltipConnectorEl.style.transform = `rotate(${angle}rad)`;
+  const cornerNames = ['tl', 'tr', 'br', 'bl'];
+  for (let i = 0; i < chartTooltipConnectorCorners.length; i += 1) {
+    const el = chartTooltipConnectorCorners[i];
+    const c = corners[i] || corners[corners.length - 1];
+    el.dataset.corner = cornerNames[i] || 'tl';
+    el.style.left = `${c.x}px`;
+    el.style.top = `${c.y}px`;
+  }
 }
 
 function ensureSourceDrilldown() {
