@@ -83,6 +83,7 @@ let chartTooltipHideTimer = null;
 
 let sourceDrilldownEl = null;
 let sourceDrilldownOpen = false;
+let sourceDrilldownLensCleanup = null;
 
 function escapeHtml(input) {
   return String(input)
@@ -318,15 +319,92 @@ function ensureSourceDrilldown() {
 
 function closeSourceDrilldown() {
   if (!sourceDrilldownEl) return;
+  if (typeof sourceDrilldownLensCleanup === 'function') {
+    sourceDrilldownLensCleanup();
+    sourceDrilldownLensCleanup = null;
+  }
   sourceDrilldownEl.classList.remove('open');
   sourceDrilldownEl.setAttribute('aria-hidden', 'true');
   sourceDrilldownEl.innerHTML = '';
   sourceDrilldownOpen = false;
 }
 
+function attachDrilldownLens(el) {
+  if (!el) return () => {};
+
+  // Defaults keep the highlight near the top-right like a macOS popover sheen.
+  let lensX = 52;
+  let lensY = 22;
+  let lensTx = 0;
+  let lensTy = 0;
+  let lensS = 1.0;
+  let rafId = 0;
+
+  const apply = () => {
+    rafId = 0;
+    el.style.setProperty('--lens-x', `${lensX}%`);
+    el.style.setProperty('--lens-y', `${lensY}%`);
+    el.style.setProperty('--lens-tx', `${lensTx.toFixed(2)}px`);
+    el.style.setProperty('--lens-ty', `${lensTy.toFixed(2)}px`);
+    el.style.setProperty('--lens-s', `${lensS.toFixed(3)}`);
+  };
+
+  const scheduleApply = () => {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(apply);
+  };
+
+  const onPointerMove = (e) => {
+    const rect = el.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const y = (e.clientY - rect.top) / Math.max(1, rect.height);
+
+    // Clamp.
+    lensX = Math.max(0, Math.min(100, x * 100));
+    lensY = Math.max(0, Math.min(100, y * 100));
+
+    // Depth/refraction illusion: slight shift + slight scale around the lens point.
+    const dx = x - 0.5;
+    const dy = y - 0.5;
+    const dist = Math.min(1, Math.hypot(dx, dy) / 0.7071);
+
+    lensTx = dx * 18; // px
+    lensTy = dy * 18; // px
+    lensS = 1.06 - dist * 0.03;
+    scheduleApply();
+  };
+
+  const onPointerLeave = () => {
+    lensX = 52;
+    lensY = 22;
+    lensTx = 0;
+    lensTy = 0;
+    lensS = 1.03;
+    scheduleApply();
+  };
+
+  el.addEventListener('pointermove', onPointerMove, { passive: true });
+  el.addEventListener('pointerleave', onPointerLeave, { passive: true });
+  // Initialize vars once so CSS gradients resolve deterministically.
+  scheduleApply();
+
+  return () => {
+    el.removeEventListener('pointermove', onPointerMove);
+    el.removeEventListener('pointerleave', onPointerLeave);
+    if (rafId) window.cancelAnimationFrame(rafId);
+    rafId = 0;
+  };
+}
+
 function openSourceDrilldown(payload, point, { avoid = null } = {}) {
   ensureSourceDrilldown();
   if (!sourceDrilldownEl) return;
+
+  // Ensure prior lens listeners are removed before re-opening.
+  if (typeof sourceDrilldownLensCleanup === 'function') {
+    sourceDrilldownLensCleanup();
+    sourceDrilldownLensCleanup = null;
+  }
 
   const title = payload?.title ? String(payload.title) : 'Details';
   const subtitle = payload?.subtitle ? String(payload.subtitle) : '';
@@ -365,6 +443,7 @@ function openSourceDrilldown(payload, point, { avoid = null } = {}) {
       .join('');
 
   sourceDrilldownEl.innerHTML = `
+    <div class="chart-drilldown-lens" aria-hidden="true"></div>
     <div class="chart-drilldown-sticky">
       <div class="chart-drilldown-head">
         <div class="chart-drilldown-title-row">
@@ -452,6 +531,8 @@ function openSourceDrilldown(payload, point, { avoid = null } = {}) {
   sourceDrilldownEl.classList.add('open');
   sourceDrilldownEl.setAttribute('aria-hidden', 'false');
   sourceDrilldownOpen = true;
+
+  sourceDrilldownLensCleanup = attachDrilldownLens(sourceDrilldownEl);
 
   const rect = sourceDrilldownEl.getBoundingClientRect();
 

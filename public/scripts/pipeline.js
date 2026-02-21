@@ -7,8 +7,8 @@ import {
     fetchJson,
     formatDate,
     initPremiumNavbar,
-  isUrlViewed,
-  markUrlAsViewed,
+    isUrlViewed,
+    markUrlAsViewed,
     renderInsightList,
     setApplicationStatus,
     startAutoRefresh
