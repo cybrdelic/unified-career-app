@@ -96,32 +96,32 @@
           <article class="surface panel analytics-card panel-flex">
             <div class="panel-head">
               <div>
-                <h2 class="panel-title">Pipeline Momentum</h2>
-                <p class="panel-kpi" id="pipeline-kpi">--</p>
-                <p class="panel-insight" id="pipeline-insight"></p>
-                <p class="panel-subtitle">Applications by stage.</p>
+                <h2 class="panel-title">Match Quality</h2>
+                <p class="panel-kpi" id="match-kpi">--</p>
+                <p class="panel-insight" id="match-insight"></p>
+                <p class="panel-subtitle">Score distribution across your job radar.</p>
               </div>
-              <div class="chart-metric" id="pipeline-metric">--</div>
+              <div class="chart-metric" id="match-metric">--</div>
             </div>
             <div class="analytics-chart-container">
-              <div id="analytics-pipeline" class="analytics-chart analytics-bar-chart"></div>
-              <ul class="chart-legend" id="pipeline-legend"></ul>
+              <div id="analytics-match" class="analytics-chart analytics-bar-chart"></div>
+              <ul class="chart-legend" id="match-legend"></ul>
             </div>
           </article>
 
           <article class="surface panel analytics-card panel-flex">
             <div class="panel-head">
               <div>
-                <h2 class="panel-title">Automation Health</h2>
-                <p class="panel-kpi" id="health-kpi">--</p>
-                <p class="panel-insight" id="health-insight"></p>
-                <p class="panel-subtitle">Reliability score.</p>
+                <h2 class="panel-title">Weekly Velocity</h2>
+                <p class="panel-kpi" id="velocity-kpi">--</p>
+                <p class="panel-insight" id="velocity-insight"></p>
+                <p class="panel-subtitle">Activity this week vs last.</p>
               </div>
-              <div class="chart-metric health-score" id="health-metric">--%</div>
+              <div class="chart-metric" id="velocity-metric">--</div>
             </div>
             <div class="analytics-chart-container">
-              <div id="analytics-automation" class="analytics-chart analytics-donut-chart"></div>
-              <ul class="chart-legend" id="automation-legend"></ul>
+              <div id="analytics-velocity" class="analytics-chart analytics-donut-chart"></div>
+              <ul class="chart-legend" id="velocity-legend"></ul>
             </div>
           </article>
 
@@ -203,6 +203,33 @@
         <div id="detail-body"></div>
       </div>
     </div>
+
+    <!-- Status Bar -->
+    <footer class="status-bar" id="status-bar">
+      <span class="status-bar-segment" id="sb-server">
+        <span class="status-bar-dot dot-grey"></span>
+        <span>Server</span>
+      </span>
+      <span class="status-bar-segment" id="sb-apps">
+        <span class="status-bar-label">Apps</span>
+        <span id="sb-apps-count">--</span>
+      </span>
+      <span class="status-bar-segment" id="sb-jobs">
+        <span class="status-bar-label">Jobs</span>
+        <span id="sb-jobs-count">--</span>
+      </span>
+      <span class="status-bar-segment" id="sb-events">
+        <span class="status-bar-label">Events</span>
+        <span id="sb-events-count">--</span>
+      </span>
+      <span class="status-bar-segment" id="sb-automation">
+        <span class="status-bar-dot dot-grey"></span>
+        <span id="sb-automation-text">Automation idle</span>
+      </span>
+      <span class="status-bar-segment" id="sb-refresh">
+        <span id="sb-refresh-text">Last refresh: --</span>
+      </span>
+    </footer>
 
     <script type="module" src="/scripts/dashboard.js"></script>
   </body>

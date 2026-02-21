@@ -931,7 +931,7 @@ body.page-dashboard #global-refresh-btn:hover {
 /* Analytics cards: reduce chrome, prioritize data */
 .analytics-card .panel-head {
   border-bottom: 0;
-  background: var(--surface-900);
+  background: transparent;
   padding: 14px 16px 10px;
   gap: 12px;
 }
@@ -1822,9 +1822,10 @@ textarea.input-field {
 
 .dashboard-workspace {
   grid-template-columns: 1fr;
-  grid-template-rows: auto auto;
+  grid-template-rows: auto auto auto;
   grid-template-areas:
-    'analytics'
+    'analytics-row1'
+    'analytics-row2'
     'automation';
   gap: var(--panel-gap);
 }
@@ -1833,7 +1834,14 @@ textarea.input-field {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--panel-gap);
-  grid-area: analytics;
+}
+
+.dashboard-analytics-row1 {
+  grid-area: analytics-row1;
+}
+
+.dashboard-analytics-row2 {
+  grid-area: analytics-row2;
 }
 
 /* Dashboard: macOS-like grouped sections (avoid “card grid” look) */
@@ -1849,7 +1857,7 @@ body.page-dashboard .dashboard-analytics {
 body.page-dashboard .dashboard-analytics > .surface.analytics-card {
   border: 0;
   border-radius: 0;
-  background: var(--surface-900);
+  background: transparent;
 }
 
 body.page-dashboard .panel::before {
@@ -1866,7 +1874,7 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   margin: 0;
   padding: 12px 16px 16px;
   border: 0;
-  border-top: 1px solid var(--line-700);
+  border-top: 1px solid rgba(148, 163, 184, 0.10);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -1892,10 +1900,10 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   gap: 10px;
   flex-wrap: nowrap;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid var(--line-700);
+  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.10);
   border-radius: var(--radius-md);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: none;
 }
 
 /* Ranked lists inside chart containers */
@@ -3046,18 +3054,6 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   color: var(--cyan-600);
 }
 
-/* Dashboard Analytics Grid */
-.dashboard-analytics-row1,
-.dashboard-analytics-row2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-}
-
-.dashboard-analytics-row2 {
-  margin-top: 12px;
-}
-
 /* Chart Detail Panel */
 .chart-detail-panel {
   display: none;
@@ -3253,15 +3249,13 @@ body.page-dashboard .analytics-card .analytics-chart-container {
 }
 
 @media (max-width: 1200px) {
-  .dashboard-analytics-row1,
-  .dashboard-analytics-row2 {
+  .dashboard-analytics {
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   }
 }
 
 @media (max-width: 768px) {
-  .dashboard-analytics-row1,
-  .dashboard-analytics-row2 {
+  .dashboard-analytics {
     grid-template-columns: 1fr;
   }
 
@@ -5691,4 +5685,68 @@ svg path[data-label]:hover {
   font-weight: 700;
   color: var(--blue-600);
   font-variant-numeric: tabular-nums;
+}
+
+/* ── Status Bar ── */
+.status-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: 28px;
+  border-top: 1px solid var(--line-700);
+  background: var(--line-700);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.85), 0 -4px 12px rgba(0, 0, 0, 0.06);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.status-bar-segment {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 100%;
+  background: var(--surface-900);
+  color: var(--ink-500);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.status-bar-segment:first-child {
+  padding-left: 16px;
+}
+
+.status-bar-segment:last-child {
+  margin-left: auto;
+  padding-right: 16px;
+}
+
+.status-bar-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-bar-dot.dot-green  { background: #22c55e; box-shadow: 0 0 4px rgba(34, 197, 94, 0.45); }
+.status-bar-dot.dot-amber  { background: #f59e0b; box-shadow: 0 0 4px rgba(245, 158, 11, 0.45); }
+.status-bar-dot.dot-red    { background: #ef4444; box-shadow: 0 0 4px rgba(239, 68, 68, 0.45); }
+.status-bar-dot.dot-blue   { background: #3b82f6; box-shadow: 0 0 4px rgba(59, 130, 246, 0.45); }
+.status-bar-dot.dot-grey   { background: #94a3b8; }
+
+.status-bar-label {
+  font-weight: 600;
+  color: var(--ink-400);
+  letter-spacing: 0.3px;
+}
+
+/* add bottom padding to the page so content isn't hidden behind the bar */
+body.page-dashboard {
+  padding-bottom: 34px;
 }

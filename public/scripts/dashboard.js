@@ -31,18 +31,18 @@ const refs = {
   runsList: document.querySelector('#runs-list'),
   alertsList: document.querySelector('#alerts-list'),
   alertsDropdown: document.querySelector('#alerts-dropdown'),
-  // Analytics - Pipeline
-  analyticsPipeline: document.querySelector('#analytics-pipeline'),
-  pipelineMetric: document.querySelector('#pipeline-metric'),
-  pipelineLegend: document.querySelector('#pipeline-legend'),
-  pipelineKpi: document.querySelector('#pipeline-kpi'),
-  pipelineInsight: document.querySelector('#pipeline-insight'),
-  // Analytics - Automation Health
-  analyticsAutomation: document.querySelector('#analytics-automation'),
-  healthMetric: document.querySelector('#health-metric'),
-  automationLegend: document.querySelector('#automation-legend'),
-  healthKpi: document.querySelector('#health-kpi'),
-  healthInsight: document.querySelector('#health-insight'),
+  // Analytics - Match Quality
+  analyticsMatch: document.querySelector('#analytics-match'),
+  matchMetric: document.querySelector('#match-metric'),
+  matchLegend: document.querySelector('#match-legend'),
+  matchKpi: document.querySelector('#match-kpi'),
+  matchInsight: document.querySelector('#match-insight'),
+  // Analytics - Weekly Velocity
+  analyticsVelocity: document.querySelector('#analytics-velocity'),
+  velocityMetric: document.querySelector('#velocity-metric'),
+  velocityLegend: document.querySelector('#velocity-legend'),
+  velocityKpi: document.querySelector('#velocity-kpi'),
+  velocityInsight: document.querySelector('#velocity-insight'),
   // Analytics - Profile Readiness
   analyticsProfile: document.querySelector('#analytics-profile'),
   profileMetric: document.querySelector('#profile-metric'),
@@ -72,7 +72,15 @@ const refs = {
   detailPanel: document.querySelector('#chart-detail-panel'),
   detailTitle: document.querySelector('#detail-title'),
   detailBody: document.querySelector('#detail-body'),
-  detailCloseBtn: document.querySelector('#detail-close-btn')
+  detailCloseBtn: document.querySelector('#detail-close-btn'),
+  // Status Bar
+  sbServerDot: document.querySelector('#sb-server .status-bar-dot'),
+  sbAppsCount: document.querySelector('#sb-apps-count'),
+  sbJobsCount: document.querySelector('#sb-jobs-count'),
+  sbEventsCount: document.querySelector('#sb-events-count'),
+  sbAutomationDot: document.querySelector('#sb-automation .status-bar-dot'),
+  sbAutomationText: document.querySelector('#sb-automation-text'),
+  sbRefreshText: document.querySelector('#sb-refresh-text')
 };
 
 activateNav('dashboard');
@@ -1097,6 +1105,48 @@ function renderSystemStatus(summary, automationStatus) {
     `${summary.applications ?? 0} applications across ${summary.companies ?? 0} companies. ${automationText}.`;
 }
 
+function renderStatusBar({ applications = [], jobs = [], events = [], automationStatus = {} }) {
+  // Server dot – if we got here the fetch succeeded
+  if (refs.sbServerDot) {
+    refs.sbServerDot.className = 'status-bar-dot dot-green';
+  }
+
+  // Counts
+  if (refs.sbAppsCount)   refs.sbAppsCount.textContent   = applications.length;
+  if (refs.sbJobsCount)   refs.sbJobsCount.textContent   = jobs.length;
+  if (refs.sbEventsCount) refs.sbEventsCount.textContent  = events.length;
+
+  // Automation status
+  const latestRun = automationStatus?.latestRun;
+  if (refs.sbAutomationDot && refs.sbAutomationText) {
+    if (automationStatus?.running) {
+      refs.sbAutomationDot.className = 'status-bar-dot dot-blue';
+      refs.sbAutomationText.textContent = `Run #${automationStatus.activeRun?.id ?? '?'} running`;
+    } else if (latestRun?.status === 'completed') {
+      refs.sbAutomationDot.className = 'status-bar-dot dot-green';
+      refs.sbAutomationText.textContent = `Run #${latestRun.id} completed`;
+    } else if (latestRun?.status === 'failed') {
+      refs.sbAutomationDot.className = 'status-bar-dot dot-red';
+      refs.sbAutomationText.textContent = `Run #${latestRun.id} failed`;
+    } else if (latestRun) {
+      refs.sbAutomationDot.className = 'status-bar-dot dot-amber';
+      refs.sbAutomationText.textContent = `Run #${latestRun.id} ${latestRun.status}`;
+    } else {
+      refs.sbAutomationDot.className = 'status-bar-dot dot-grey';
+      refs.sbAutomationText.textContent = 'No runs yet';
+    }
+  }
+
+  // Refresh timestamp
+  if (refs.sbRefreshText) {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    refs.sbRefreshText.textContent = `Refreshed ${hh}:${mm}:${ss}`;
+  }
+}
+
 function createActionItem(action, order) {
   const li = document.createElement('li');
   li.className = 'card-item';
@@ -1563,13 +1613,15 @@ async function refresh() {
     renderNextSteps({ applications, jobs, events, drafts, automationStatus });
     renderAlerts({ applications, jobs, drafts, automationStatus });
     renderRuns(automationHistory);
-    renderAnalytics({ applications, jobs, automationStatus });
+    renderAnalytics({ applications, jobs, events, drafts, automationStatus });
     renderAutomationStatus(automationStatus);
     renderAutomationHistory(automationHistory);
+    renderStatusBar({ applications, jobs, events, automationStatus });
     setupDetailPanelControls();
   } catch (error) {
     refs.status.className = 'hero-subtitle status-danger';
     refs.status.textContent = `Dashboard refresh failed: ${error.message}`;
+    if (refs.sbServerDot) refs.sbServerDot.className = 'status-bar-dot dot-red';
   }
 }
 
@@ -1809,194 +1861,351 @@ function renderRuns(automationHistory) {
 }
 
 function renderAnalytics(data) {
-  const { applications = [], jobs = [], automationStatus = {} } = data;
+  const { applications = [], jobs = [], events = [], drafts = [], automationStatus = {} } = data;
 
-  // ==================== PIPELINE MOMENTUM ====================
-  if (refs.analyticsPipeline) {
-    refs.analyticsPipeline.innerHTML = '';
+  // ==================== MATCH QUALITY ====================
+  if (refs.analyticsMatch) {
+    refs.analyticsMatch.innerHTML = '';
 
-    const stages = [
-      { name: 'Applied', count: applications.filter(a => a.status === 'applied').length, color: '#0969da' },
-      { name: 'Screened', count: applications.filter(a => a.status === 'screened').length, color: '#0ea5e9' },
-      { name: 'Interview', count: applications.filter(a => a.status === 'interview').length, color: '#06b6d4' },
-      { name: 'Offer', count: applications.filter(a => a.status === 'offer').length, color: '#10b981' }
+    const scored = jobs.filter(j => Number(j.match_score) > 0);
+    const buckets = [
+      { label: 'Excellent', range: '70-100', min: 70, max: 100, color: '#10b981', count: 0 },
+      { label: 'Good',      range: '50-69',  min: 50, max: 69,  color: '#0ea5e9', count: 0 },
+      { label: 'Fair',      range: '30-49',  min: 30, max: 49,  color: '#f59e0b', count: 0 },
+      { label: 'Low',       range: '0-29',   min: 0,  max: 29,  color: '#ef4444', count: 0 }
     ];
 
-    const totalApps = stages.reduce((sum, s) => sum + s.count, 0) || 1;
-    const maxCount = Math.max(...stages.map(s => s.count), 10);
+    scored.forEach(j => {
+      const s = Math.round(Number(j.match_score));
+      for (const b of buckets) {
+        if (s >= b.min && s <= b.max) { b.count++; break; }
+      }
+    });
 
-    // Create SVG bar chart with GI-driven metal-ish lighting
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 280 180');
+    const totalScored = scored.length || 1;
+    const avgScore = scored.length
+      ? Math.round(scored.reduce((sum, j) => sum + Number(j.match_score), 0) / scored.length)
+      : 0;
+    const highSignal = buckets[0].count;
+    const maxBucket = Math.max(...buckets.map(b => b.count), 1);
+
+    // --- Premium horizontal bar chart ---
+    const W = 280;
+    const H = 180;
+    const padL = 66;
+    const padR = 36;
+    const padT = 14;
+    const barH = 22;
+    const barGap = 12;
+    const chartW = W - padL - padR;
+    const uid = nextDonutUid('match');
+
+    const svg = svgEl('svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.setAttribute('width', '100%');
     svg.setAttribute('height', '100%');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
-    const uid = nextDonutUid('pipeline');
-    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-    svg.appendChild(defs);
+    const defs = svgEl('defs');
+
+    // Shadow filter
+    const shadowF = svgEl('filter');
+    shadowF.setAttribute('id', `${uid}-shadow`);
+    shadowF.setAttribute('x', '-10%');
+    shadowF.setAttribute('y', '-20%');
+    shadowF.setAttribute('width', '120%');
+    shadowF.setAttribute('height', '160%');
+    const sdBlur = svgEl('feDropShadow');
+    sdBlur.setAttribute('dx', '0');
+    sdBlur.setAttribute('dy', '2');
+    sdBlur.setAttribute('stdDeviation', '3');
+    sdBlur.setAttribute('flood-color', 'rgba(0,0,0,0.15)');
+    shadowF.appendChild(sdBlur);
+    defs.appendChild(shadowF);
+
+    // Grain
+    const grain = svgEl('filter');
+    grain.setAttribute('id', `${uid}-grain`);
+    grain.setAttribute('x', '0');
+    grain.setAttribute('y', '0');
+    grain.setAttribute('width', '100%');
+    grain.setAttribute('height', '100%');
+    const turb = svgEl('feTurbulence');
+    turb.setAttribute('type', 'fractalNoise');
+    turb.setAttribute('baseFrequency', '0.9');
+    turb.setAttribute('numOctaves', '2');
+    turb.setAttribute('seed', '14');
+    turb.setAttribute('result', 'noise');
+    const gCm = svgEl('feColorMatrix');
+    gCm.setAttribute('in', 'noise');
+    gCm.setAttribute('type', 'matrix');
+    gCm.setAttribute('values', '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.25 0');
+    gCm.setAttribute('result', 'noiseA');
+    const gComp = svgEl('feComposite');
+    gComp.setAttribute('in', 'noiseA');
+    gComp.setAttribute('in2', 'SourceGraphic');
+    gComp.setAttribute('operator', 'in');
+    grain.appendChild(turb);
+    grain.appendChild(gCm);
+    grain.appendChild(gComp);
+    defs.appendChild(grain);
 
     const barGradients = [];
 
-    const padding = 40;
-    const chartWidth = 280 - padding * 2;
-    const chartHeight = 140;
-    const barWidth = chartWidth / stages.length;
-    const barSpacing = barWidth * 0.3;
-    const actualBarWidth = barWidth - barSpacing;
+    buckets.forEach((bucket, idx) => {
+      const base = resolveCssColorToHex(bucket.color, '#64748b');
+      const hi = blendHex(base, '#ffffff', 0.24);
+      const lo = blendHex(base, '#000000', 0.20);
 
-    // Draw axes
-    const axisGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    const axisLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    axisLine.setAttribute('x1', padding);
-    axisLine.setAttribute('y1', 150);
-    axisLine.setAttribute('x2', 280 - padding);
-    axisLine.setAttribute('y2', 150);
-    axisLine.setAttribute('stroke', 'rgba(148,163,184,0.55)');
-    axisLine.setAttribute('stroke-width', '2');
-    axisGroup.appendChild(axisLine);
-    svg.appendChild(axisGroup);
-
-    // Draw bars
-    stages.forEach((stage, idx) => {
-      const barHeight = (stage.count / maxCount) * chartHeight;
-      const x = padding + idx * barWidth + barSpacing / 2;
-      const y = 150 - barHeight;
-
-      const base = resolveCssColorToHex(stage.color, '#0969da');
-      const hi = blendHex(base, '#ffffff', 0.26);
-      const lo = blendHex(base, '#000000', 0.22);
-
-      const grad = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
-      grad.setAttribute('id', `${uid}-bar-grad-${idx}`);
+      const grad = svgEl('linearGradient');
+      grad.setAttribute('id', `${uid}-bar-${idx}`);
       grad.setAttribute('gradientUnits', 'userSpaceOnUse');
-      // Seed direction; the GI updater will overwrite x1/y1/x2/y2.
-      grad.setAttribute('x1', '0');
+      grad.setAttribute('x1', String(padL));
       grad.setAttribute('y1', '0');
-      grad.setAttribute('x2', '280');
-      grad.setAttribute('y2', '180');
-      const s0 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-      s0.setAttribute('offset', '0%');
-      s0.setAttribute('stop-color', hi);
-      const s1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-      s1.setAttribute('offset', '58%');
-      s1.setAttribute('stop-color', base);
-      const s2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-      s2.setAttribute('offset', '100%');
-      s2.setAttribute('stop-color', lo);
-      grad.appendChild(s0);
-      grad.appendChild(s1);
-      grad.appendChild(s2);
+      grad.setAttribute('x2', String(padL + chartW));
+      grad.setAttribute('y2', String(H));
+      const s0 = svgEl('stop'); s0.setAttribute('offset', '0%');  s0.setAttribute('stop-color', hi);
+      const s1 = svgEl('stop'); s1.setAttribute('offset', '55%'); s1.setAttribute('stop-color', base);
+      const s2 = svgEl('stop'); s2.setAttribute('offset', '100%');s2.setAttribute('stop-color', lo);
+      grad.appendChild(s0); grad.appendChild(s1); grad.appendChild(s2);
       defs.appendChild(grad);
       barGradients.push(grad);
-
-      // Bar with bevel lighting
-      const barBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      barBg.setAttribute('x', x);
-      barBg.setAttribute('y', y);
-      barBg.setAttribute('width', actualBarWidth);
-      barBg.setAttribute('height', barHeight);
-      barBg.setAttribute('fill', `url(#${uid}-bar-grad-${idx})`);
-      barBg.setAttribute('stroke', 'rgba(255,255,255,0.55)');
-      barBg.setAttribute('stroke-width', '1.1');
-      barBg.setAttribute('rx', '4');
-      barBg.style.filter = 'drop-shadow(0 8px 16px rgba(0,0,0,0.12))';
-      barBg.style.transition = 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)';
-      barBg.style.cursor = 'pointer';
-
-      const tooltip = document.createElement('title');
-      tooltip.textContent = `${stage.name}: ${stage.count} applications`;
-      barBg.appendChild(tooltip);
-
-      barBg.addEventListener('mouseenter', function() {
-        this.style.filter = 'drop-shadow(0 14px 24px rgba(0,0,0,0.18))';
-        this.style.transform = 'translateY(-4px)';
-      });
-      barBg.addEventListener('mouseleave', function() {
-        this.style.filter = 'drop-shadow(0 8px 16px rgba(0,0,0,0.12))';
-        this.style.transform = 'translateY(0)';
-      });
-
-      svg.appendChild(barBg);
-
-      // Bar value label
-      const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      label.setAttribute('x', x + actualBarWidth / 2);
-      label.setAttribute('y', y - 10);
-      label.setAttribute('text-anchor', 'middle');
-      label.setAttribute('font-size', '14');
-      label.setAttribute('font-weight', '700');
-      label.setAttribute('fill', base);
-      label.textContent = stage.count;
-      svg.appendChild(label);
-
-      // Stage name
-      const stageName = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      stageName.setAttribute('x', x + actualBarWidth / 2);
-      stageName.setAttribute('y', 168);
-      stageName.setAttribute('text-anchor', 'middle');
-      stageName.setAttribute('font-size', '12');
-      stageName.setAttribute('font-weight', '600');
-      stageName.setAttribute('fill', '#666');
-      stageName.textContent = stage.name;
-      svg.appendChild(stageName);
     });
 
+    svg.appendChild(defs);
+
+    // Grid backdrop
+    const gridG = svgEl('g');
+    gridG.style.pointerEvents = 'none';
+    for (let t = 0; t <= 4; t++) {
+      const gx = padL + (t / 4) * chartW;
+      const gl = svgEl('line');
+      gl.setAttribute('x1', gx.toFixed(1));
+      gl.setAttribute('y1', String(padT));
+      gl.setAttribute('x2', gx.toFixed(1));
+      gl.setAttribute('y2', String(padT + buckets.length * (barH + barGap) - barGap));
+      gl.setAttribute('stroke', 'rgba(148,163,184,0.10)');
+      gl.setAttribute('stroke-width', '0.8');
+      gl.setAttribute('stroke-dasharray', '2 2');
+      gridG.appendChild(gl);
+    }
+    svg.appendChild(gridG);
+
+    // Draw bars
+    buckets.forEach((bucket, idx) => {
+      const y = padT + idx * (barH + barGap);
+      const w = Math.max(4, (bucket.count / maxBucket) * chartW);
+
+      // Label
+      const lbl = svgEl('text');
+      lbl.setAttribute('x', String(padL - 6));
+      lbl.setAttribute('y', String(y + barH / 2 + 4));
+      lbl.setAttribute('text-anchor', 'end');
+      lbl.setAttribute('font-size', '10');
+      lbl.setAttribute('font-weight', '600');
+      lbl.setAttribute('fill', 'rgba(148,163,184,0.75)');
+      lbl.textContent = bucket.label;
+      svg.appendChild(lbl);
+
+      // Shadow bar
+      const shadowBar = svgEl('rect');
+      shadowBar.setAttribute('x', String(padL));
+      shadowBar.setAttribute('y', String(y + 2));
+      shadowBar.setAttribute('width', String(w));
+      shadowBar.setAttribute('height', String(barH));
+      shadowBar.setAttribute('rx', '5');
+      shadowBar.setAttribute('fill', 'rgba(0,0,0,0.12)');
+      shadowBar.style.filter = 'blur(2px)';
+      shadowBar.style.pointerEvents = 'none';
+      svg.appendChild(shadowBar);
+
+      // Track
+      const track = svgEl('rect');
+      track.setAttribute('x', String(padL));
+      track.setAttribute('y', String(y));
+      track.setAttribute('width', String(chartW));
+      track.setAttribute('height', String(barH));
+      track.setAttribute('rx', '5');
+      track.setAttribute('fill', 'rgba(148,163,184,0.06)');
+      track.setAttribute('stroke', 'rgba(148,163,184,0.08)');
+      track.setAttribute('stroke-width', '0.5');
+      svg.appendChild(track);
+
+      // Bar
+      const bar = svgEl('rect');
+      bar.setAttribute('x', String(padL));
+      bar.setAttribute('y', String(y));
+      bar.setAttribute('width', String(w));
+      bar.setAttribute('height', String(barH));
+      bar.setAttribute('rx', '5');
+      bar.setAttribute('fill', `url(#${uid}-bar-${idx})`);
+      bar.setAttribute('stroke', 'rgba(255,255,255,0.45)');
+      bar.setAttribute('stroke-width', '1');
+      bar.setAttribute('filter', `url(#${uid}-shadow)`);
+      bar.style.cursor = 'pointer';
+      bar.style.transition = 'filter 180ms ease, width 400ms cubic-bezier(0.4, 0, 0.2, 1)';
+
+      const pct = Math.round((bucket.count / totalScored) * 100);
+      const anchorFn = () => svgToScreenPoint(svg, padL + w, y + barH / 2);
+
+      bar.addEventListener('mouseenter', () => {
+        bar.style.filter = `url(#${uid}-shadow) brightness(1.12)`;
+        showChartTooltip({
+          flag: 'Match',
+          title: `${bucket.label} (${bucket.range})`,
+          color: bucket.color,
+          rows: [
+            { key: 'Jobs', val: formatCount(bucket.count) },
+            { key: 'Share', val: `${pct}%` }
+          ],
+          hint: bucket.min >= 70 ? '★ High signal' : ''
+        }, anchorFn());
+      });
+      bar.addEventListener('mouseleave', () => {
+        bar.style.filter = `url(#${uid}-shadow)`;
+        hideChartTooltip();
+      });
+      svg.appendChild(bar);
+
+      // Specular highlight
+      const spec = svgEl('rect');
+      spec.setAttribute('x', String(padL + 1));
+      spec.setAttribute('y', String(y + 1));
+      spec.setAttribute('width', String(Math.max(2, w - 2)));
+      spec.setAttribute('height', String(Math.round(barH * 0.4)));
+      spec.setAttribute('rx', '4');
+      spec.setAttribute('fill', 'rgba(255,255,255,0.18)');
+      spec.style.pointerEvents = 'none';
+      svg.appendChild(spec);
+
+      // Count label
+      const countLbl = svgEl('text');
+      countLbl.setAttribute('x', String(padL + w + 6));
+      countLbl.setAttribute('y', String(y + barH / 2 + 4));
+      countLbl.setAttribute('font-size', '11');
+      countLbl.setAttribute('font-weight', '700');
+      countLbl.setAttribute('fill', bucket.color);
+      countLbl.textContent = formatCount(bucket.count);
+      svg.appendChild(countLbl);
+    });
+
+    // Grain overlay
+    const grainRect = svgEl('rect');
+    grainRect.setAttribute('x', String(padL));
+    grainRect.setAttribute('y', String(padT));
+    grainRect.setAttribute('width', String(chartW));
+    grainRect.setAttribute('height', String(buckets.length * (barH + barGap)));
+    grainRect.setAttribute('filter', `url(#${uid}-grain)`);
+    grainRect.setAttribute('opacity', '0.07');
+    grainRect.style.pointerEvents = 'none';
+    svg.appendChild(grainRect);
+
+    // Average score line
+    if (scored.length > 0) {
+      const avgBucketPos = ((100 - avgScore) / 100) * (buckets.length * (barH + barGap) - barGap);
+      const avgLabel = svgEl('text');
+      avgLabel.setAttribute('x', String(W - 8));
+      avgLabel.setAttribute('y', String(padT + buckets.length * (barH + barGap) + 16));
+      avgLabel.setAttribute('text-anchor', 'end');
+      avgLabel.setAttribute('font-size', '9');
+      avgLabel.setAttribute('font-weight', '600');
+      avgLabel.setAttribute('fill', 'rgba(148,163,184,0.55)');
+      avgLabel.textContent = `avg ${avgScore}`;
+      svg.appendChild(avgLabel);
+    }
+
+    refs.analyticsMatch.appendChild(svg);
+
     registerDonutGIMaterial({
-      hostEl: refs.analyticsPipeline,
+      hostEl: refs.analyticsMatch,
       svgEl: svg,
-      width: 280,
-      height: 180,
-      cx: 140,
-      cy: 90,
-      r: 180,
+      width: W,
+      height: H,
+      cx: W / 2,
+      cy: H / 2,
+      r: Math.max(W, H),
       gradients: barGradients
     });
 
-    refs.analyticsPipeline.appendChild(svg);
-
-    // Calculate conversion rate
-    const applied = stages[0].count || 1;
-    const conversionRate = stages[3].count > 0 ? Math.round((stages[3].count / applied) * 100) : 0;
-
-    if (refs.pipelineMetric) {
-      refs.pipelineMetric.textContent = `${conversionRate}% offer rate`;
+    if (refs.matchMetric) {
+      refs.matchMetric.textContent = scored.length ? `${avgScore}` : '--';
+      refs.matchMetric.style.color = avgScore >= 70 ? '#10b981' : avgScore >= 50 ? '#0ea5e9' : avgScore >= 30 ? '#f59e0b' : '#ef4444';
     }
-
-    if (refs.pipelineLegend) {
-      refs.pipelineLegend.innerHTML = '';
+    if (refs.matchKpi) {
+      refs.matchKpi.textContent = scored.length
+        ? `${formatCount(highSignal)} high-signal · ${formatCount(scored.length)} scored`
+        : 'No scored jobs yet';
     }
+    if (refs.matchInsight) {
+      refs.matchInsight.textContent = scored.length
+        ? (highSignal > 0
+          ? `${Math.round((highSignal / totalScored) * 100)}% of jobs are excellent matches.`
+          : 'No 70%+ matches yet — consider broadening sources.')
+        : 'Capture jobs with match scores to see quality distribution.';
+    }
+    if (refs.matchLegend) refs.matchLegend.innerHTML = '';
   }
 
-  // ==================== AUTOMATION HEALTH ====================
-  if (refs.analyticsAutomation) {
-    refs.analyticsAutomation.innerHTML = '';
+  // ==================== WEEKLY VELOCITY ====================
+  if (refs.analyticsVelocity) {
+    refs.analyticsVelocity.innerHTML = '';
 
-    const successCount = automationStatus.successCount || 95;
-    const partialCount = automationStatus.partialCount || 3;
-    const failedCount = automationStatus.failedCount || 2;
-    const total = successCount + partialCount + failedCount;
-    const healthScore = Math.round(((successCount + partialCount * 0.5) / total) * 100);
+    const now = new Date();
+    const weekAgo = new Date(now); weekAgo.setDate(weekAgo.getDate() - 7);
+    const twoWeeksAgo = new Date(now); twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
+    const inRange = (dateStr, from, to) => {
+      const d = safeDate(dateStr);
+      return d && d >= from && d < to;
+    };
 
-    const metrics = [
-      { label: 'Success', value: successCount, color: '#10b981', percent: (successCount / total) * 100 },
-      { label: 'Partial', value: partialCount, color: '#f59e0b', percent: (partialCount / total) * 100 },
-      { label: 'Failed', value: failedCount, color: '#ef4444', percent: (failedCount / total) * 100 }
+    // This week counts (real data)
+    const jobsThisWeek = jobs.filter(j => inRange(j.collected_at, weekAgo, now)).length;
+    const appsThisWeek = applications.filter(a =>
+      inRange(a.applied_at || a.updated_at || a.created_at, weekAgo, now)
+    ).length;
+    const eventsUpcoming = events.filter(e => {
+      const d = safeDate(e.event_date);
+      return d && d >= now && String(e.status || '') !== 'cancelled';
+    }).length;
+
+    // Last week counts for trend comparison
+    const jobsLastWeek = jobs.filter(j => inRange(j.collected_at, twoWeeksAgo, weekAgo)).length;
+    const appsLastWeek = applications.filter(a =>
+      inRange(a.applied_at || a.updated_at || a.created_at, twoWeeksAgo, weekAgo)
+    ).length;
+
+    const totalThisWeek = jobsThisWeek + appsThisWeek + eventsUpcoming;
+    const totalLastWeek = jobsLastWeek + appsLastWeek;
+
+    const segments = [
+      { label: 'Jobs Found',  value: jobsThisWeek,  color: '#0ea5e9', prev: jobsLastWeek },
+      { label: 'Apps Sent',   value: appsThisWeek,  color: '#8b5cf6', prev: appsLastWeek },
+      { label: 'Events',      value: eventsUpcoming, color: '#10b981', prev: 0 }
     ];
 
-    // Create photoreal-ish SVG donut chart (depth + bevel + specular + micrograin)
+    // Ensure at least some visual weight for the donut
+    const total = Math.max(1, segments.reduce((s, seg) => s + seg.value, 0));
+    const segmentsWithPct = segments.map(seg => ({
+      ...seg,
+      percent: Math.max(0, (seg.value / total) * 100)
+    }));
+
+    // Handle empty state
+    const hasData = total > 0 && segments.some(s => s.value > 0);
+
+    // --- Premium donut chart (same style as Job Sources) ---
     const svg = svgEl('svg');
     svg.setAttribute('viewBox', '0 0 180 180');
     svg.setAttribute('width', '100%');
     svg.setAttribute('height', '100%');
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
-    let currentAngle = -90;
     const radius = 65;
     const innerRadius = 45;
     const centerX = 90;
     const centerY = 90;
 
-    const uid = nextDonutUid('donut-auto');
+    const uid = nextDonutUid('donut-velocity');
     const defsInfo = addDonutRealismDefs(svg, {
       uid,
       width: 180,
@@ -2005,7 +2214,7 @@ function renderAnalytics(data) {
       cy: centerY,
       outerR: radius,
       innerR: innerRadius,
-      seed: 11 + (donutUidCounter % 9)
+      seed: 17 + (donutUidCounter % 9)
     });
 
     const ringGroup = svgEl('g');
@@ -2013,83 +2222,106 @@ function renderAnalytics(data) {
     svg.appendChild(ringGroup);
 
     const sliceGradients = [];
+    let currentAngle = -90;
 
-    metrics.forEach((metric, idx) => {
-      const base = resolveCssColorToHex(metric.color, '#64748b');
-      const hi = blendHex(base, '#ffffff', 0.22);
-      const lo = blendHex(base, '#000000', 0.18);
+    if (hasData) {
+      segmentsWithPct.forEach((seg, idx) => {
+        if (seg.percent <= 0.1) { currentAngle += (seg.percent / 100) * 360; return; }
 
-      const grad = svgEl('linearGradient');
-      grad.setAttribute('id', `${uid}-slice-grad-${idx}`);
-      grad.setAttribute('gradientUnits', 'userSpaceOnUse');
-      grad.setAttribute('x1', String(centerX - radius));
-      grad.setAttribute('y1', String(centerY - radius));
-      grad.setAttribute('x2', String(centerX + radius));
-      grad.setAttribute('y2', String(centerY + radius));
-      const s0 = svgEl('stop');
-      s0.setAttribute('offset', '0%');
-      s0.setAttribute('stop-color', hi);
-      const s1 = svgEl('stop');
-      s1.setAttribute('offset', '55%');
-      s1.setAttribute('stop-color', base);
-      const s2 = svgEl('stop');
-      s2.setAttribute('offset', '100%');
-      s2.setAttribute('stop-color', lo);
-      grad.appendChild(s0);
-      grad.appendChild(s1);
-      grad.appendChild(s2);
-      defsInfo.defs.appendChild(grad);
-      sliceGradients.push(grad);
+        const base = resolveCssColorToHex(seg.color, '#64748b');
+        const hi = blendHex(base, '#ffffff', 0.22);
+        const lo = blendHex(base, '#000000', 0.18);
 
-      const sliceAngle = (metric.percent / 100) * 360;
-      const endAngle = currentAngle + sliceAngle;
-      const startRad = (currentAngle * Math.PI) / 180;
-      const endRad = (endAngle * Math.PI) / 180;
+        const grad = svgEl('linearGradient');
+        grad.setAttribute('id', `${uid}-slice-${idx}`);
+        grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+        grad.setAttribute('x1', String(centerX - radius));
+        grad.setAttribute('y1', String(centerY - radius));
+        grad.setAttribute('x2', String(centerX + radius));
+        grad.setAttribute('y2', String(centerY + radius));
+        const s0 = svgEl('stop'); s0.setAttribute('offset', '0%');  s0.setAttribute('stop-color', hi);
+        const s1 = svgEl('stop'); s1.setAttribute('offset', '55%'); s1.setAttribute('stop-color', base);
+        const s2 = svgEl('stop'); s2.setAttribute('offset', '100%');s2.setAttribute('stop-color', lo);
+        grad.appendChild(s0); grad.appendChild(s1); grad.appendChild(s2);
+        defsInfo.defs.appendChild(grad);
+        sliceGradients.push(grad);
 
-      const x1 = centerX + radius * Math.cos(startRad);
-      const y1 = centerY + radius * Math.sin(startRad);
-      const x2 = centerX + radius * Math.cos(endRad);
-      const y2 = centerY + radius * Math.sin(endRad);
+        const sliceAngle = (seg.percent / 100) * 360;
+        const padAngle = sliceAngle > 10 ? 1.2 : 0.3;
+        const startA = currentAngle + padAngle / 2;
+        const endA = currentAngle + sliceAngle - padAngle / 2;
+        if (endA - startA <= 0.1) { currentAngle += sliceAngle; return; }
 
-      const ix1 = centerX + innerRadius * Math.cos(startRad);
-      const iy1 = centerY + innerRadius * Math.sin(startRad);
-      const ix2 = centerX + innerRadius * Math.cos(endRad);
-      const iy2 = centerY + innerRadius * Math.sin(endRad);
+        const startRad = (startA * Math.PI) / 180;
+        const endRad = (endA * Math.PI) / 180;
 
-      const largeArc = sliceAngle > 180 ? 1 : 0;
-      const pathData = `M ${ix1} ${iy1} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} L ${ix2} ${iy2} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${ix1} ${iy1} Z`;
+        const x1 = centerX + radius * Math.cos(startRad);
+        const y1 = centerY + radius * Math.sin(startRad);
+        const x2 = centerX + radius * Math.cos(endRad);
+        const y2 = centerY + radius * Math.sin(endRad);
+        const ix1 = centerX + innerRadius * Math.cos(startRad);
+        const iy1 = centerY + innerRadius * Math.sin(startRad);
+        const ix2 = centerX + innerRadius * Math.cos(endRad);
+        const iy2 = centerY + innerRadius * Math.sin(endRad);
 
-      const path = svgEl('path');
-      path.setAttribute('d', pathData);
-      path.setAttribute('fill', `url(#${uid}-slice-grad-${idx})`);
-      path.setAttribute('stroke', 'rgba(255,255,255,0.55)');
-      path.setAttribute('stroke-width', '1.35');
-      path.style.filter = 'none';
-      path.style.transition = 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)';
-      path.style.cursor = 'pointer';
+        const largeArc = (endA - startA) > 180 ? 1 : 0;
+        const pathData = `M ${ix1} ${iy1} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} L ${ix2} ${iy2} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${ix1} ${iy1} Z`;
 
-      const tooltip = svgEl('title');
-      tooltip.textContent = `${metric.label}: ${metric.value} (${Math.round(metric.percent)}%)`;
-      path.appendChild(tooltip);
+        const path = svgEl('path');
+        path.setAttribute('d', pathData);
+        path.setAttribute('fill', `url(#${uid}-slice-${idx})`);
+        path.setAttribute('stroke', 'rgba(255,255,255,0.55)');
+        path.setAttribute('stroke-width', '1.35');
+        path.style.transition = 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)';
+        path.style.cursor = 'pointer';
 
-      path.addEventListener('mouseenter', function() {
-        this.style.filter = 'drop-shadow(0 10px 18px rgba(0,0,0,0.18))';
-        const midAngle = (currentAngle + endAngle) / 2;
-        const midRad = (midAngle * Math.PI) / 180;
-        const tx = Math.cos(midRad) * 6;
-        const ty = Math.sin(midRad) * 6;
-        this.style.transform = `translate(${tx}, ${ty})`;
+        const midA = (startA + endA) / 2;
+        const anchorFn = () => {
+          const rad = (midA * Math.PI) / 180;
+          return svgToScreenPoint(svg, centerX + radius * Math.cos(rad), centerY + radius * Math.sin(rad));
+        };
+
+        const delta = seg.value - seg.prev;
+        const trendHint = seg.label === 'Events' ? '' : (delta > 0 ? `↑ +${delta} vs last week` : delta < 0 ? `↓ ${delta} vs last week` : '— Same as last week');
+
+        path.addEventListener('mouseenter', function() {
+          this.style.filter = 'drop-shadow(0 10px 18px rgba(0,0,0,0.18))';
+          const mr = (midA * Math.PI) / 180;
+          this.style.transform = `translate(${Math.cos(mr) * 6} ${Math.sin(mr) * 6})`;
+          showChartTooltip({
+            flag: 'Velocity',
+            title: seg.label,
+            color: seg.color,
+            rows: [
+              { key: 'This week', val: formatCount(seg.value) },
+              ...(seg.label !== 'Events' ? [{ key: 'Last week', val: formatCount(seg.prev) }] : []),
+              { key: 'Share', val: `${Math.round(seg.percent)}%` }
+            ],
+            hint: trendHint
+          }, anchorFn());
+        });
+        path.addEventListener('mouseleave', function() {
+          this.style.filter = 'none';
+          this.style.transform = 'translate(0, 0)';
+          hideChartTooltip();
+        });
+
+        ringGroup.appendChild(path);
+        currentAngle += sliceAngle;
       });
-      path.addEventListener('mouseleave', function() {
-        this.style.filter = 'none';
-        this.style.transform = 'translate(0, 0)';
-      });
+    } else {
+      // Empty ring
+      const emptyRing = svgEl('circle');
+      emptyRing.setAttribute('cx', centerX);
+      emptyRing.setAttribute('cy', centerY);
+      emptyRing.setAttribute('r', String((radius + innerRadius) / 2));
+      emptyRing.setAttribute('fill', 'none');
+      emptyRing.setAttribute('stroke', 'rgba(148,163,184,0.18)');
+      emptyRing.setAttribute('stroke-width', String(radius - innerRadius));
+      ringGroup.appendChild(emptyRing);
+    }
 
-      ringGroup.appendChild(path);
-      currentAngle = endAngle;
-    });
-
-    // Outer/inner rim lines: read as thickness
+    // Outer/inner rim
     const outerEdge = svgEl('circle');
     outerEdge.setAttribute('cx', centerX);
     outerEdge.setAttribute('cy', centerY);
@@ -2110,7 +2342,7 @@ function renderAnalytics(data) {
     innerEdge.setAttribute('opacity', '0.75');
     ringGroup.appendChild(innerEdge);
 
-    // Specular highlight sweep (masked to ring)
+    // Specular
     const spec = svgEl('path');
     const a0 = (-125 * Math.PI) / 180;
     const a1 = (-25 * Math.PI) / 180;
@@ -2130,7 +2362,7 @@ function renderAnalytics(data) {
     svg.appendChild(spec);
 
     registerDonutGIMaterial({
-      hostEl: refs.analyticsAutomation,
+      hostEl: refs.analyticsVelocity,
       svgEl: svg,
       width: 180,
       height: 180,
@@ -2145,7 +2377,7 @@ function renderAnalytics(data) {
       specEl: spec
     });
 
-    // Micrograin overlay (masked to ring)
+    // Grain
     const grainRect = svgEl('rect');
     grainRect.setAttribute('x', '0');
     grainRect.setAttribute('y', '0');
@@ -2157,7 +2389,7 @@ function renderAnalytics(data) {
     grainRect.style.pointerEvents = 'none';
     svg.appendChild(grainRect);
 
-    // Center circle background
+    // Center
     const centerCircle = svgEl('circle');
     centerCircle.setAttribute('cx', centerX);
     centerCircle.setAttribute('cy', centerY);
@@ -2168,40 +2400,56 @@ function renderAnalytics(data) {
     centerCircle.setAttribute('stroke-width', '1');
     svg.appendChild(centerCircle);
 
-    // Health score text
-    const scoreText = svgEl('text');
-    scoreText.setAttribute('x', centerX);
-    scoreText.setAttribute('y', centerY + 4);
-    scoreText.setAttribute('text-anchor', 'middle');
-    scoreText.setAttribute('font-size', '32');
-    scoreText.setAttribute('font-weight', '700');
-    scoreText.setAttribute('fill', healthScore >= 85 ? '#10b981' : healthScore >= 70 ? '#f59e0b' : '#ef4444');
-    scoreText.textContent = `${healthScore}%`;
-    svg.appendChild(scoreText);
+    // Center text: total this week
+    const centerLabel = svgEl('text');
+    centerLabel.setAttribute('x', centerX);
+    centerLabel.setAttribute('y', centerY - 8);
+    centerLabel.setAttribute('text-anchor', 'middle');
+    centerLabel.setAttribute('font-size', '10');
+    centerLabel.setAttribute('font-weight', '600');
+    centerLabel.setAttribute('fill', 'var(--ink-400)');
+    centerLabel.textContent = 'This Week';
+    svg.appendChild(centerLabel);
 
-    // Label
-    const labelText = svgEl('text');
-    labelText.setAttribute('x', centerX);
-    labelText.setAttribute('y', centerY - 10);
-    labelText.setAttribute('text-anchor', 'middle');
-    labelText.setAttribute('font-size', '11');
-    labelText.setAttribute('font-weight', '500');
-    labelText.setAttribute('fill', '#999');
-    labelText.textContent = 'Health';
-    svg.appendChild(labelText);
+    const centerValue = svgEl('text');
+    centerValue.setAttribute('x', centerX);
+    centerValue.setAttribute('y', centerY + 12);
+    centerValue.setAttribute('text-anchor', 'middle');
+    centerValue.setAttribute('font-size', '28');
+    centerValue.setAttribute('font-weight', '800');
+    centerValue.setAttribute('fill', totalThisWeek > 0 ? 'var(--blue-600)' : 'var(--ink-400)');
+    centerValue.textContent = formatCount(totalThisWeek);
+    svg.appendChild(centerValue);
 
-    refs.analyticsAutomation.appendChild(svg);
+    refs.analyticsVelocity.appendChild(svg);
 
-    // Update health metric
-    if (refs.healthMetric) {
-      refs.healthMetric.textContent = `${healthScore}%`;
-      refs.healthMetric.style.color = healthScore >= 85 ? '#10b981' :
-                                       healthScore >= 70 ? '#f59e0b' : '#ef4444';
+    // Metric & KPI
+    const weekDelta = totalThisWeek - totalLastWeek;
+    if (refs.velocityMetric) {
+      if (weekDelta > 0) {
+        refs.velocityMetric.textContent = `+${weekDelta}`;
+        refs.velocityMetric.style.color = '#10b981';
+      } else if (weekDelta < 0) {
+        refs.velocityMetric.textContent = String(weekDelta);
+        refs.velocityMetric.style.color = '#ef4444';
+      } else {
+        refs.velocityMetric.textContent = '—';
+        refs.velocityMetric.style.color = '';
+      }
     }
-
-    if (refs.automationLegend) {
-      refs.automationLegend.innerHTML = '';
+    if (refs.velocityKpi) {
+      refs.velocityKpi.textContent = `${formatCount(jobsThisWeek)} jobs · ${formatCount(appsThisWeek)} apps · ${formatCount(eventsUpcoming)} events`;
     }
+    if (refs.velocityInsight) {
+      refs.velocityInsight.textContent = weekDelta > 0
+        ? `Up ${weekDelta} actions vs last week. Good momentum.`
+        : weekDelta < 0
+          ? `Down ${Math.abs(weekDelta)} vs last week. Push harder.`
+          : totalThisWeek > 0
+            ? 'Holding steady week-over-week.'
+            : 'No activity yet this week.';
+    }
+    if (refs.velocityLegend) refs.velocityLegend.innerHTML = '';
   }
 
   // ==================== PROFILE READINESS ====================
@@ -2289,138 +2537,551 @@ function renderAnalytics(data) {
     const totalInMonth = days.reduce((sum, d) => sum + d.count, 0);
     const avgPerDay = Math.round(totalInMonth / days.length);
 
-    // Create SVG area chart with GI-driven lighting
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 300 140');
-    svg.setAttribute('width', '100%');
-    svg.setAttribute('height', '100%');
-
-    const padding = 20;
-    const chartWidth = 300 - padding * 2;
-    const chartHeight = 100;
-    const barWidth = chartWidth / days.length;
-
+    // ---- Premium SVG area chart with depth, splines, grain & GI ----
+    const W = 340;
+    const H = 170;
+    const padL = 32;
+    const padR = 14;
+    const padT = 18;
+    const padB = 28;
+    const chartW = W - padL - padR;
+    const chartH = H - padT - padB;
+    const stepX = chartW / Math.max(1, days.length - 1);
     const uid = nextDonutUid('timeline');
 
-    // Create gradients (direction updated by GI)
-    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-    const gradient = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
-    gradient.setAttribute('id', `${uid}-area-grad`);
-    gradient.setAttribute('gradientUnits', 'userSpaceOnUse');
-    gradient.setAttribute('x1', '0');
-    gradient.setAttribute('y1', '0');
-    gradient.setAttribute('x2', '300');
-    gradient.setAttribute('y2', '140');
-    const stop1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-    stop1.setAttribute('offset', '0%');
-    stop1.setAttribute('stop-color', '#0ea5e9');
-    stop1.setAttribute('stop-opacity', '0.42');
-    const stop2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-    stop2.setAttribute('offset', '100%');
-    stop2.setAttribute('stop-color', '#0ea5e9');
-    stop2.setAttribute('stop-opacity', '0.05');
-    gradient.appendChild(stop1);
-    gradient.appendChild(stop2);
-    defs.appendChild(gradient);
+    const svg = svgEl('svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('height', '100%');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
-    const lineGrad = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+    // Compute data-point coordinates
+    const pts = days.map((d, i) => ({
+      x: padL + i * stepX,
+      y: padT + chartH - (d.count / maxApps) * chartH,
+      ...d
+    }));
+
+    // --- Catmull-Rom → cubic-Bézier spline builder ---
+    const catmullRomToBezier = (points, tension = 0.35) => {
+      if (points.length < 2) return `M ${points[0].x} ${points[0].y}`;
+      let d = `M ${points[0].x} ${points[0].y}`;
+      for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[Math.max(i - 1, 0)];
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const p3 = points[Math.min(i + 2, points.length - 1)];
+        const cp1x = p1.x + (p2.x - p0.x) * tension;
+        const cp1y = p1.y + (p2.y - p0.y) * tension;
+        const cp2x = p2.x - (p3.x - p1.x) * tension;
+        const cp2y = p2.y - (p3.y - p1.y) * tension;
+        d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+      }
+      return d;
+    };
+
+    const splineD = catmullRomToBezier(pts, 0.28);
+    const areaD = `${splineD} L ${pts[pts.length - 1].x} ${padT + chartH} L ${pts[0].x} ${padT + chartH} Z`;
+    const baselineY = padT + chartH;
+
+    // =================== SVG DEFS ===================
+    const defs = svgEl('defs');
+
+    // -- Soft shadow filter (matches donut) --
+    const shadowFilter = svgEl('filter');
+    shadowFilter.setAttribute('id', `${uid}-shadow`);
+    shadowFilter.setAttribute('x', '-20%');
+    shadowFilter.setAttribute('y', '-20%');
+    shadowFilter.setAttribute('width', '140%');
+    shadowFilter.setAttribute('height', '160%');
+    const sd1 = svgEl('feDropShadow');
+    sd1.setAttribute('dx', '0');
+    sd1.setAttribute('dy', '3');
+    sd1.setAttribute('stdDeviation', '4');
+    sd1.setAttribute('flood-color', 'rgba(14,165,233,0.22)');
+    const sd2 = svgEl('feDropShadow');
+    sd2.setAttribute('dx', '0');
+    sd2.setAttribute('dy', '8');
+    sd2.setAttribute('stdDeviation', '12');
+    sd2.setAttribute('flood-color', 'rgba(14,165,233,0.10)');
+    shadowFilter.appendChild(sd1);
+    shadowFilter.appendChild(sd2);
+    defs.appendChild(shadowFilter);
+
+    // -- Line glow filter --
+    const glowFilter = svgEl('filter');
+    glowFilter.setAttribute('id', `${uid}-glow`);
+    glowFilter.setAttribute('x', '-10%');
+    glowFilter.setAttribute('y', '-40%');
+    glowFilter.setAttribute('width', '120%');
+    glowFilter.setAttribute('height', '200%');
+    const gBlur = svgEl('feGaussianBlur');
+    gBlur.setAttribute('in', 'SourceGraphic');
+    gBlur.setAttribute('stdDeviation', '3');
+    gBlur.setAttribute('result', 'blur');
+    const gMerge = svgEl('feMerge');
+    const gm0 = svgEl('feMergeNode');
+    gm0.setAttribute('in', 'blur');
+    const gm1 = svgEl('feMergeNode');
+    gm1.setAttribute('in', 'SourceGraphic');
+    gMerge.appendChild(gm0);
+    gMerge.appendChild(gm1);
+    glowFilter.appendChild(gBlur);
+    glowFilter.appendChild(gMerge);
+    defs.appendChild(glowFilter);
+
+    // -- Point halo filter --
+    const haloFilter = svgEl('filter');
+    haloFilter.setAttribute('id', `${uid}-halo`);
+    haloFilter.setAttribute('x', '-100%');
+    haloFilter.setAttribute('y', '-100%');
+    haloFilter.setAttribute('width', '300%');
+    haloFilter.setAttribute('height', '300%');
+    const hBlur = svgEl('feGaussianBlur');
+    hBlur.setAttribute('in', 'SourceGraphic');
+    hBlur.setAttribute('stdDeviation', '4');
+    haloFilter.appendChild(hBlur);
+    defs.appendChild(haloFilter);
+
+    // -- Grain texture (matches donut) --
+    const grain = svgEl('filter');
+    grain.setAttribute('id', `${uid}-grain`);
+    grain.setAttribute('x', '0');
+    grain.setAttribute('y', '0');
+    grain.setAttribute('width', '100%');
+    grain.setAttribute('height', '100%');
+    const turb = svgEl('feTurbulence');
+    turb.setAttribute('type', 'fractalNoise');
+    turb.setAttribute('baseFrequency', '0.85');
+    turb.setAttribute('numOctaves', '2');
+    turb.setAttribute('seed', '7');
+    turb.setAttribute('result', 'noise');
+    const cm = svgEl('feColorMatrix');
+    cm.setAttribute('in', 'noise');
+    cm.setAttribute('type', 'matrix');
+    cm.setAttribute('values', '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.28 0');
+    cm.setAttribute('result', 'noiseA');
+    const grComp = svgEl('feComposite');
+    grComp.setAttribute('in', 'noiseA');
+    grComp.setAttribute('in2', 'SourceGraphic');
+    grComp.setAttribute('operator', 'in');
+    grain.appendChild(turb);
+    grain.appendChild(cm);
+    grain.appendChild(grComp);
+    defs.appendChild(grain);
+
+    // -- Area fill gradient (vertical, GI-tracked) --
+    const areaGrad = svgEl('linearGradient');
+    areaGrad.setAttribute('id', `${uid}-area-grad`);
+    areaGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    areaGrad.setAttribute('x1', String(W / 2));
+    areaGrad.setAttribute('y1', String(padT));
+    areaGrad.setAttribute('x2', String(W / 2));
+    areaGrad.setAttribute('y2', String(padT + chartH));
+    const ag0 = svgEl('stop');
+    ag0.setAttribute('offset', '0%');
+    ag0.setAttribute('stop-color', '#0ea5e9');
+    ag0.setAttribute('stop-opacity', '0.38');
+    const ag1 = svgEl('stop');
+    ag1.setAttribute('offset', '50%');
+    ag1.setAttribute('stop-color', '#38bdf8');
+    ag1.setAttribute('stop-opacity', '0.18');
+    const ag2 = svgEl('stop');
+    ag2.setAttribute('offset', '100%');
+    ag2.setAttribute('stop-color', '#0ea5e9');
+    ag2.setAttribute('stop-opacity', '0.03');
+    areaGrad.appendChild(ag0);
+    areaGrad.appendChild(ag1);
+    areaGrad.appendChild(ag2);
+    defs.appendChild(areaGrad);
+
+    // -- Shadow area gradient (darker shadow beneath area) --
+    const shadowAreaGrad = svgEl('linearGradient');
+    shadowAreaGrad.setAttribute('id', `${uid}-shadow-area`);
+    shadowAreaGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    shadowAreaGrad.setAttribute('x1', String(W / 2));
+    shadowAreaGrad.setAttribute('y1', String(padT));
+    shadowAreaGrad.setAttribute('x2', String(W / 2));
+    shadowAreaGrad.setAttribute('y2', String(padT + chartH));
+    const sa0 = svgEl('stop');
+    sa0.setAttribute('offset', '0%');
+    sa0.setAttribute('stop-color', '#0369a1');
+    sa0.setAttribute('stop-opacity', '0.18');
+    const sa1 = svgEl('stop');
+    sa1.setAttribute('offset', '100%');
+    sa1.setAttribute('stop-color', '#0369a1');
+    sa1.setAttribute('stop-opacity', '0.02');
+    shadowAreaGrad.appendChild(sa0);
+    shadowAreaGrad.appendChild(sa1);
+    defs.appendChild(shadowAreaGrad);
+
+    // -- Specular highlight gradient for line --
+    const specGrad = svgEl('linearGradient');
+    specGrad.setAttribute('id', `${uid}-spec-grad`);
+    specGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    specGrad.setAttribute('x1', String(padL));
+    specGrad.setAttribute('y1', '0');
+    specGrad.setAttribute('x2', String(W - padR));
+    specGrad.setAttribute('y2', '0');
+    const sp0 = svgEl('stop');
+    sp0.setAttribute('offset', '0%');
+    sp0.setAttribute('stop-color', 'rgba(255,255,255,0.85)');
+    const sp1 = svgEl('stop');
+    sp1.setAttribute('offset', '35%');
+    sp1.setAttribute('stop-color', 'rgba(255,255,255,0.35)');
+    const sp2 = svgEl('stop');
+    sp2.setAttribute('offset', '100%');
+    sp2.setAttribute('stop-color', 'rgba(255,255,255,0.08)');
+    specGrad.appendChild(sp0);
+    specGrad.appendChild(sp1);
+    specGrad.appendChild(sp2);
+    defs.appendChild(specGrad);
+
+    // -- Main line stroke gradient (GI-tracked) --
+    const lineGrad = svgEl('linearGradient');
     lineGrad.setAttribute('id', `${uid}-line-grad`);
     lineGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
-    lineGrad.setAttribute('x1', '0');
+    lineGrad.setAttribute('x1', String(padL));
     lineGrad.setAttribute('y1', '0');
-    lineGrad.setAttribute('x2', '300');
-    lineGrad.setAttribute('y2', '140');
-    const ls0 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-    ls0.setAttribute('offset', '0%');
-    ls0.setAttribute('stop-color', 'rgba(255,255,255,0.95)');
-    ls0.setAttribute('stop-opacity', '0.85');
-    const ls1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-    ls1.setAttribute('offset', '40%');
-    ls1.setAttribute('stop-color', '#0ea5e9');
-    ls1.setAttribute('stop-opacity', '1');
-    const ls2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-    ls2.setAttribute('offset', '100%');
-    ls2.setAttribute('stop-color', 'rgba(2,132,199,1)');
-    lineGrad.appendChild(ls0);
-    lineGrad.appendChild(ls1);
-    lineGrad.appendChild(ls2);
+    lineGrad.setAttribute('x2', String(W - padR));
+    lineGrad.setAttribute('y2', String(H));
+    const lg0 = svgEl('stop');
+    lg0.setAttribute('offset', '0%');
+    lg0.setAttribute('stop-color', '#7dd3fc');
+    const lg1 = svgEl('stop');
+    lg1.setAttribute('offset', '45%');
+    lg1.setAttribute('stop-color', '#0ea5e9');
+    const lg2 = svgEl('stop');
+    lg2.setAttribute('offset', '100%');
+    lg2.setAttribute('stop-color', '#0369a1');
+    lineGrad.appendChild(lg0);
+    lineGrad.appendChild(lg1);
+    lineGrad.appendChild(lg2);
     defs.appendChild(lineGrad);
+
+    // -- Point radial glow --
+    const ptGlow = svgEl('radialGradient');
+    ptGlow.setAttribute('id', `${uid}-pt-glow`);
+    ptGlow.setAttribute('cx', '50%');
+    ptGlow.setAttribute('cy', '50%');
+    ptGlow.setAttribute('r', '50%');
+    const pg0 = svgEl('stop');
+    pg0.setAttribute('offset', '0%');
+    pg0.setAttribute('stop-color', '#0ea5e9');
+    pg0.setAttribute('stop-opacity', '0.5');
+    const pg1 = svgEl('stop');
+    pg1.setAttribute('offset', '100%');
+    pg1.setAttribute('stop-color', '#0ea5e9');
+    pg1.setAttribute('stop-opacity', '0');
+    ptGlow.appendChild(pg0);
+    ptGlow.appendChild(pg1);
+    defs.appendChild(ptGlow);
+
+    // -- Clip path for area grain overlay --
+    const areaClip = svgEl('clipPath');
+    areaClip.setAttribute('id', `${uid}-area-clip`);
+    const clipArea = svgEl('path');
+    clipArea.setAttribute('d', areaD);
+    areaClip.appendChild(clipArea);
+    defs.appendChild(areaClip);
+
     svg.appendChild(defs);
 
-    // Build area path
-    let pathD = `M ${padding} ${padding + chartHeight}`;
-    days.forEach((day, idx) => {
-      const x = padding + idx * barWidth + barWidth / 2;
-      const y = padding + chartHeight - (day.count / maxApps) * chartHeight;
-      pathD += ` L ${x} ${y}`;
-    });
-    pathD += ` L ${padding + chartWidth} ${padding + chartHeight} Z`;
+    // =================== GRID & AXES ===================
+    const gridGroup = svgEl('g');
+    gridGroup.setAttribute('aria-hidden', 'true');
+    gridGroup.style.pointerEvents = 'none';
 
-    // Draw area
-    const area = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    area.setAttribute('d', pathD);
+    // Horizontal grid lines (4 ticks)
+    const gridTicks = 4;
+    for (let t = 0; t <= gridTicks; t++) {
+      const gy = padT + (t / gridTicks) * chartH;
+      const gl = svgEl('line');
+      gl.setAttribute('x1', padL);
+      gl.setAttribute('y1', gy.toFixed(1));
+      gl.setAttribute('x2', W - padR);
+      gl.setAttribute('y2', gy.toFixed(1));
+      gl.setAttribute('stroke', 'rgba(148,163,184,0.12)');
+      gl.setAttribute('stroke-width', '0.8');
+      gl.setAttribute('stroke-dasharray', '3 3');
+      gridGroup.appendChild(gl);
+
+      // Y-axis label
+      const val = Math.round(maxApps - (t / gridTicks) * maxApps);
+      const yLabel = svgEl('text');
+      yLabel.setAttribute('x', String(padL - 5));
+      yLabel.setAttribute('y', String(gy + 3));
+      yLabel.setAttribute('text-anchor', 'end');
+      yLabel.setAttribute('font-size', '8');
+      yLabel.setAttribute('font-weight', '500');
+      yLabel.setAttribute('fill', 'rgba(148,163,184,0.65)');
+      yLabel.textContent = String(val);
+      gridGroup.appendChild(yLabel);
+    }
+
+    // X-axis date labels (show every ~5th day)
+    const labelStep = Math.max(1, Math.round(days.length / 6));
+    days.forEach((day, i) => {
+      if (i % labelStep !== 0 && i !== days.length - 1) return;
+      const xl = svgEl('text');
+      xl.setAttribute('x', String(pts[i].x));
+      xl.setAttribute('y', String(padT + chartH + 14));
+      xl.setAttribute('text-anchor', 'middle');
+      xl.setAttribute('font-size', '7.5');
+      xl.setAttribute('font-weight', '500');
+      xl.setAttribute('fill', 'rgba(148,163,184,0.6)');
+      xl.textContent = day.date;
+      gridGroup.appendChild(xl);
+    });
+
+    svg.appendChild(gridGroup);
+
+    // =================== SHADOW LAYER ===================
+    // Offset + blurred shadow area beneath the main fill for depth
+    const shadowArea = svgEl('path');
+    shadowArea.setAttribute('d', areaD);
+    shadowArea.setAttribute('fill', `url(#${uid}-shadow-area)`);
+    shadowArea.setAttribute('transform', 'translate(0 2)');
+    shadowArea.style.filter = 'blur(2px)';
+    shadowArea.style.pointerEvents = 'none';
+    svg.appendChild(shadowArea);
+
+    // =================== MAIN AREA FILL ===================
+    const area = svgEl('path');
+    area.setAttribute('d', areaD);
     area.setAttribute('fill', `url(#${uid}-area-grad)`);
     area.setAttribute('stroke', 'none');
+    area.style.pointerEvents = 'none';
     svg.appendChild(area);
 
-    // Draw line
-    let lineD = `M ${padding} ${padding + chartHeight}`;
-    days.forEach((day, idx) => {
-      const x = padding + idx * barWidth + barWidth / 2;
-      const y = padding + chartHeight - (day.count / maxApps) * chartHeight;
-      lineD += ` L ${x} ${y}`;
-    });
-    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    line.setAttribute('d', lineD);
-    line.setAttribute('stroke', `url(#${uid}-line-grad)`);
-    line.setAttribute('stroke-width', '2');
-    line.setAttribute('fill', 'none');
-    line.style.filter = 'drop-shadow(0 2px 4px rgba(14, 165, 233, 0.3))';
-    svg.appendChild(line);
+    // =================== GRAIN OVERLAY (masked to area) ===================
+    const grainRect = svgEl('rect');
+    grainRect.setAttribute('x', '0');
+    grainRect.setAttribute('y', '0');
+    grainRect.setAttribute('width', String(W));
+    grainRect.setAttribute('height', String(H));
+    grainRect.setAttribute('filter', `url(#${uid}-grain)`);
+    grainRect.setAttribute('opacity', '0.08');
+    grainRect.setAttribute('clip-path', `url(#${uid}-area-clip)`);
+    grainRect.style.pointerEvents = 'none';
+    svg.appendChild(grainRect);
 
-    // Draw points
-    days.forEach((day, idx) => {
-      const x = padding + idx * barWidth + barWidth / 2;
-      const y = padding + chartHeight - (day.count / maxApps) * chartHeight;
+    // =================== SHADOW LINE (depth underlay) ===================
+    const shadowLine = svgEl('path');
+    shadowLine.setAttribute('d', splineD);
+    shadowLine.setAttribute('fill', 'none');
+    shadowLine.setAttribute('stroke', 'rgba(3,105,161,0.30)');
+    shadowLine.setAttribute('stroke-width', '4');
+    shadowLine.setAttribute('stroke-linecap', 'round');
+    shadowLine.setAttribute('stroke-linejoin', 'round');
+    shadowLine.setAttribute('transform', 'translate(0 2)');
+    shadowLine.style.filter = 'blur(2.5px)';
+    shadowLine.style.pointerEvents = 'none';
+    svg.appendChild(shadowLine);
 
-      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      circle.setAttribute('cx', x);
-      circle.setAttribute('cy', y);
-      circle.setAttribute('r', '3');
-      circle.setAttribute('fill', '#0ea5e9');
-      circle.setAttribute('stroke', '#ffffff');
-      circle.setAttribute('stroke-width', '2');
-      circle.style.filter = 'drop-shadow(0 1px 3px rgba(0,0,0,0.1))';
-      circle.style.pointerEvents = 'all';
+    // =================== MAIN LINE ===================
+    const mainLine = svgEl('path');
+    mainLine.setAttribute('d', splineD);
+    mainLine.setAttribute('fill', 'none');
+    mainLine.setAttribute('stroke', `url(#${uid}-line-grad)`);
+    mainLine.setAttribute('stroke-width', '2.5');
+    mainLine.setAttribute('stroke-linecap', 'round');
+    mainLine.setAttribute('stroke-linejoin', 'round');
+    mainLine.setAttribute('filter', `url(#${uid}-glow)`);
+    mainLine.style.pointerEvents = 'none';
+    svg.appendChild(mainLine);
 
-      const tooltip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-      tooltip.textContent = `${day.date}: ${day.count} applications`;
-      circle.appendChild(tooltip);
+    // =================== SPECULAR HIGHLIGHT LINE ===================
+    const specLine = svgEl('path');
+    specLine.setAttribute('d', splineD);
+    specLine.setAttribute('fill', 'none');
+    specLine.setAttribute('stroke', `url(#${uid}-spec-grad)`);
+    specLine.setAttribute('stroke-width', '1.2');
+    specLine.setAttribute('stroke-linecap', 'round');
+    specLine.setAttribute('stroke-linejoin', 'round');
+    specLine.setAttribute('opacity', '0.35');
+    specLine.setAttribute('transform', 'translate(0 -1)');
+    specLine.style.pointerEvents = 'none';
+    svg.appendChild(specLine);
 
-      circle.addEventListener('mouseenter', function() {
-        this.setAttribute('r', '5');
-        this.style.filter = 'drop-shadow(0 3px 8px rgba(14, 165, 233, 0.4))';
+    // =================== VERTICAL HOVER CROSSHAIR ===================
+    const crosshair = svgEl('line');
+    crosshair.setAttribute('x1', '0');
+    crosshair.setAttribute('y1', String(padT));
+    crosshair.setAttribute('x2', '0');
+    crosshair.setAttribute('y2', String(padT + chartH));
+    crosshair.setAttribute('stroke', 'rgba(14,165,233,0.25)');
+    crosshair.setAttribute('stroke-width', '1');
+    crosshair.setAttribute('stroke-dasharray', '3 2');
+    crosshair.setAttribute('opacity', '0');
+    crosshair.style.transition = 'opacity 120ms ease';
+    crosshair.style.pointerEvents = 'none';
+    svg.appendChild(crosshair);
+
+    // =================== DATA POINTS (premium) ===================
+    // Invisible wide hit-areas first, then visible dots on top
+    const hitGroup = svgEl('g');
+    hitGroup.style.cursor = 'pointer';
+    const dotGroup = svgEl('g');
+    dotGroup.style.pointerEvents = 'none';
+
+    let activeIdx = -1;
+
+    pts.forEach((pt, idx) => {
+      // Halo glow (hidden by default)
+      const halo = svgEl('circle');
+      halo.setAttribute('cx', pt.x);
+      halo.setAttribute('cy', pt.y);
+      halo.setAttribute('r', '10');
+      halo.setAttribute('fill', `url(#${uid}-pt-glow)`);
+      halo.setAttribute('opacity', '0');
+      halo.style.transition = 'opacity 180ms ease';
+      halo.style.pointerEvents = 'none';
+      dotGroup.appendChild(halo);
+
+      // Outer ring (depth edge)
+      const outer = svgEl('circle');
+      outer.setAttribute('cx', pt.x);
+      outer.setAttribute('cy', pt.y);
+      outer.setAttribute('r', '4.5');
+      outer.setAttribute('fill', 'none');
+      outer.setAttribute('stroke', 'rgba(255,255,255,0.85)');
+      outer.setAttribute('stroke-width', '2');
+      outer.style.filter = `drop-shadow(0 1px 2px rgba(0,0,0,0.18))`;
+      outer.style.transition = 'r 180ms ease, stroke-width 180ms ease, filter 180ms ease';
+      outer.style.pointerEvents = 'none';
+      dotGroup.appendChild(outer);
+
+      // Inner fill dot
+      const dot = svgEl('circle');
+      dot.setAttribute('cx', pt.x);
+      dot.setAttribute('cy', pt.y);
+      dot.setAttribute('r', '3');
+      dot.setAttribute('fill', '#0ea5e9');
+      dot.setAttribute('stroke', 'none');
+      dot.style.transition = 'r 180ms ease, fill 180ms ease, filter 180ms ease';
+      dot.style.pointerEvents = 'none';
+      dotGroup.appendChild(dot);
+
+      // Specular dot (tiny bright highlight)
+      const specDot = svgEl('circle');
+      specDot.setAttribute('cx', pt.x - 0.8);
+      specDot.setAttribute('cy', pt.y - 1);
+      specDot.setAttribute('r', '1.2');
+      specDot.setAttribute('fill', 'rgba(255,255,255,0.65)');
+      specDot.style.pointerEvents = 'none';
+      dotGroup.appendChild(specDot);
+
+      // Hit area (wide invisible target)
+      const hit = svgEl('rect');
+      hit.setAttribute('x', pt.x - stepX / 2);
+      hit.setAttribute('y', padT);
+      hit.setAttribute('width', stepX);
+      hit.setAttribute('height', chartH);
+      hit.setAttribute('fill', 'transparent');
+      hit.style.cursor = 'pointer';
+
+      const anchorFn = () => svgToScreenPoint(svg, pt.x, pt.y);
+
+      hit.addEventListener('mouseenter', () => {
+        activeIdx = idx;
+        halo.setAttribute('opacity', '1');
+        outer.setAttribute('r', '6');
+        outer.setAttribute('stroke-width', '2.5');
+        outer.style.filter = 'drop-shadow(0 3px 8px rgba(14,165,233,0.35))';
+        dot.setAttribute('r', '4');
+        dot.setAttribute('fill', '#38bdf8');
+        crosshair.setAttribute('x1', pt.x);
+        crosshair.setAttribute('x2', pt.x);
+        crosshair.setAttribute('opacity', '1');
+        showChartTooltip(
+          {
+            flag: 'Timeline',
+            title: pt.date,
+            color: '#0ea5e9',
+            rows: [
+              { key: 'Applications', val: formatCount(pt.count) },
+              { key: 'Daily avg', val: formatCount(avgPerDay) },
+              { key: 'Day', val: `${30 - pt.day} of 30` }
+            ],
+            hint: pt.count > avgPerDay ? '↑ Above average' : pt.count < avgPerDay ? '↓ Below average' : '— At average'
+          },
+          anchorFn()
+        );
       });
-      circle.addEventListener('mouseleave', function() {
-        this.setAttribute('r', '3');
-        this.style.filter = 'drop-shadow(0 1px 3px rgba(0,0,0,0.1))';
+      hit.addEventListener('mousemove', () => {
+        showChartTooltip(
+          {
+            flag: 'Timeline',
+            title: pt.date,
+            color: '#0ea5e9',
+            rows: [
+              { key: 'Applications', val: formatCount(pt.count) },
+              { key: 'Daily avg', val: formatCount(avgPerDay) },
+              { key: 'Day', val: `${30 - pt.day} of 30` }
+            ],
+            hint: pt.count > avgPerDay ? '↑ Above average' : pt.count < avgPerDay ? '↓ Below average' : '— At average'
+          },
+          anchorFn()
+        );
+      });
+      hit.addEventListener('mouseleave', () => {
+        activeIdx = -1;
+        halo.setAttribute('opacity', '0');
+        outer.setAttribute('r', '4.5');
+        outer.setAttribute('stroke-width', '2');
+        outer.style.filter = 'drop-shadow(0 1px 2px rgba(0,0,0,0.18))';
+        dot.setAttribute('r', '3');
+        dot.setAttribute('fill', '#0ea5e9');
+        crosshair.setAttribute('opacity', '0');
+        hideChartTooltip();
       });
 
-      svg.appendChild(circle);
+      hitGroup.appendChild(hit);
     });
+
+    svg.appendChild(hitGroup);
+    svg.appendChild(dotGroup);
+
+    // =================== BASELINE ACCENT ===================
+    const baseline = svgEl('line');
+    baseline.setAttribute('x1', padL);
+    baseline.setAttribute('y1', baselineY);
+    baseline.setAttribute('x2', W - padR);
+    baseline.setAttribute('y2', baselineY);
+    baseline.setAttribute('stroke', 'rgba(148,163,184,0.22)');
+    baseline.setAttribute('stroke-width', '1');
+    baseline.style.pointerEvents = 'none';
+    svg.appendChild(baseline);
 
     refs.analyticsTimeline.appendChild(svg);
 
+    // =================== GI MATERIAL REGISTRATION ===================
     registerDonutGIMaterial({
       hostEl: refs.analyticsTimeline,
       svgEl: svg,
-      width: 300,
-      height: 140,
-      cx: 150,
-      cy: 70,
-      r: 190,
-      gradients: [gradient, lineGrad]
+      width: W,
+      height: H,
+      cx: W / 2,
+      cy: H / 2,
+      r: Math.max(W, H),
+      gradients: [areaGrad, lineGrad, specGrad]
     });
+
+    // Update KPI text
+    if (refs.timelineKpi) {
+      refs.timelineKpi.textContent = `${formatCount(totalInMonth)} apps · ${formatCount(avgPerDay)}/day`;
+    }
+    if (refs.timelineInsight) {
+      const lastWeek = days.slice(-7).reduce((s, d) => s + d.count, 0);
+      const prevWeek = days.slice(-14, -7).reduce((s, d) => s + d.count, 0);
+      const delta = lastWeek - prevWeek;
+      refs.timelineInsight.textContent = delta > 0
+        ? `Trending up — ${delta} more apps this week vs last.`
+        : delta < 0
+          ? `Slowing down — ${Math.abs(delta)} fewer apps this week.`
+          : 'Holding steady week-over-week.';
+    }
 
     // Update timeline metric
     if (refs.timelineMetric) {
