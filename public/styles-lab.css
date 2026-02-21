@@ -1846,12 +1846,12 @@ textarea.input-field {
 
 /* Dashboard: macOS-like grouped sections (avoid “card grid” look) */
 body.page-dashboard .dashboard-analytics {
-  gap: 1px;
-  border: 1px solid var(--line-700);
-  border-radius: var(--radius-md);
-  background: var(--line-700);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 24px rgba(0, 0, 0, 0.06);
-  overflow: hidden;
+  gap: var(--panel-gap);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
 }
 
 body.page-dashboard .dashboard-analytics > .surface.analytics-card {
