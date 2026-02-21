@@ -759,8 +759,9 @@ body.page-dashboard #global-refresh-btn:hover {
   background-image:
     radial-gradient(260px 210px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.0) 64%),
     radial-gradient(320px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 72%);
-  border: 1px solid var(--metal-edge);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
+  isolation: isolate;
   box-shadow:
     var(--overlay-shadow),
     inset 0 1px 0 var(--metal-hi),
@@ -776,6 +777,29 @@ body.page-dashboard #global-refresh-btn:hover {
   top: 76px;
   visibility: hidden;
   backdrop-filter: blur(18px) saturate(180%);
+}
+
+/* GI-reactive metal rim (border) */
+.dropdown-menu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background-image:
+    radial-gradient(180px 140px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.60) 0%, rgba(255, 255, 255, 0.0) 72%),
+    radial-gradient(240px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.0) 76%),
+    linear-gradient(180deg, var(--metal-edge-strong), var(--metal-edge));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.95;
 }
 
 .dropdown-expanded {
@@ -2040,8 +2064,8 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   white-space: normal;
-  min-width: 180px;
-  max-width: 280px;
+  min-width: 220px;
+  max-width: 520px;
 }
 
 .chart-tooltip.visible {
@@ -2457,7 +2481,7 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   font-size: 16px;
   font-weight: 700;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -2659,9 +2683,11 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   font-size: 11px;
   font-weight: 600;
   color: var(--ink-300);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
 }
 
 .source-detail-name {
@@ -5714,6 +5740,9 @@ svg path[data-label]:hover {
   height: 28px;
   border-top: 1px solid var(--line-700);
   background: var(--line-700);
+  background-image:
+    radial-gradient(420px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(520px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 78%);
   box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.85), 0 -4px 12px rgba(0, 0, 0, 0.06);
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
@@ -5727,9 +5756,15 @@ svg path[data-label]:hover {
   padding: 0 12px;
   height: 100%;
   background: var(--surface-900);
+  background-image:
+    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 68%),
+    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.045) 0%, rgba(0, 0, 0, 0.0) 76%);
   color: var(--ink-500);
   white-space: nowrap;
   line-height: 1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
 }
 
 /* Status bar: grouped sections */
@@ -5757,6 +5792,9 @@ svg path[data-label]:hover {
   width: 1px;
   height: 16px;
   background: var(--line-700);
+  background-image:
+    radial-gradient(36px 24px at var(--gi-x, 50%) var(--gi-y, 50%), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(42px 28px at var(--gi-xi, 50%) var(--gi-yi, 50%), rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.0) 72%);
   opacity: 1;
 }
 
@@ -5766,6 +5804,7 @@ svg path[data-label]:hover {
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
+  background-image: none;
   color: var(--ink-500);
   font: inherit;
   font-weight: 600;
@@ -5775,14 +5814,132 @@ svg path[data-label]:hover {
 }
 
 .status-bar .sb-action-btn:hover {
-  border-color: var(--line-700);
-  background: rgba(0, 0, 0, 0.03);
+  border-color: var(--metal-edge);
+  background-color: rgba(0, 0, 0, 0.03);
+  background-image:
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
   color: var(--ink-200);
 }
 
 .status-bar .sb-action-btn:focus-visible {
   outline: 2px solid var(--blue-500);
   outline-offset: 2px;
+}
+
+/* Status bar: popover table dropdowns */
+.status-bar .sb-pop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-bar .sb-table-dropdown {
+  min-width: 520px;
+  max-width: 680px;
+}
+
+.status-bar .sb-table-head {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line-700);
+  font-weight: 750;
+  color: var(--ink-200);
+  letter-spacing: 0.2px;
+  background: var(--overlay-900);
+  background-image:
+    radial-gradient(260px 200px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.0) 64%),
+    radial-gradient(320px 240px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.055) 0%, rgba(0, 0, 0, 0.0) 72%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+
+.status-bar .sb-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.status-bar .sb-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 0.66rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--ink-400);
+  background: var(--overlay-900);
+  /* Keep headers crisp: GI radials tend to look muddy in tight columns */
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 68%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.055) 0%, rgba(0, 0, 0, 0.0) 78%);
+  border-bottom: 1px solid var(--line-700);
+  border-right: 1px solid var(--line-700);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20);
+}
+
+.status-bar .sb-table thead th:last-child {
+  border-right: 0;
+}
+
+.status-bar .sb-table thead th.num,
+.status-bar .sb-table tbody td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-bar .sb-table tbody td {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  color: var(--ink-200);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-bar .sb-table tbody tr {
+  cursor: default;
+}
+
+.status-bar .sb-row-link {
+  display: block;
+  color: var(--blue-500);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-bar .sb-row-link:hover {
+  color: var(--ink-100);
+}
+
+.status-bar .sb-row-link:active {
+  color: var(--ink-200);
+}
+
+.status-bar .sb-row-link:visited {
+  color: var(--blue-500);
+}
+
+.status-bar .sb-row-link:focus-visible {
+  outline: 2px solid var(--blue-500);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.status-bar .sb-table tbody tr:hover td {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.status-bar .sb-table tbody tr:active td {
+  background: rgba(0, 0, 0, 0.05);
 }
 
 /* Status bar: neumorphic GI alert icons */
@@ -5792,7 +5949,7 @@ svg path[data-label]:hover {
   height: 24px;
   padding: 0;
   border-radius: 7px;
-  border: 1px solid var(--metal-edge);
+  border: 1px solid transparent;
   background: var(--surface-900);
   background-image:
     radial-gradient(120px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.0) 62%),
@@ -5820,10 +5977,22 @@ svg path[data-label]:hover {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
+  padding: 1px;
+  background-image:
+    radial-gradient(90px 60px at var(--gi-x, 50%) var(--gi-y, 28%), rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.0) 62%),
+    radial-gradient(120px 90px at var(--gi-xi, 50%) var(--gi-yi, 70%), rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.0) 72%),
+    linear-gradient(180deg, var(--metal-edge-strong), var(--metal-edge));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
   box-shadow:
-    inset 0 0 0 1px var(--metal-edge-strong),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.12);
-  opacity: 0.55;
+    inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+  opacity: 0.70;
 }
 
 .status-bar .sb-neo-icon::after {
@@ -5840,7 +6009,6 @@ svg path[data-label]:hover {
 }
 
 .status-bar .sb-neo-icon:hover {
-  border-color: var(--metal-edge-strong);
   color: var(--ink-200);
 }
 
@@ -5994,7 +6162,10 @@ svg path[data-label]:hover {
 /* Status bar dropdowns should open above the bar */
 .status-bar #next-steps-dropdown,
 .status-bar #runs-dropdown,
-.status-bar #alerts-dropdown {
+.status-bar #alerts-dropdown,
+.status-bar #apps-dropdown,
+.status-bar #jobs-dropdown,
+.status-bar #events-dropdown {
   top: auto;
   bottom: 36px;
 }

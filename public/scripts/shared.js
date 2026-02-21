@@ -342,7 +342,12 @@ function initGILighting() {
     '.funnel-stage',
     '.progress-track',
     '.header-icon',
+    '.status-bar',
+    '.status-bar-segment',
     '.sb-action-btn',
+    '.sb-table-head',
+    '.sb-table thead th',
+    '.sb-row-link',
     '.sb-neo-icon',
     '.top-actions .btn',
     '.avatar-btn'

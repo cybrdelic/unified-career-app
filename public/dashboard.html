@@ -156,17 +156,6 @@
       </section>
     </main>
 
-    <!-- Chart Detail Panel -->
-    <div class="chart-detail-panel" id="chart-detail-panel">
-      <div class="chart-detail-content">
-        <div class="detail-header">
-          <h2 class="detail-title" id="detail-title">Chart Details</h2>
-          <button class="detail-close-btn" id="detail-close-btn" type="button" title="Close details">✕</button>
-        </div>
-        <div id="detail-body"></div>
-      </div>
-    </div>
-
     <!-- Status Bar -->
     <footer class="status-bar" id="status-bar">
       <div class="status-bar-segment" id="sb-server">
@@ -175,25 +164,75 @@
       </div>
 
       <div class="status-bar-segment sb-data" id="sb-data">
-        <span class="sb-item">
+        <button class="sb-action-btn sb-pop-btn" id="apps-btn" type="button" title="Browse applications">
           <span class="status-bar-label">Apps</span>
           <span id="sb-apps-count">--</span>
-        </span>
-        <span class="sb-divider" aria-hidden="true"></span>
-        <span class="sb-item">
-          <span class="status-bar-label">Jobs</span>
-          <span id="sb-jobs-count">--</span>
-        </span>
-        <span class="sb-divider" aria-hidden="true"></span>
-        <button class="sb-action-btn" id="runs-btn" type="button" title="View recent runs">Runs</button>
-        <div id="runs-dropdown" class="dropdown-menu dropdown-collapsed">
-          <ul id="runs-list" class="card-list"></ul>
+        </button>
+        <div id="apps-dropdown" class="dropdown-menu dropdown-collapsed sb-table-dropdown" aria-label="Applications">
+          <div class="sb-table-head">Applications</div>
+          <table class="sb-table" role="grid">
+            <thead>
+              <tr>
+                <th scope="col">Company</th>
+                <th scope="col">Stage</th>
+                <th scope="col" class="num">Age</th>
+              </tr>
+            </thead>
+            <tbody id="apps-rows"></tbody>
+          </table>
         </div>
         <span class="sb-divider" aria-hidden="true"></span>
-        <span class="sb-item">
+        <button class="sb-action-btn sb-pop-btn" id="jobs-btn" type="button" title="Browse jobs">
+          <span class="status-bar-label">Jobs</span>
+          <span id="sb-jobs-count">--</span>
+        </button>
+        <div id="jobs-dropdown" class="dropdown-menu dropdown-collapsed sb-table-dropdown" aria-label="Jobs">
+          <div class="sb-table-head">Jobs</div>
+          <table class="sb-table" role="grid">
+            <thead>
+              <tr>
+                <th scope="col">Role</th>
+                <th scope="col">Company</th>
+                <th scope="col" class="num">Score</th>
+              </tr>
+            </thead>
+            <tbody id="jobs-rows"></tbody>
+          </table>
+        </div>
+        <span class="sb-divider" aria-hidden="true"></span>
+        <button class="sb-action-btn" id="runs-btn" type="button" title="View recent runs">Runs</button>
+        <div id="runs-dropdown" class="dropdown-menu dropdown-collapsed sb-table-dropdown" aria-label="Runs">
+          <div class="sb-table-head">Runs</div>
+          <table class="sb-table" role="grid">
+            <thead>
+              <tr>
+                <th scope="col">Run</th>
+                <th scope="col">Profile</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="num">When</th>
+              </tr>
+            </thead>
+            <tbody id="runs-rows"></tbody>
+          </table>
+        </div>
+        <span class="sb-divider" aria-hidden="true"></span>
+        <button class="sb-action-btn sb-pop-btn" id="events-btn" type="button" title="Browse events">
           <span class="status-bar-label">Events</span>
           <span id="sb-events-count">--</span>
-        </span>
+        </button>
+        <div id="events-dropdown" class="dropdown-menu dropdown-collapsed sb-table-dropdown" aria-label="Events">
+          <div class="sb-table-head">Events</div>
+          <table class="sb-table" role="grid">
+            <thead>
+              <tr>
+                <th scope="col">Event</th>
+                <th scope="col">Date</th>
+                <th scope="col" class="num">In</th>
+              </tr>
+            </thead>
+            <tbody id="events-rows"></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="status-bar-segment sb-next" id="sb-next">

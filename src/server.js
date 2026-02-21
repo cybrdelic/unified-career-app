@@ -1794,7 +1794,8 @@ app.get('/api/applications', (req, res) => {
       a.notes,
       a.created_at,
       a.updated_at,
-      c.name AS company_name
+      c.name AS company_name,
+      c.website AS company_website
     FROM applications a
     JOIN companies c ON c.id = a.company_id
   `;
@@ -2121,8 +2122,11 @@ app.get('/api/jobs', (req, res) => {
   const poolLimit = followerSignalsOnly ? Math.max(basePoolLimit, Math.max(limit * 8, 800)) : basePoolLimit;
   const rows = db
     .prepare(`
-      SELECT *
-      FROM jobs
+      SELECT
+        j.*,
+        c.website AS company_website
+      FROM jobs j
+      LEFT JOIN companies c ON c.name = j.company_name
       ORDER BY COALESCE(match_score, 0) DESC, datetime(collected_at) DESC
       LIMIT ?
     `)

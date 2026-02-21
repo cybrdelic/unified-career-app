@@ -28,7 +28,16 @@ const refs = {
   nextStepsList: document.querySelector('#next-steps-list'),
   runsBtn: document.querySelector('#runs-btn'),
   runsDropdown: document.querySelector('#runs-dropdown'),
-  runsList: document.querySelector('#runs-list'),
+  runsRows: document.querySelector('#runs-rows'),
+  appsBtn: document.querySelector('#apps-btn'),
+  appsDropdown: document.querySelector('#apps-dropdown'),
+  appsRows: document.querySelector('#apps-rows'),
+  jobsBtn: document.querySelector('#jobs-btn'),
+  jobsDropdown: document.querySelector('#jobs-dropdown'),
+  jobsRows: document.querySelector('#jobs-rows'),
+  eventsBtn: document.querySelector('#events-btn'),
+  eventsDropdown: document.querySelector('#events-dropdown'),
+  eventsRows: document.querySelector('#events-rows'),
   alertsList: document.querySelector('#alerts-list'),
   alertsDropdown: document.querySelector('#alerts-dropdown'),
   // Analytics - Match Quality
@@ -68,11 +77,6 @@ const refs = {
   automationStatus: document.querySelector('#automation-status'),
   automationProgress: document.querySelector('#dashboard-automation-progress'),
   automationHistory: document.querySelector('#automation-history'),
-  // Detail Panel
-  detailPanel: document.querySelector('#chart-detail-panel'),
-  detailTitle: document.querySelector('#detail-title'),
-  detailBody: document.querySelector('#detail-body'),
-  detailCloseBtn: document.querySelector('#detail-close-btn'),
   // Status Bar
   sbServerText: document.querySelector('#sb-server-text'),
   sbAppsCount: document.querySelector('#sb-apps-count'),
@@ -81,6 +85,63 @@ const refs = {
   sbAutomationText: document.querySelector('#sb-automation-text'),
   sbRefreshText: document.querySelector('#sb-refresh-text')
 };
+
+function isExternalHref(href) {
+  if (!href) return false;
+  try {
+    const u = new URL(String(href), window.location.href);
+    return u.origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
+function normalizeWebsiteUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  // Accept http(s) and protocol-relative; add https:// for bare domains.
+  const withScheme = raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('//')
+    ? raw
+    : `https://${raw}`;
+  try {
+    const u = new URL(withScheme, window.location.href);
+    if (!u.hostname) return null;
+    // Ensure we're linking to the site root.
+    u.pathname = '/';
+    u.search = '';
+    u.hash = '';
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+function deriveWebsiteFromPostingUrl(postingUrl) {
+  const raw = String(postingUrl || '').trim();
+  if (!raw) return null;
+  try {
+    const u = new URL(raw, window.location.href);
+    if (!u.hostname) return null;
+    return `https://${u.hostname}/`;
+  } catch {
+    return null;
+  }
+}
+
+function setCellLink(td, { href, text }) {
+  if (!td) return;
+  const safeHref = href ? String(href) : '';
+  const a = document.createElement('a');
+  a.className = 'sb-row-link';
+  a.href = safeHref || '#';
+  a.textContent = String(text ?? '');
+  if (isExternalHref(safeHref)) {
+    a.target = '_blank';
+    a.rel = 'noreferrer';
+  }
+  td.textContent = '';
+  td.appendChild(a);
+}
 
 activateNav('dashboard');
 
@@ -484,6 +545,105 @@ function escapeHtml(input) {
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
+}
+
+function positionStatusDropdown(dropdownEl, anchorEl, opts = {}) {
+  if (!dropdownEl || !anchorEl) return;
+
+  const margin = 12;
+  const anchor = anchorEl.getBoundingClientRect();
+
+  // Ensure width is measurable even when collapsed.
+  const prevDisplay = dropdownEl.style.display;
+  if (!prevDisplay) dropdownEl.style.display = 'block';
+  const dropdownRect = dropdownEl.getBoundingClientRect();
+  if (!prevDisplay) dropdownEl.style.display = '';
+
+  const width = Math.max(dropdownRect.width || 0, 320);
+  let left = anchor.left;
+  if (opts.align === 'right') left = anchor.right - width;
+  left = Math.max(margin, Math.min(left, window.innerWidth - width - margin));
+
+  dropdownEl.style.left = `${Math.round(left)}px`;
+  dropdownEl.style.right = 'auto';
+  dropdownEl.style.top = 'auto';
+  dropdownEl.style.bottom = '36px';
+}
+
+function collapseDropdown(dropdownEl) {
+  if (!dropdownEl) return;
+  dropdownEl.classList.remove('dropdown-expanded');
+  dropdownEl.classList.add('dropdown-collapsed');
+}
+
+function isDropdownExpanded(dropdownEl) {
+  return Boolean(dropdownEl?.classList?.contains('dropdown-expanded'));
+}
+
+function toggleDropdown(dropdownEl) {
+  if (!dropdownEl) return;
+  dropdownEl.classList.toggle('dropdown-expanded');
+  dropdownEl.classList.toggle('dropdown-collapsed');
+}
+
+function bindStatusTableRowTooltip(rowEl, getPayload, { avoidEl = null } = {}) {
+  if (!rowEl || typeof getPayload !== 'function') return;
+  const getAvoidRect = () => {
+    if (!avoidEl || !avoidEl.isConnected) return null;
+    const r = avoidEl.getBoundingClientRect();
+    return { x: r.left, y: r.top, width: r.width, height: r.height };
+  };
+
+  const show = (e) => {
+    const payload = getPayload();
+    if (!payload) return;
+    showChartTooltip({ ...payload, avoid: getAvoidRect() }, { x: e.clientX, y: e.clientY });
+  };
+
+  rowEl.addEventListener('pointerenter', show);
+  rowEl.addEventListener('pointermove', show);
+  rowEl.addEventListener('pointerleave', () => hideChartTooltip());
+}
+
+function bindStatusTableLinkTooltip(linkEl, getPayload, { avoidEl = null } = {}) {
+  if (!linkEl || typeof getPayload !== 'function') return;
+  const getAvoidRect = () => {
+    if (!avoidEl || !avoidEl.isConnected) return null;
+    const r = avoidEl.getBoundingClientRect();
+    return { x: r.left, y: r.top, width: r.width, height: r.height };
+  };
+
+  const show = (e) => {
+    const payload = getPayload();
+    if (!payload) return;
+    // Prevent the row-level tooltip from immediately overwriting this.
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    showChartTooltip({ ...payload, avoid: getAvoidRect() }, { x: e.clientX, y: e.clientY });
+  };
+
+  linkEl.addEventListener('pointerenter', show);
+  linkEl.addEventListener('pointermove', show);
+  linkEl.addEventListener('pointerleave', () => hideChartTooltip());
+}
+
+function bindStatusTableCellTooltip(cellEl, getPayload, { avoidEl = null } = {}) {
+  if (!cellEl || typeof getPayload !== 'function') return;
+  const getAvoidRect = () => {
+    if (!avoidEl || !avoidEl.isConnected) return null;
+    const r = avoidEl.getBoundingClientRect();
+    return { x: r.left, y: r.top, width: r.width, height: r.height };
+  };
+
+  const show = (e) => {
+    const payload = getPayload();
+    if (!payload) return;
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    showChartTooltip({ ...payload, avoid: getAvoidRect() }, { x: e.clientX, y: e.clientY });
+  };
+
+  cellEl.addEventListener('pointerenter', show);
+  cellEl.addEventListener('pointermove', show);
+  cellEl.addEventListener('pointerleave', () => hideChartTooltip());
 }
 
 function safeDate(value) {
@@ -979,47 +1139,6 @@ function getTrendTone(metric, trend) {
   return isPositive ? 'up' : 'down';
 }
 
-// Chart Detail Panel Functions
-function showChartDetails(title, html) {
-  if (refs.detailTitle) refs.detailTitle.textContent = title;
-  if (refs.detailBody) refs.detailBody.innerHTML = html;
-  if (refs.detailPanel) {
-    refs.detailPanel.classList.add('panel-open');
-  }
-}
-
-function closeChartDetails() {
-  if (refs.detailPanel) {
-    refs.detailPanel.classList.remove('panel-open');
-  }
-  if (refs.detailBody) refs.detailBody.innerHTML = '';
-}
-
-function toggleChartDetails(elementId) {
-  const element = document.getElementById(elementId);
-  if (element) {
-    element.classList.toggle('expanded');
-  }
-}
-
-function setupDetailPanelControls() {
-  if (refs.detailCloseBtn) {
-    refs.detailCloseBtn.addEventListener('click', closeChartDetails);
-  }
-  if (refs.detailPanel) {
-    refs.detailPanel.addEventListener('click', (e) => {
-      if (e.target === refs.detailPanel) {
-        closeChartDetails();
-      }
-    });
-  }
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && refs.detailPanel?.classList.contains('panel-open')) {
-      closeChartDetails();
-    }
-  });
-}
-
 function createMetricCard(metric) {
   const trend = normalizeTrend(metric.trend);
   const tone = getTrendTone(metric, trend);
@@ -1112,6 +1231,308 @@ function renderStatusBar({ applications = [], jobs = [], events = [], automation
   if (refs.sbAppsCount)   refs.sbAppsCount.textContent   = applications.length;
   if (refs.sbJobsCount)   refs.sbJobsCount.textContent   = jobs.length;
   if (refs.sbEventsCount) refs.sbEventsCount.textContent  = events.length;
+
+  const renderEmptyRow = (tbody, message, colCount = 3) => {
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = colCount;
+    td.textContent = message;
+    td.style.color = 'var(--ink-400)';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  };
+
+  const toCompanyKey = (name) => String(name || '').trim().toLowerCase();
+  const companyStats = new Map();
+  const ensureCompanyStats = (companyNameRaw) => {
+    const key = toCompanyKey(companyNameRaw);
+    if (!key) return null;
+    if (!companyStats.has(key)) {
+      companyStats.set(key, {
+        company: String(companyNameRaw || ''),
+        applications: 0,
+        jobs: 0,
+        bestMatchScore: null,
+        lastActivityMs: null,
+        stages: Object.create(null)
+      });
+    }
+    return companyStats.get(key);
+  };
+
+  // Aggregate company stats for hover detail.
+  if (Array.isArray(applications)) {
+    for (const app of applications) {
+      const s = ensureCompanyStats(app?.company_name);
+      if (!s) continue;
+      s.applications += 1;
+      const stage = String(app?.status || '').trim();
+      if (stage) s.stages[stage] = (s.stages[stage] || 0) + 1;
+      const activity = safeDate(app?.applied_at || app?.updated_at || app?.created_at)?.getTime() ?? null;
+      if (activity != null) s.lastActivityMs = s.lastActivityMs == null ? activity : Math.max(s.lastActivityMs, activity);
+    }
+  }
+
+  if (Array.isArray(jobs)) {
+    for (const job of jobs) {
+      const s = ensureCompanyStats(job?.company_name);
+      if (!s) continue;
+      s.jobs += 1;
+      const score = Number(job?.match_score);
+      if (Number.isFinite(score)) {
+        s.bestMatchScore = s.bestMatchScore == null ? score : Math.max(s.bestMatchScore, score);
+      }
+      const activity = safeDate(job?.collected_at)?.getTime() ?? null;
+      if (activity != null) s.lastActivityMs = s.lastActivityMs == null ? activity : Math.max(s.lastActivityMs, activity);
+    }
+  }
+
+  // Apps popover
+  if (refs.appsRows) {
+    refs.appsRows.innerHTML = '';
+    const topApps = Array.isArray(applications) ? applications.slice(0, 12) : [];
+    if (!topApps.length) {
+      renderEmptyRow(refs.appsRows, 'No applications yet.', 3);
+    } else {
+      for (const app of topApps) {
+        const company = String(app.company_name || '');
+        const stage = String(app.status || '');
+        const age = ageInDays(app.applied_at || app.updated_at || app.created_at);
+
+        const tr = document.createElement('tr');
+
+        const tdCompany = document.createElement('td');
+        const companySiteHref =
+          normalizeWebsiteUrl(app.company_website) ||
+          deriveWebsiteFromPostingUrl(app.url) ||
+          '/pipeline.html';
+        setCellLink(tdCompany, { href: companySiteHref, text: company || 'Application' });
+        const companyLink = tdCompany.querySelector('a');
+        if (companyLink) {
+          const key = toCompanyKey(company);
+          bindStatusTableLinkTooltip(
+            companyLink,
+            () => {
+              const stats = key ? companyStats.get(key) : null;
+              if (!stats) return null;
+              const stagePairs = Object.entries(stats.stages || {})
+                .sort((a, b) => Number(b[1] || 0) - Number(a[1] || 0))
+                .slice(0, 3)
+                .map(([k, v]) => `${k} ${v}`)
+                .join(', ');
+              const best = stats.bestMatchScore;
+              const bestText = best == null ? '--' : `${Math.round(Number(best))}%`;
+              const lastText = stats.lastActivityMs == null ? '--' : formatDate(new Date(stats.lastActivityMs));
+              return {
+                flag: 'Company',
+                title: stats.company || company,
+                color: 'var(--blue-500)',
+                rows: [
+                  { key: 'Applications', val: String(stats.applications || 0) },
+                  { key: 'Jobs', val: String(stats.jobs || 0) },
+                  { key: 'Best match', val: bestText },
+                  { key: 'Last activity', val: lastText },
+                  ...(stagePairs ? [{ key: 'Stages', val: stagePairs }] : [])
+                ],
+                hint: companySiteHref && companySiteHref !== '/pipeline.html' ? companySiteHref : ''
+              };
+            },
+            { avoidEl: refs.appsDropdown }
+          );
+        }
+        const tdStage = document.createElement('td');
+        tdStage.textContent = stage;
+        const tdAge = document.createElement('td');
+        tdAge.className = 'num';
+        tdAge.textContent = age == null ? '--' : `${age}d`;
+
+        tr.appendChild(tdCompany);
+        tr.appendChild(tdStage);
+        tr.appendChild(tdAge);
+        refs.appsRows.appendChild(tr);
+
+        const appTooltipPayload = () => ({
+          flag: 'Application',
+          title: `${company}${app.role ? ` — ${String(app.role)}` : ''}`,
+          color: 'var(--blue-500)',
+          rows: [
+            { key: 'Stage', val: stage || '--' },
+            { key: 'Remote', val: String(app.remote_type || '--') },
+            { key: 'Location', val: String(app.location || '--') },
+            { key: 'Applied', val: app.applied_at ? formatDate(app.applied_at) : '--' },
+            { key: 'Updated', val: app.updated_at ? formatDate(app.updated_at) : '--' }
+          ],
+          hint: app.url ? String(app.url) : ''
+        });
+
+        // Per-cell tooltips (not per row)
+        bindStatusTableCellTooltip(tdStage, appTooltipPayload, { avoidEl: refs.appsDropdown });
+        bindStatusTableCellTooltip(
+          tdAge,
+          () => ({
+            flag: 'Application',
+            title: `${company}${app.role ? ` — ${String(app.role)}` : ''}`,
+            color: 'var(--blue-500)',
+            rows: [
+              { key: 'Age', val: age == null ? '--' : `${age} day${age === 1 ? '' : 's'}` },
+              { key: 'Applied', val: app.applied_at ? formatDate(app.applied_at) : '--' },
+              { key: 'Updated', val: app.updated_at ? formatDate(app.updated_at) : '--' }
+            ]
+          }),
+          { avoidEl: refs.appsDropdown }
+        );
+      }
+    }
+  }
+
+  // Jobs popover
+  if (refs.jobsRows) {
+    refs.jobsRows.innerHTML = '';
+    const topJobs = Array.isArray(jobs) ? jobs.slice(0, 12) : [];
+    if (!topJobs.length) {
+      renderEmptyRow(refs.jobsRows, 'No jobs yet.', 3);
+    } else {
+      for (const job of topJobs) {
+        const title = String(job.title || '');
+        const company = String(job.company_name || '');
+        const score = Number(job.match_score);
+        const companySiteHref =
+          normalizeWebsiteUrl(job.company_website) ||
+          deriveWebsiteFromPostingUrl(job.url) ||
+          '/pipeline.html';
+
+        const tr = document.createElement('tr');
+        const tdTitle = document.createElement('td');
+        setCellLink(tdTitle, { href: job.url ? String(job.url) : '/pipeline.html', text: title || 'Job' });
+        const roleLink = tdTitle.querySelector('a');
+        const tdCompany = document.createElement('td');
+        setCellLink(tdCompany, { href: companySiteHref, text: company || '--' });
+        const companyLink = tdCompany.querySelector('a');
+        if (companyLink) {
+          const key = toCompanyKey(company);
+          bindStatusTableLinkTooltip(
+            companyLink,
+            () => {
+              const stats = key ? companyStats.get(key) : null;
+              if (!stats) return null;
+              const stagePairs = Object.entries(stats.stages || {})
+                .sort((a, b) => Number(b[1] || 0) - Number(a[1] || 0))
+                .slice(0, 3)
+                .map(([k, v]) => `${k} ${v}`)
+                .join(', ');
+              const best = stats.bestMatchScore;
+              const bestText = best == null ? '--' : `${Math.round(Number(best))}%`;
+              const lastText = stats.lastActivityMs == null ? '--' : formatDate(new Date(stats.lastActivityMs));
+              return {
+                flag: 'Company',
+                title: stats.company || company,
+                color: 'var(--blue-500)',
+                rows: [
+                  { key: 'Applications', val: String(stats.applications || 0) },
+                  { key: 'Jobs', val: String(stats.jobs || 0) },
+                  { key: 'Best match', val: bestText },
+                  { key: 'Last activity', val: lastText },
+                  ...(stagePairs ? [{ key: 'Stages', val: stagePairs }] : [])
+                ],
+                hint: companySiteHref && companySiteHref !== '/pipeline.html' ? companySiteHref : ''
+              };
+            },
+            { avoidEl: refs.jobsDropdown }
+          );
+        }
+        const tdScore = document.createElement('td');
+        tdScore.className = 'num';
+        tdScore.textContent = Number.isFinite(score) ? `${Math.round(score)}%` : '--';
+
+        tr.appendChild(tdTitle);
+        tr.appendChild(tdCompany);
+        tr.appendChild(tdScore);
+        refs.jobsRows.appendChild(tr);
+
+        const jobTooltipPayload = () => ({
+          flag: 'Job',
+          title: `${title}${company ? ` @ ${company}` : ''}`,
+          color: 'var(--blue-500)',
+          rows: [
+            { key: 'Score', val: Number.isFinite(score) ? `${Math.round(score)}%` : '--' },
+            { key: 'Status', val: String(job.status || '--') },
+            { key: 'Remote', val: String(job.remote_type || '--') },
+            { key: 'Location', val: String(job.location || '--') },
+            { key: 'Source', val: String(job.source || '--') },
+            { key: 'Collected', val: job.collected_at ? formatDate(job.collected_at) : '--' }
+          ],
+          hint: job.url ? String(job.url) : ''
+        });
+
+        // Per-cell tooltips
+        if (roleLink) bindStatusTableLinkTooltip(roleLink, jobTooltipPayload, { avoidEl: refs.jobsDropdown });
+        bindStatusTableCellTooltip(tdScore, jobTooltipPayload, { avoidEl: refs.jobsDropdown });
+      }
+    }
+  }
+
+  // Events popover (upcoming)
+  if (refs.eventsRows) {
+    refs.eventsRows.innerHTML = '';
+    const upcoming = Array.isArray(events)
+      ? events
+          .filter((ev) => String(ev.status || '') === 'pending')
+          .sort((a, b) => {
+            const ad = safeDate(a.event_date)?.getTime() ?? 0;
+            const bd = safeDate(b.event_date)?.getTime() ?? 0;
+            return ad - bd;
+          })
+          .slice(0, 12)
+      : [];
+
+    if (!upcoming.length) {
+      renderEmptyRow(refs.eventsRows, 'No upcoming events.', 3);
+    } else {
+      for (const ev of upcoming) {
+        const title = String(ev.title || '');
+        const dateText = ev.event_date ? formatDate(ev.event_date) : '--';
+        const delta = daysUntil(ev.event_date);
+        const deltaText = delta == null ? '--' : delta <= 0 ? '0d' : `${delta}d`;
+
+        const tr = document.createElement('tr');
+        const tdTitle = document.createElement('td');
+        setCellLink(tdTitle, { href: '/pipeline.html', text: title || 'Event' });
+        const titleLink = tdTitle.querySelector('a');
+        const tdDate = document.createElement('td');
+        tdDate.textContent = dateText;
+        const tdIn = document.createElement('td');
+        tdIn.className = 'num';
+        tdIn.textContent = deltaText;
+
+        tr.appendChild(tdTitle);
+        tr.appendChild(tdDate);
+        tr.appendChild(tdIn);
+        refs.eventsRows.appendChild(tr);
+
+        const eventTooltipPayload = () => ({
+          flag: 'Event',
+          title,
+          color: 'var(--blue-500)',
+          rows: [
+            { key: 'Type', val: String(ev.event_type || '--') },
+            { key: 'Status', val: String(ev.status || '--') },
+            { key: 'When', val: dateText },
+            { key: 'In', val: delta == null ? '--' : `${delta} day${delta === 1 ? '' : 's'}` },
+            { key: 'Company', val: String(ev.company_name || '--') },
+            { key: 'Role', val: String(ev.role || '--') },
+            { key: 'Notes', val: String(ev.notes || '--') }
+          ]
+        });
+
+        // Per-cell tooltips
+        if (titleLink) bindStatusTableLinkTooltip(titleLink, eventTooltipPayload, { avoidEl: refs.eventsDropdown });
+        bindStatusTableCellTooltip(tdDate, eventTooltipPayload, { avoidEl: refs.eventsDropdown });
+        bindStatusTableCellTooltip(tdIn, eventTooltipPayload, { avoidEl: refs.eventsDropdown });
+      }
+    }
+  }
 
   // Automation status
   const latestRun = automationStatus?.latestRun;
@@ -1609,7 +2030,6 @@ async function refresh() {
     renderAutomationStatus(automationStatus);
     renderAutomationHistory(automationHistory);
     renderStatusBar({ applications, jobs, events, automationStatus });
-    setupDetailPanelControls();
   } catch (error) {
     refs.status.className = 'hero-subtitle status-danger';
     refs.status.textContent = `Dashboard refresh failed: ${error.message}`;
@@ -1619,30 +2039,6 @@ async function refresh() {
 
 function renderAlerts(data) {
   if (!refs.alertsList) return;
-
-  const positionDropdown = (dropdownEl, anchorEl, opts = {}) => {
-    if (!dropdownEl || !anchorEl) return;
-
-    const margin = 12;
-    const anchor = anchorEl.getBoundingClientRect();
-
-    // Ensure width is measurable even when collapsed.
-    const prevDisplay = dropdownEl.style.display;
-    if (!prevDisplay) dropdownEl.style.display = 'block';
-    const dropdownRect = dropdownEl.getBoundingClientRect();
-    if (!prevDisplay) dropdownEl.style.display = '';
-
-    const width = Math.max(dropdownRect.width || 0, 320);
-    let left = anchor.left;
-    if (opts.align === 'right') left = anchor.right - width;
-
-    left = Math.max(margin, Math.min(left, window.innerWidth - width - margin));
-
-    dropdownEl.style.left = `${Math.round(left)}px`;
-    dropdownEl.style.right = 'auto';
-    dropdownEl.style.top = 'auto';
-    dropdownEl.style.bottom = '36px';
-  };
 
   const risk = [];
   const opportunity = [];
@@ -1732,44 +2128,66 @@ function renderAlerts(data) {
 
   // Add click handlers to alert icons and dropdown (one-time setup)
   if (!window._alertDropdownSetUp) {
+    const allDropdowns = [
+      refs.alertsDropdown,
+      refs.nextStepsDropdown,
+      refs.runsDropdown,
+      refs.appsDropdown,
+      refs.jobsDropdown,
+      refs.eventsDropdown
+    ].filter(Boolean);
+
+    const closeAllDropdowns = (exceptEl = null) => {
+      for (const dd of allDropdowns) {
+        if (exceptEl && dd === exceptEl) continue;
+        collapseDropdown(dd);
+      }
+      hideChartTooltip({ immediate: true });
+    };
+
+    const togglePopover = (dropdownEl, anchorEl, { align = 'left' } = {}) => {
+      if (!dropdownEl || !anchorEl) return;
+      const wasOpen = isDropdownExpanded(dropdownEl);
+      closeAllDropdowns(dropdownEl);
+      if (wasOpen) {
+        collapseDropdown(dropdownEl);
+        return;
+      }
+      positionStatusDropdown(dropdownEl, anchorEl, { align });
+      dropdownEl.classList.add('dropdown-expanded');
+      dropdownEl.classList.remove('dropdown-collapsed');
+    };
+
+    const attachPopoverHandler = (btnEl, dropdownEl, { align = 'left' } = {}) => {
+      if (!btnEl || !dropdownEl) return;
+      const handler = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        togglePopover(dropdownEl, btnEl, { align });
+      };
+      btnEl.addEventListener('click', handler);
+      btnEl.addEventListener('contextmenu', handler);
+    };
+
     // Alert icon handlers - toggle alerts dropdown only
     const alertButtons = document.querySelectorAll('[data-alert]');
     alertButtons.forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        // Close next steps dropdown if it's open
-        if (refs.nextStepsDropdown && refs.nextStepsDropdown.classList.contains('dropdown-expanded')) {
-          refs.nextStepsDropdown.classList.remove('dropdown-expanded');
-          refs.nextStepsDropdown.classList.add('dropdown-collapsed');
-        }
-        // Toggle alerts dropdown
-        if (refs.alertsDropdown) {
-          positionDropdown(refs.alertsDropdown, btn, { align: 'right' });
-          refs.alertsDropdown.classList.toggle('dropdown-expanded');
-          refs.alertsDropdown.classList.toggle('dropdown-collapsed');
-        }
+        togglePopover(refs.alertsDropdown, btn, { align: 'right' });
       });
     });
+
+    // Apps / Jobs / Events popovers
+    attachPopoverHandler(refs.appsBtn, refs.appsDropdown, { align: 'left' });
+    attachPopoverHandler(refs.jobsBtn, refs.jobsDropdown, { align: 'left' });
+    attachPopoverHandler(refs.eventsBtn, refs.eventsDropdown, { align: 'left' });
 
     // Next Steps button handler - toggle next steps dropdown only
     if (refs.nextStepsBtn) {
       refs.nextStepsBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        // Close other dropdowns
-        if (refs.alertsDropdown && refs.alertsDropdown.classList.contains('dropdown-expanded')) {
-          refs.alertsDropdown.classList.remove('dropdown-expanded');
-          refs.alertsDropdown.classList.add('dropdown-collapsed');
-        }
-        if (refs.runsDropdown && refs.runsDropdown.classList.contains('dropdown-expanded')) {
-          refs.runsDropdown.classList.remove('dropdown-expanded');
-          refs.runsDropdown.classList.add('dropdown-collapsed');
-        }
-        // Toggle next steps dropdown
-        if (refs.nextStepsDropdown) {
-          positionDropdown(refs.nextStepsDropdown, refs.nextStepsBtn, { align: 'left' });
-          refs.nextStepsDropdown.classList.toggle('dropdown-expanded');
-          refs.nextStepsDropdown.classList.toggle('dropdown-collapsed');
-        }
+        togglePopover(refs.nextStepsDropdown, refs.nextStepsBtn, { align: 'left' });
       });
     }
 
@@ -1777,67 +2195,44 @@ function renderAlerts(data) {
     if (refs.runsBtn) {
       refs.runsBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        // Close other dropdowns
-        if (refs.alertsDropdown && refs.alertsDropdown.classList.contains('dropdown-expanded')) {
-          refs.alertsDropdown.classList.remove('dropdown-expanded');
-          refs.alertsDropdown.classList.add('dropdown-collapsed');
-        }
-        if (refs.nextStepsDropdown && refs.nextStepsDropdown.classList.contains('dropdown-expanded')) {
-          refs.nextStepsDropdown.classList.remove('dropdown-expanded');
-          refs.nextStepsDropdown.classList.add('dropdown-collapsed');
-        }
-        // Toggle runs dropdown
-        if (refs.runsDropdown) {
-          positionDropdown(refs.runsDropdown, refs.runsBtn, { align: 'left' });
-          refs.runsDropdown.classList.toggle('dropdown-expanded');
-          refs.runsDropdown.classList.toggle('dropdown-collapsed');
-        }
+        togglePopover(refs.runsDropdown, refs.runsBtn, { align: 'left' });
+      });
+      refs.runsBtn.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        togglePopover(refs.runsDropdown, refs.runsBtn, { align: 'left' });
       });
     }
 
     // Close dropdowns when clicking outside
     document.addEventListener('click', (e) => {
-      // Close alerts dropdown if clicking outside of it and alert buttons
-      if (refs.alertsDropdown &&
-          !refs.alertsDropdown.contains(e.target) &&
-          !e.target.closest('[data-alert]')) {
-        refs.alertsDropdown.classList.remove('dropdown-expanded');
-        refs.alertsDropdown.classList.add('dropdown-collapsed');
+      if (refs.alertsDropdown && !refs.alertsDropdown.contains(e.target) && !e.target.closest('[data-alert]')) {
+        collapseDropdown(refs.alertsDropdown);
+      }
+      if (refs.nextStepsDropdown && !refs.nextStepsDropdown.contains(e.target) && !e.target.closest('#next-steps-btn')) {
+        collapseDropdown(refs.nextStepsDropdown);
+      }
+      if (refs.runsDropdown && !refs.runsDropdown.contains(e.target) && !e.target.closest('#runs-btn')) {
+        collapseDropdown(refs.runsDropdown);
+      }
+      if (refs.appsDropdown && !refs.appsDropdown.contains(e.target) && !e.target.closest('#apps-btn')) {
+        collapseDropdown(refs.appsDropdown);
+      }
+      if (refs.jobsDropdown && !refs.jobsDropdown.contains(e.target) && !e.target.closest('#jobs-btn')) {
+        collapseDropdown(refs.jobsDropdown);
+      }
+      if (refs.eventsDropdown && !refs.eventsDropdown.contains(e.target) && !e.target.closest('#events-btn')) {
+        collapseDropdown(refs.eventsDropdown);
       }
 
-      // Close next steps dropdown if clicking outside of it and button
-      if (refs.nextStepsDropdown &&
-          !refs.nextStepsDropdown.contains(e.target) &&
-          !e.target.closest('#next-steps-btn')) {
-        refs.nextStepsDropdown.classList.remove('dropdown-expanded');
-        refs.nextStepsDropdown.classList.add('dropdown-collapsed');
-      }
-
-      // Close runs dropdown if clicking outside of it and button
-      if (refs.runsDropdown &&
-          !refs.runsDropdown.contains(e.target) &&
-          !e.target.closest('#runs-btn')) {
-        refs.runsDropdown.classList.remove('dropdown-expanded');
-        refs.runsDropdown.classList.add('dropdown-collapsed');
-      }
+      hideChartTooltip();
     });
 
     // Keyboard support: ESC closes all dropdowns
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (refs.alertsDropdown) {
-          refs.alertsDropdown.classList.remove('dropdown-expanded');
-          refs.alertsDropdown.classList.add('dropdown-collapsed');
-        }
-        if (refs.nextStepsDropdown) {
-          refs.nextStepsDropdown.classList.remove('dropdown-expanded');
-          refs.nextStepsDropdown.classList.add('dropdown-collapsed');
-        }
-        if (refs.runsDropdown) {
-          refs.runsDropdown.classList.remove('dropdown-expanded');
-          refs.runsDropdown.classList.add('dropdown-collapsed');
-        }
+        closeAllDropdowns(null);
       }
     });
 
@@ -1846,36 +2241,69 @@ function renderAlerts(data) {
 }
 
 function renderRuns(automationHistory) {
-  if (!refs.runsList) return;
-  refs.runsList.innerHTML = '';
+  if (!refs.runsRows) return;
+  refs.runsRows.innerHTML = '';
 
   const runs = automationHistory || [];
 
   if (!runs.length) {
-    const li = document.createElement('li');
-    li.className = 'card card-good';
-    li.innerHTML = '<p class="card-title">No runs yet</p><p class="card-copy">Get started by creating an automation profile.</p>';
-    refs.runsList.appendChild(li);
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.textContent = 'No runs yet.';
+    td.style.color = 'var(--ink-400)';
+    tr.appendChild(td);
+    refs.runsRows.appendChild(tr);
     return;
   }
 
-  for (const run of runs.slice(0, 8)) {
+  for (const run of runs.slice(0, 12)) {
+    const tr = document.createElement('tr');
     const profile = String(run.profile || 'quick').toLowerCase();
     const status = String(run.status || 'unknown').toLowerCase();
-    const durationText = formatDuration(run.started_at, run.completed_at);
-    const timelineText = run.completed_at
-      ? `Finished in ${durationText}`
-      : 'Still running';
+    const when = run.started_at ? formatDate(run.started_at) : '--';
 
-    const li = document.createElement('li');
-    li.className = 'card-item';
-    li.innerHTML = `
-      <a class="card-item-link" href="/automation-run.html?id=${run.id}">
-        <p class="item-title">Run #${run.id} - ${profile} - ${status}</p>
-        <p class="item-meta">${timelineText}</p>
-      </a>
-    `;
-    refs.runsList.appendChild(li);
+    const tdRun = document.createElement('td');
+    setCellLink(tdRun, { href: `/automation-run.html?id=${encodeURIComponent(String(run.id))}`, text: `#${run.id}` });
+    const runLink = tdRun.querySelector('a');
+    const tdProfile = document.createElement('td');
+    tdProfile.textContent = profile;
+    const tdStatus = document.createElement('td');
+    tdStatus.textContent = status;
+    const tdWhen = document.createElement('td');
+    tdWhen.className = 'num';
+    tdWhen.textContent = when;
+
+    tr.appendChild(tdRun);
+    tr.appendChild(tdProfile);
+    tr.appendChild(tdStatus);
+    tr.appendChild(tdWhen);
+    refs.runsRows.appendChild(tr);
+
+    const runTooltipPayload = () => {
+      const counts = getAutomationCounts(run);
+      const durationText = formatDuration(run.started_at, run.completed_at);
+      return {
+        flag: 'Run',
+        title: `Run #${run.id} — ${profile} — ${status}`,
+        color: 'var(--blue-500)',
+        rows: [
+          { key: 'Started', val: run.started_at ? formatDate(run.started_at) : '--' },
+          { key: 'Duration', val: durationText || '--' },
+          { key: 'Completed', val: run.completed_at ? formatDate(run.completed_at) : '--' },
+          { key: 'Completed steps', val: String(counts.completedSteps ?? 0) },
+          { key: 'Failed steps', val: String(counts.failedSteps ?? 0) },
+          { key: 'Skipped steps', val: String(counts.skippedSteps ?? 0) }
+        ],
+        hint: run.error ? String(run.error).slice(0, 140) : ''
+      };
+    };
+
+    // Per-cell tooltips
+    if (runLink) bindStatusTableLinkTooltip(runLink, runTooltipPayload, { avoidEl: refs.runsDropdown });
+    bindStatusTableCellTooltip(tdProfile, runTooltipPayload, { avoidEl: refs.runsDropdown });
+    bindStatusTableCellTooltip(tdStatus, runTooltipPayload, { avoidEl: refs.runsDropdown });
+    bindStatusTableCellTooltip(tdWhen, runTooltipPayload, { avoidEl: refs.runsDropdown });
   }
 }
 
