@@ -5837,6 +5837,10 @@ svg path[data-label]:hover {
 .status-bar .sb-table-dropdown {
   min-width: 520px;
   max-width: 680px;
+  /* Table dropdowns need a calm interior; keep GI on the rim, not as a big wash behind columns */
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 72%),
+    radial-gradient(520px 340px at 50% 115%, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.0) 70%);
 }
 
 .status-bar .sb-table-head {
@@ -5847,8 +5851,8 @@ svg path[data-label]:hover {
   letter-spacing: 0.2px;
   background: var(--overlay-900);
   background-image:
-    radial-gradient(260px 200px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.0) 64%),
-    radial-gradient(320px 240px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.055) 0%, rgba(0, 0, 0, 0.0) 72%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.0) 70%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.0) 78%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
@@ -5881,8 +5885,12 @@ svg path[data-label]:hover {
     inset 0 1px 0 rgba(255, 255, 255, 0.20);
 }
 
+.status-bar .sb-table thead th:first-child {
+  border-left: 1px solid var(--line-700);
+}
+
 .status-bar .sb-table thead th:last-child {
-  border-right: 0;
+  border-right: 1px solid var(--line-700);
 }
 
 .status-bar .sb-table thead th.num,
