@@ -7,6 +7,8 @@ import {
     fetchJson,
     formatDate,
     initPremiumNavbar,
+  isUrlViewed,
+  markUrlAsViewed,
     renderInsightList,
     setApplicationStatus,
     startAutoRefresh
@@ -148,6 +150,9 @@ function renderPipelineColumns(applications) {
     for (const app of apps.slice(0, 40)) {
       const card = document.createElement('article');
       card.className = 'app-card';
+      const appUrl = app?.url ? String(app.url) : '';
+      const viewed = appUrl ? isUrlViewed(appUrl) : false;
+      card.classList.toggle('viewed', viewed);
       card.innerHTML = `
         <p class="app-role">${app.role}</p>
         <p class="app-company">${app.company_name}</p>
@@ -173,6 +178,20 @@ function renderPipelineColumns(applications) {
         link.target = '_blank';
         link.rel = 'noopener';
         link.textContent = 'Open';
+
+        if (viewed) link.classList.add('viewed');
+        const markViewed = () => {
+          if (!appUrl) return;
+          markUrlAsViewed(appUrl);
+          card.classList.add('viewed');
+          link.classList.add('viewed');
+        };
+        link.addEventListener('mousedown', (e) => {
+          if (e.button === 0 || e.button === 1) markViewed();
+        });
+        link.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') markViewed();
+        });
         controls.appendChild(link);
       }
 
@@ -219,6 +238,10 @@ function renderGridTable(applications) {
     const row = document.createElement('div');
     row.className = 'app-grid-row';
 
+    const appUrl = app?.url ? String(app.url) : '';
+    const viewed = appUrl ? isUrlViewed(appUrl) : false;
+    row.classList.toggle('viewed', viewed);
+
     const company = document.createElement('span');
     company.textContent = app.company_name;
 
@@ -249,6 +272,20 @@ function renderGridTable(applications) {
       link.target = '_blank';
       link.rel = 'noopener';
       link.textContent = 'Open';
+
+      if (viewed) link.classList.add('viewed');
+      const markViewed = () => {
+        if (!appUrl) return;
+        markUrlAsViewed(appUrl);
+        row.classList.add('viewed');
+        link.classList.add('viewed');
+      };
+      link.addEventListener('mousedown', (e) => {
+        if (e.button === 0 || e.button === 1) markViewed();
+      });
+      link.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') markViewed();
+      });
       linkCell.appendChild(link);
     } else {
       linkCell.textContent = '-';

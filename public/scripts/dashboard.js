@@ -14,6 +14,7 @@ import {
   getAutomationStatusClass,
   getAutomationStatusLabel,
   initPremiumNavbar,
+  markJobAsViewed,
   renderInsightList,
   startAutoRefresh,
   triggerAutomation
@@ -332,52 +333,114 @@ function openSourceDrilldown(payload, point, { avoid = null } = {}) {
   const color = payload?.color ? String(payload.color) : 'var(--ink-300)';
   const metrics = Array.isArray(payload?.metrics) ? payload.metrics : [];
   const items = Array.isArray(payload?.items) ? payload.items : [];
+  const viewAll = payload?.viewAll && typeof payload.viewAll === 'object' ? payload.viewAll : null;
+  const viewAllItems = Array.isArray(viewAll?.items) ? viewAll.items : null;
+  const viewAllLabel = viewAll?.label ? String(viewAll.label) : 'View all';
+
+  const renderItemsHtml = (rows) =>
+    (Array.isArray(rows) ? rows : [])
+      .map((it) => {
+        const href = it.href ? String(it.href) : '#';
+        const topLeft = it.topLeft ? String(it.topLeft) : '';
+        const topRight = it.topRight ? String(it.topRight) : '';
+        const bottom = it.bottom ? String(it.bottom) : '';
+        const badges = Array.isArray(it.badges) ? it.badges : [];
+        const jobId = Number.isFinite(Number(it.jobId)) ? String(Number(it.jobId)) : '';
+        const isViewed = Boolean(it.viewed);
+        return `
+          <a class="chart-drilldown-item${isViewed ? ' viewed' : ''}" ${jobId ? `data-job-id="${escapeHtml(
+            jobId
+          )}"` : ''} href="${escapeHtml(href)}" target="_blank" rel="noreferrer">
+            <div class="chart-drilldown-item-top">
+              <div class="chart-drilldown-item-left">${escapeHtml(topLeft)}</div>
+              <div class="chart-drilldown-item-right">${escapeHtml(topRight)}</div>
+            </div>
+            ${badges.length ? `<div class="chart-drilldown-badges">${badges
+              .map((b) => `<span class="chart-drilldown-badge">${escapeHtml(b)}</span>`)
+              .join('')}</div>` : ''}
+            ${bottom ? `<div class="chart-drilldown-item-bottom">${escapeHtml(bottom)}</div>` : ''}
+          </a>
+        `;
+      })
+      .join('');
 
   sourceDrilldownEl.innerHTML = `
-    <div class="chart-drilldown-head">
-      <div class="chart-drilldown-title-row">
-        <span class="chart-drilldown-dot" style="background:${color}"></span>
-        <div class="chart-drilldown-title">${escapeHtml(title)}</div>
+    <div class="chart-drilldown-sticky">
+      <div class="chart-drilldown-head">
+        <div class="chart-drilldown-title-row">
+          <span class="chart-drilldown-dot" style="background:${color}"></span>
+          <div class="chart-drilldown-title">${escapeHtml(title)}</div>
+        </div>
+        <button class="chart-drilldown-close" type="button" aria-label="Close">✕</button>
       </div>
-      <button class="chart-drilldown-close" type="button" aria-label="Close">✕</button>
+      ${subtitle ? `<div class="chart-drilldown-sub">${escapeHtml(subtitle)}</div>` : ''}
+      ${metrics.length ? `<div class="chart-drilldown-metrics">
+        ${metrics
+          .map(
+            (m) =>
+              `<div class="chart-drilldown-metric"><span class="k">${escapeHtml(
+                m.key
+              )}</span><span class="v">${escapeHtml(m.val)}</span></div>`
+          )
+          .join('')}
+      </div>` : ''}
     </div>
-    ${subtitle ? `<div class="chart-drilldown-sub">${escapeHtml(subtitle)}</div>` : ''}
-    ${metrics.length ? `<div class="chart-drilldown-metrics">
-      ${metrics
-        .map(
-          (m) =>
-            `<div class="chart-drilldown-metric"><span class="k">${escapeHtml(
-              m.key
-            )}</span><span class="v">${escapeHtml(m.val)}</span></div>`
-        )
-        .join('')}
-    </div>` : ''}
-    <div class="chart-drilldown-grid">
-      ${items
-        .map((it) => {
-          const href = it.href ? String(it.href) : '#';
-          const topLeft = it.topLeft ? String(it.topLeft) : '';
-          const topRight = it.topRight ? String(it.topRight) : '';
-          const bottom = it.bottom ? String(it.bottom) : '';
-          const badges = Array.isArray(it.badges) ? it.badges : [];
-          return `
-            <a class="chart-drilldown-item" href="${escapeHtml(href)}" target="_blank" rel="noreferrer">
-              <div class="chart-drilldown-item-top">
-                <div class="chart-drilldown-item-left">${escapeHtml(topLeft)}</div>
-                <div class="chart-drilldown-item-right">${escapeHtml(topRight)}</div>
-              </div>
-              ${badges.length ? `<div class="chart-drilldown-badges">${badges
-                .map((b) => `<span class="chart-drilldown-badge">${escapeHtml(b)}</span>`)
-                .join('')}</div>` : ''}
-              ${bottom ? `<div class="chart-drilldown-item-bottom">${escapeHtml(bottom)}</div>` : ''}
-            </a>
-          `;
-        })
-        .join('')}
+    <div class="chart-drilldown-grid" data-role="grid">
+      ${renderItemsHtml(items)}
     </div>
+    ${viewAllItems && viewAllItems.length > items.length ? `
+      <div class="chart-drilldown-footer" data-role="footer">
+        <button class="btn" type="button" data-role="view-all">${escapeHtml(viewAllLabel)}</button>
+      </div>
+    ` : ''}
   `;
 
   sourceDrilldownEl.querySelector('.chart-drilldown-close')?.addEventListener('click', closeSourceDrilldown);
+
+  // Persist and visually reflect “viewed” jobs anywhere they appear.
+  sourceDrilldownEl.querySelectorAll('a[data-job-id]').forEach((a) => {
+    const jobId = Number(a.getAttribute('data-job-id'));
+    if (!Number.isFinite(jobId)) return;
+
+    const markViewed = () => {
+      a.classList.add('viewed');
+      markJobAsViewed(jobId);
+    };
+
+    a.addEventListener('mousedown', (e) => {
+      // Left or middle click opens a job.
+      if (e.button === 0 || e.button === 1) markViewed();
+    });
+    a.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') markViewed();
+    });
+  });
+
+  const viewAllBtn = sourceDrilldownEl.querySelector('button[data-role="view-all"]');
+  if (viewAllBtn && viewAllItems && viewAllItems.length) {
+    viewAllBtn.addEventListener('click', () => {
+      const grid = sourceDrilldownEl.querySelector('[data-role="grid"]');
+      if (!grid) return;
+      grid.innerHTML = renderItemsHtml(viewAllItems);
+      // Re-bind viewed tracking for newly-rendered items.
+      grid.querySelectorAll('a[data-job-id]').forEach((a) => {
+        const jobId = Number(a.getAttribute('data-job-id'));
+        if (!Number.isFinite(jobId)) return;
+        const markViewed = () => {
+          a.classList.add('viewed');
+          markJobAsViewed(jobId);
+        };
+        a.addEventListener('mousedown', (e) => {
+          if (e.button === 0 || e.button === 1) markViewed();
+        });
+        a.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') markViewed();
+        });
+      });
+      // Remove footer after expansion.
+      sourceDrilldownEl.querySelector('[data-role="footer"]')?.remove();
+    });
+  }
 
   const margin = 10;
   const x0 = clamp(Number(point?.x || 0), margin, window.innerWidth - margin);
@@ -1929,7 +1992,10 @@ function renderAnalytics(data) {
 function renderJobSourceDistribution(jobs) {
   if (!refs.analyticsSources) return;
   refs.analyticsSources.innerHTML = '';
-  if (refs.sourcesLegend) refs.sourcesLegend.innerHTML = '';
+  if (refs.sourcesLegend) {
+    refs.sourcesLegend.innerHTML = '';
+    refs.sourcesLegend.style.display = 'none';
+  }
 
   const now = new Date();
   const today = startOfDay(now);
@@ -2044,7 +2110,7 @@ function renderJobSourceDistribution(jobs) {
         )
       : 0;
 
-    const items = jobsForSource.slice(0, 12).map((job) => {
+    const itemsAll = jobsForSource.map((job) => {
       const role = job?.title || 'Untitled role';
       const company = job?.company_name || 'Unknown company';
       const location = job?.location || job?.remote_type || '';
@@ -2054,6 +2120,8 @@ function renderJobSourceDistribution(jobs) {
       const url = job?.url || '#';
       const bottom = `${company}${location ? ` · ${location}` : ''}${age ? ` · ${age}` : ''}`;
       return {
+        jobId: job?.id,
+        viewed: Boolean(job?.viewed_at),
         href: url,
         topLeft: role,
         topRight: String(score),
@@ -2061,6 +2129,8 @@ function renderJobSourceDistribution(jobs) {
         bottom
       };
     });
+
+    const items = itemsAll.slice(0, 12);
 
     openSourceDrilldown(
       {
@@ -2074,7 +2144,8 @@ function renderJobSourceDistribution(jobs) {
           { key: 'Hidden', val: formatCount(statusCounts.hidden) },
           { key: 'Avg score', val: formatCount(avgScore) }
         ],
-        items
+        items,
+        viewAll: { label: `View all (${formatCount(jobsForSource.length)})`, items: itemsAll }
       },
       point,
       { avoid: avoidRect }
@@ -2255,93 +2326,6 @@ function renderJobSourceDistribution(jobs) {
   svg.appendChild(totalText);
 
   refs.analyticsSources.appendChild(svg);
-
-  if (refs.sourcesLegend) {
-    refs.sourcesLegend.innerHTML = '';
-    slices.forEach((slice, idx) => {
-      const fraction = slice.count / totalJobs;
-      const pct = Math.round(fraction * 100);
-      const color = sliceColors[Math.min(idx, sliceColors.length - 1)];
-
-      const li = document.createElement('li');
-      li.className = 'legend-item';
-      li.setAttribute('role', 'button');
-      li.tabIndex = 0;
-      li.dataset.sourceKey = slice.key;
-      li.setAttribute('aria-label', `${slice.name}: ${formatCount(slice.count)} jobs (${pct}%)`);
-
-      const swatch = document.createElement('span');
-      swatch.className = 'legend-color';
-      swatch.style.background = color;
-
-      const label = document.createElement('span');
-      label.className = 'legend-label';
-      label.textContent = slice.name;
-
-      const value = document.createElement('span');
-      value.className = 'legend-value';
-      value.textContent = `${formatCount(slice.count)} (${pct}%)`;
-
-      li.appendChild(swatch);
-      li.appendChild(label);
-      li.appendChild(value);
-      refs.sourcesLegend.appendChild(li);
-
-      const anchorFromLegend = () => {
-        const r = li.getBoundingClientRect();
-        return { x: Math.round(r.left + 12), y: Math.round(r.top + r.height / 2) };
-      };
-
-      const setArcHighlight = (enabled) => {
-        const arc = pathsByKey.get(slice.key);
-        if (!arc) return;
-        if (enabled) {
-          arc.style.filter = 'drop-shadow(0 6px 12px rgba(0,0,0,0.16))';
-          arc.style.strokeWidth = String(ringW + 2);
-          return;
-        }
-        arc.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.10))';
-        arc.style.strokeWidth = String(ringW);
-      };
-
-      li.addEventListener('mouseenter', () => {
-        setArcHighlight(true);
-        showChartTooltip(
-          {
-            flag: 'Source',
-            title: slice.name,
-            color,
-            rows: [
-              { key: 'Jobs (30d)', val: formatCount(slice.count) },
-              { key: 'Share', val: `${pct}%` }
-            ],
-            hint: 'Click to drill down',
-            avoid: getDonutCenterAvoidRect()
-          },
-          anchorFromLegend()
-        );
-      });
-      li.addEventListener('mouseleave', () => {
-        setArcHighlight(false);
-        hideChartTooltip();
-      });
-      li.addEventListener('click', (e) => {
-        e.preventDefault();
-        openDrilldownForSource(slice.key, { x: e.clientX, y: e.clientY }, getDonutCenterAvoidRect());
-      });
-      li.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          const r = li.getBoundingClientRect();
-          openDrilldownForSource(
-            slice.key,
-            { x: Math.round(r.left + r.width * 0.6), y: Math.round(r.top + r.height / 2) },
-            getDonutCenterAvoidRect()
-          );
-        }
-      });
-    });
-  }
 }
 
 function initDashboard() {

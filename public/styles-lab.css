@@ -1893,7 +1893,7 @@ textarea.input-field {
   border: 1px solid var(--line-700);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-xl);
-  padding: 12px;
+  padding: 0;
   width: min(560px, calc(100vw - 20px));
   max-height: min(520px, calc(100vh - 20px));
   overflow: auto;
@@ -1902,6 +1902,32 @@ textarea.input-field {
 
 .chart-drilldown.open {
   display: block;
+}
+
+.chart-drilldown-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-900);
+  border-bottom: 1px solid var(--line-700);
+  padding: 12px;
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+}
+
+.chart-drilldown-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--surface-900);
+  border-top: 1px solid var(--line-700);
+  padding: 12px;
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+
+.chart-drilldown-footer .btn {
+  width: 100%;
 }
 
 .chart-drilldown-head {
@@ -1988,7 +2014,8 @@ textarea.input-field {
 }
 
 .chart-drilldown-grid {
-  margin-top: 12px;
+  padding: 12px;
+  margin-top: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
@@ -2006,6 +2033,29 @@ textarea.input-field {
 
 .chart-drilldown-item:hover {
   border-color: var(--blue-500);
+}
+
+.chart-drilldown-item.viewed {
+  opacity: 0.6;
+  border-color: var(--good-500);
+  background: rgba(13, 125, 58, 0.05);
+  position: relative;
+}
+
+.chart-drilldown-item.viewed::after {
+  content: '✓ VIEWED';
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--good-500);
+  color: #ffffff;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.52rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  padding: 3px 6px;
+  border-radius: 3px;
+  box-shadow: var(--shadow-sm);
 }
 
 .chart-drilldown-item-top {
@@ -3153,11 +3203,40 @@ textarea.input-field {
   transition: all var(--transition-base) var(--easing);
 }
 
+.app-card.viewed {
+  opacity: 0.68;
+  border-color: var(--good-500);
+  background: rgba(13, 125, 58, 0.05);
+  position: relative;
+}
+
+.app-card.viewed::after {
+  content: '✓ VIEWED';
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--good-500);
+  color: #ffffff;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.52rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  padding: 3px 6px;
+  border-radius: 3px;
+  box-shadow: var(--shadow-sm);
+}
+
 .app-card:hover {
   border-color: var(--blue-500);
   background: var(--surface-850);
   box-shadow: 0 0 0 1px rgba(9, 105, 218, 0.1), var(--shadow-md);
   transform: translateY(-1px);
+}
+
+.app-card.viewed:hover {
+  border-color: var(--good-500);
+  box-shadow: 0 0 0 1px rgba(13, 125, 58, 0.12), var(--shadow-md);
+  transform: translateY(0);
 }
 
 .app-role {
@@ -3217,6 +3296,25 @@ textarea.input-field {
 
 .app-grid-row {
   border-bottom: 1px solid var(--line-700);
+}
+
+.app-grid-row.viewed {
+  background: rgba(13, 125, 58, 0.05);
+}
+
+.app-grid-row.viewed span {
+  opacity: 0.72;
+}
+
+.app-grid-row.viewed a::after {
+  content: ' ✓';
+  color: var(--good-500);
+  font-weight: 800;
+}
+
+a.viewed,
+.text-link.viewed {
+  opacity: 0.75;
 }
 
 .app-grid-row span {

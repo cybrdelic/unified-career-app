@@ -262,10 +262,19 @@ function renderListMode(jobs) {
       link.target = '_blank';
       link.rel = 'noopener';
       link.textContent = 'Open';
-      link.addEventListener('click', async (e) => {
-        await markJobAsViewed(job.id);
-        // Let the default link behavior happen
-        setTimeout(() => refresh(), 100);
+      const markViewed = () => {
+        li.classList.add('viewed');
+        markJobAsViewed(job.id);
+      };
+      link.addEventListener('mousedown', (e) => {
+        if (e.button === 0 || e.button === 1) markViewed();
+      });
+      link.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') markViewed();
+      });
+      link.addEventListener('click', () => {
+        // Let the default link behavior happen; refresh shortly so viewed state syncs from DB.
+        setTimeout(() => refresh(), 120);
       });
       actions.appendChild(link);
     }
@@ -369,8 +378,22 @@ function renderTinderMode(jobs) {
       </div>
       ${topHandles ? `<p class="item-meta">Network: ${topHandles}</p>` : ''}
       ${reasons.length ? `<p class="item-meta">${reasons.join(' ')}</p>` : ''}
-      ${job.url ? `<a class="text-link" href="${job.url}" target="_blank" rel="noopener">Open listing</a>` : '<span class="item-meta">No URL</span>'}
+      ${job.url ? `<a class="text-link" data-job-open href="${job.url}" target="_blank" rel="noopener">Open listing</a>` : '<span class="item-meta">No URL</span>'}
     `;
+
+    const openLink = card.querySelector('a[data-job-open]');
+    if (openLink) {
+      const markViewed = () => {
+        card.classList.add('viewed');
+        markJobAsViewed(job.id);
+      };
+      openLink.addEventListener('mousedown', (e) => {
+        if (e.button === 0 || e.button === 1) markViewed();
+      });
+      openLink.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') markViewed();
+      });
+    }
     stack.appendChild(card);
   }
   shell.appendChild(stack);

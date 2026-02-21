@@ -187,6 +187,61 @@ export async function markJobAsViewed(jobId) {
   }
 }
 
+const VIEWED_URLS_KEY = 'uca_viewed_urls_v1';
+
+function normalizeViewedUrl(rawUrl) {
+  const value = String(rawUrl || '').trim();
+  if (!value) return null;
+  try {
+    const url = new URL(value, window.location.origin);
+    url.hash = '';
+    // Strip common tracking params to keep the key stable.
+    const params = url.searchParams;
+    for (const key of Array.from(params.keys())) {
+      if (key.toLowerCase().startsWith('utm_')) params.delete(key);
+    }
+    // Normalize ordering.
+    url.search = params.toString() ? `?${params.toString()}` : '';
+    return url.toString();
+  } catch {
+    return value;
+  }
+}
+
+function loadViewedUrlMap() {
+  try {
+    const raw = localStorage.getItem(VIEWED_URLS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveViewedUrlMap(map) {
+  try {
+    localStorage.setItem(VIEWED_URLS_KEY, JSON.stringify(map || {}));
+  } catch {
+    // ignore
+  }
+}
+
+export function isUrlViewed(url) {
+  const key = normalizeViewedUrl(url);
+  if (!key) return false;
+  const map = loadViewedUrlMap();
+  return Boolean(map[key]);
+}
+
+export function markUrlAsViewed(url) {
+  const key = normalizeViewedUrl(url);
+  if (!key) return;
+  const map = loadViewedUrlMap();
+  if (map[key]) return;
+  map[key] = new Date().toISOString();
+  saveViewedUrlMap(map);
+}
+
 export async function createApplicationFromDraft(formKey, status = 'lead') {
   return fetchJson('/api/capture/create-application', {
     method: 'POST',
