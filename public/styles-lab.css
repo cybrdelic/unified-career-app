@@ -2104,37 +2104,37 @@ body.page-dashboard .analytics-card .analytics-chart-container {
 
 .chart-tooltip-connector-corner {
   position: fixed;
-  width: 12px;
-  height: 12px;
+  width: 18px;
+  height: 18px;
   pointer-events: none;
-  opacity: 0.34;
+  opacity: 0.62;
 }
 
 .chart-tooltip-connector-corner::before,
 .chart-tooltip-connector-corner::after {
   content: '';
   position: absolute;
-  border-radius: 999px;
-  background-color: rgba(0, 0, 0, 0.05);
+  border-radius: 2px;
+  background-color: rgba(0, 0, 0, 0.07);
   background-image:
-    radial-gradient(120px 14px at var(--gi-x, 50%) 50%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 66%),
-    radial-gradient(170px 16px at var(--gi-xi, 50%) 50%, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.0) 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(0, 0, 0, 0.08) 100%);
+    radial-gradient(160px 18px at var(--gi-x, 50%) 50%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.0) 66%),
+    radial-gradient(220px 20px at var(--gi-xi, 50%) 50%, rgba(0, 0, 0, 0.16) 0%, rgba(0, 0, 0, 0.0) 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(0, 0, 0, 0.12) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08);
 }
 
 /* Horizontal leg */
 .chart-tooltip-connector-corner::before {
-  height: 2px;
-  width: 12px;
+  height: 3px;
+  width: 18px;
 }
 
 /* Vertical leg */
 .chart-tooltip-connector-corner::after {
-  width: 2px;
-  height: 12px;
+  width: 3px;
+  height: 18px;
 }
 
 /* Corner anchoring: the element's corner sits exactly at the tooltip corner point */
@@ -2883,18 +2883,14 @@ body.page-dashboard .analytics-card .analytics-chart-container {
 
 /* Recessed socket */
 .analytics-donut-chart::before {
-  background:
-    radial-gradient(circle at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.92) 0%, rgba(245, 246, 248, 0.92) 44%, rgba(232, 235, 241, 0.98) 100%),
-    radial-gradient(circle at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.07) 0%, rgba(0, 0, 0, 0.0) 60%);
-  box-shadow:
-    inset 10px 12px 18px rgba(0, 0, 0, 0.10),
-    inset -9px -9px 16px rgba(255, 255, 255, 0.88),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.06);
-  filter: saturate(1.03) contrast(1.01);
+  /* Removed: the large bright recessed socket reads as a huge white rim. */
+  content: none;
 }
 
 /* Metal beveled bezel */
 .analytics-donut-chart::after {
+  /* Removed: this bezel reads as the huge outer disc/rim around the donut. */
+  content: none;
   background:
     radial-gradient(circle at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.70) 0%, rgba(255, 255, 255, 0.18) 36%, rgba(255, 255, 255, 0.0) 64%),
     radial-gradient(circle at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.0) 62%),
