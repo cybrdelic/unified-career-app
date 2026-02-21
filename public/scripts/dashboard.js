@@ -83,7 +83,6 @@ let chartTooltipHideTimer = null;
 
 let sourceDrilldownEl = null;
 let sourceDrilldownOpen = false;
-let sourceDrilldownLensCleanup = null;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 let donutUidCounter = 0;
@@ -344,10 +343,127 @@ function addDonutRealismDefs(svg, { uid, width, height, cx, cy, outerR, innerR, 
     softShadowId: `${uid}-soft-shadow`,
     centerInsetId: `${uid}-center-inset`,
     centerFillId: `${uid}-center-fill`,
+    centerFillEl: centerFill,
     outerRimId: `${uid}-outer-rim`,
+    outerRimEl: outerRim,
     innerRimId: `${uid}-inner-rim`,
+    innerRimEl: innerRim,
     grainId: `${uid}-grain`
   };
+}
+
+const giDonutMaterials = [];
+let giDonutMaterialsInitialized = false;
+
+function parseCssPercent(value, fallback) {
+  const n = parseFloat(String(value || '').trim());
+  if (!Number.isFinite(n)) return fallback;
+  return clamp(n, 0, 100);
+}
+
+function registerDonutGIMaterial(material) {
+  if (!material || !material.hostEl) return;
+
+  // Avoid piling up registrations when charts re-render into the same host element.
+  for (let i = giDonutMaterials.length - 1; i >= 0; i -= 1) {
+    const m = giDonutMaterials[i];
+    if (m?.hostEl === material.hostEl) giDonutMaterials.splice(i, 1);
+  }
+
+  giDonutMaterials.push(material);
+  initDonutGIMaterialsUpdater();
+  scheduleDonutGIUpdate();
+}
+
+let donutGiRaf = 0;
+function scheduleDonutGIUpdate() {
+  if (donutGiRaf) return;
+  donutGiRaf = window.requestAnimationFrame(() => {
+    donutGiRaf = 0;
+    updateDonutGIMaterials();
+  });
+}
+
+function initDonutGIMaterialsUpdater() {
+  if (giDonutMaterialsInitialized) return;
+  giDonutMaterialsInitialized = true;
+
+  if (window.matchMedia?.('(hover: none)').matches || window.matchMedia?.('(pointer: coarse)').matches) {
+    return;
+  }
+
+  window.addEventListener('pointermove', scheduleDonutGIUpdate, { passive: true });
+  window.addEventListener('scroll', scheduleDonutGIUpdate, { passive: true });
+  window.addEventListener('resize', scheduleDonutGIUpdate, { passive: true });
+}
+
+function updateDonutGIMaterials() {
+  if (!giDonutMaterials.length) return;
+
+  for (let i = giDonutMaterials.length - 1; i >= 0; i -= 1) {
+    const m = giDonutMaterials[i];
+    if (!m?.hostEl?.isConnected || (m?.svgEl && !m.svgEl.isConnected)) {
+      giDonutMaterials.splice(i, 1);
+      continue;
+    }
+
+    const style = getComputedStyle(m.hostEl);
+    const gx = parseCssPercent(style.getPropertyValue('--gi-x'), 50);
+    const gy = parseCssPercent(style.getPropertyValue('--gi-y'), 35);
+
+    const dxRaw = (gx / 100) * m.width - m.cx;
+    const dyRaw = (gy / 100) * m.height - m.cy;
+    let len = Math.hypot(dxRaw, dyRaw);
+    let vx;
+    let vy;
+    if (!len || len < 0.001) {
+      // Default: light from top-left.
+      vx = -0.64;
+      vy = -0.77;
+      len = 1;
+    } else {
+      vx = dxRaw / len;
+      vy = dyRaw / len;
+    }
+
+    const r = m.r;
+    const x1 = m.cx + vx * r;
+    const y1 = m.cy + vy * r;
+    const x2 = m.cx - vx * r;
+    const y2 = m.cy - vy * r;
+
+    const grads = Array.isArray(m.gradients) ? m.gradients : [];
+    for (const g of grads) {
+      if (!g) continue;
+      g.setAttribute('x1', String(x1));
+      g.setAttribute('y1', String(y1));
+      g.setAttribute('x2', String(x2));
+      g.setAttribute('y2', String(y2));
+    }
+
+    if (m.outerRimEl) {
+      m.outerRimEl.setAttribute('x1', String(m.cx + vx * r));
+      m.outerRimEl.setAttribute('y1', String(m.cy + vy * r));
+      m.outerRimEl.setAttribute('x2', String(m.cx - vx * r));
+      m.outerRimEl.setAttribute('y2', String(m.cy - vy * r));
+    }
+    if (m.innerRimEl) {
+      const rr = Math.max(1, m.innerR || Math.round(r * 0.68));
+      m.innerRimEl.setAttribute('x1', String(m.cx + vx * rr));
+      m.innerRimEl.setAttribute('y1', String(m.cy + vy * rr));
+      m.innerRimEl.setAttribute('x2', String(m.cx - vx * rr));
+      m.innerRimEl.setAttribute('y2', String(m.cy - vy * rr));
+    }
+    if (m.centerFillEl) {
+      // Keep it subtle: move the hotspot but don't fully track extremes.
+      m.centerFillEl.setAttribute('cx', `${clamp(gx, 25, 75)}%`);
+      m.centerFillEl.setAttribute('cy', `${clamp(gy, 20, 70)}%`);
+    }
+    if (m.specEl) {
+      const deg = (Math.atan2(vy, vx) * 180) / Math.PI;
+      m.specEl.setAttribute('transform', `rotate(${deg.toFixed(2)} ${m.cx} ${m.cy})`);
+    }
+  }
 }
 
 function escapeHtml(input) {
@@ -584,92 +700,15 @@ function ensureSourceDrilldown() {
 
 function closeSourceDrilldown() {
   if (!sourceDrilldownEl) return;
-  if (typeof sourceDrilldownLensCleanup === 'function') {
-    sourceDrilldownLensCleanup();
-    sourceDrilldownLensCleanup = null;
-  }
   sourceDrilldownEl.classList.remove('open');
   sourceDrilldownEl.setAttribute('aria-hidden', 'true');
   sourceDrilldownEl.innerHTML = '';
   sourceDrilldownOpen = false;
 }
 
-function attachDrilldownLens(el) {
-  if (!el) return () => {};
-
-  // Defaults keep the highlight near the top-right like a macOS popover sheen.
-  let lensX = 52;
-  let lensY = 22;
-  let lensTx = 0;
-  let lensTy = 0;
-  let lensS = 1.0;
-  let rafId = 0;
-
-  const apply = () => {
-    rafId = 0;
-    el.style.setProperty('--lens-x', `${lensX}%`);
-    el.style.setProperty('--lens-y', `${lensY}%`);
-    el.style.setProperty('--lens-tx', `${lensTx.toFixed(2)}px`);
-    el.style.setProperty('--lens-ty', `${lensTy.toFixed(2)}px`);
-    el.style.setProperty('--lens-s', `${lensS.toFixed(3)}`);
-  };
-
-  const scheduleApply = () => {
-    if (rafId) return;
-    rafId = window.requestAnimationFrame(apply);
-  };
-
-  const onPointerMove = (e) => {
-    const rect = el.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / Math.max(1, rect.width);
-    const y = (e.clientY - rect.top) / Math.max(1, rect.height);
-
-    // Clamp.
-    lensX = Math.max(0, Math.min(100, x * 100));
-    lensY = Math.max(0, Math.min(100, y * 100));
-
-    // Depth/refraction illusion: slight shift + slight scale around the lens point.
-    const dx = x - 0.5;
-    const dy = y - 0.5;
-    const dist = Math.min(1, Math.hypot(dx, dy) / 0.7071);
-
-    lensTx = dx * 18; // px
-    lensTy = dy * 18; // px
-    lensS = 1.06 - dist * 0.03;
-    scheduleApply();
-  };
-
-  const onPointerLeave = () => {
-    lensX = 52;
-    lensY = 22;
-    lensTx = 0;
-    lensTy = 0;
-    lensS = 1.03;
-    scheduleApply();
-  };
-
-  el.addEventListener('pointermove', onPointerMove, { passive: true });
-  el.addEventListener('pointerleave', onPointerLeave, { passive: true });
-  // Initialize vars once so CSS gradients resolve deterministically.
-  scheduleApply();
-
-  return () => {
-    el.removeEventListener('pointermove', onPointerMove);
-    el.removeEventListener('pointerleave', onPointerLeave);
-    if (rafId) window.cancelAnimationFrame(rafId);
-    rafId = 0;
-  };
-}
-
 function openSourceDrilldown(payload, point, { avoid = null } = {}) {
   ensureSourceDrilldown();
   if (!sourceDrilldownEl) return;
-
-  // Ensure prior lens listeners are removed before re-opening.
-  if (typeof sourceDrilldownLensCleanup === 'function') {
-    sourceDrilldownLensCleanup();
-    sourceDrilldownLensCleanup = null;
-  }
 
   const title = payload?.title ? String(payload.title) : 'Details';
   const subtitle = payload?.subtitle ? String(payload.subtitle) : '';
@@ -708,7 +747,6 @@ function openSourceDrilldown(payload, point, { avoid = null } = {}) {
       .join('');
 
   sourceDrilldownEl.innerHTML = `
-    <div class="chart-drilldown-lens" aria-hidden="true"></div>
     <div class="chart-drilldown-sticky">
       <div class="chart-drilldown-head">
         <div class="chart-drilldown-title-row">
@@ -796,8 +834,6 @@ function openSourceDrilldown(payload, point, { avoid = null } = {}) {
   sourceDrilldownEl.classList.add('open');
   sourceDrilldownEl.setAttribute('aria-hidden', 'false');
   sourceDrilldownOpen = true;
-
-  sourceDrilldownLensCleanup = attachDrilldownLens(sourceDrilldownEl);
 
   const rect = sourceDrilldownEl.getBoundingClientRect();
 
@@ -1789,11 +1825,17 @@ function renderAnalytics(data) {
     const totalApps = stages.reduce((sum, s) => sum + s.count, 0) || 1;
     const maxCount = Math.max(...stages.map(s => s.count), 10);
 
-    // Create SVG bar chart with custom styling
+    // Create SVG bar chart with GI-driven metal-ish lighting
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 280 180');
     svg.setAttribute('width', '100%');
     svg.setAttribute('height', '100%');
+
+    const uid = nextDonutUid('pipeline');
+    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    svg.appendChild(defs);
+
+    const barGradients = [];
 
     const padding = 40;
     const chartWidth = 280 - padding * 2;
@@ -1809,7 +1851,7 @@ function renderAnalytics(data) {
     axisLine.setAttribute('y1', 150);
     axisLine.setAttribute('x2', 280 - padding);
     axisLine.setAttribute('y2', 150);
-    axisLine.setAttribute('stroke', '#e5e7eb');
+    axisLine.setAttribute('stroke', 'rgba(148,163,184,0.55)');
     axisLine.setAttribute('stroke-width', '2');
     axisGroup.appendChild(axisLine);
     svg.appendChild(axisGroup);
@@ -1820,15 +1862,44 @@ function renderAnalytics(data) {
       const x = padding + idx * barWidth + barSpacing / 2;
       const y = 150 - barHeight;
 
-      // Bar background
+      const base = resolveCssColorToHex(stage.color, '#0969da');
+      const hi = blendHex(base, '#ffffff', 0.26);
+      const lo = blendHex(base, '#000000', 0.22);
+
+      const grad = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+      grad.setAttribute('id', `${uid}-bar-grad-${idx}`);
+      grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+      // Seed direction; the GI updater will overwrite x1/y1/x2/y2.
+      grad.setAttribute('x1', '0');
+      grad.setAttribute('y1', '0');
+      grad.setAttribute('x2', '280');
+      grad.setAttribute('y2', '180');
+      const s0 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+      s0.setAttribute('offset', '0%');
+      s0.setAttribute('stop-color', hi);
+      const s1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+      s1.setAttribute('offset', '58%');
+      s1.setAttribute('stop-color', base);
+      const s2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+      s2.setAttribute('offset', '100%');
+      s2.setAttribute('stop-color', lo);
+      grad.appendChild(s0);
+      grad.appendChild(s1);
+      grad.appendChild(s2);
+      defs.appendChild(grad);
+      barGradients.push(grad);
+
+      // Bar with bevel lighting
       const barBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       barBg.setAttribute('x', x);
       barBg.setAttribute('y', y);
       barBg.setAttribute('width', actualBarWidth);
       barBg.setAttribute('height', barHeight);
-      barBg.setAttribute('fill', stage.color);
+      barBg.setAttribute('fill', `url(#${uid}-bar-grad-${idx})`);
+      barBg.setAttribute('stroke', 'rgba(255,255,255,0.55)');
+      barBg.setAttribute('stroke-width', '1.1');
       barBg.setAttribute('rx', '4');
-      barBg.style.filter = 'drop-shadow(0 2px 6px rgba(0,0,0,0.1))';
+      barBg.style.filter = 'drop-shadow(0 8px 16px rgba(0,0,0,0.12))';
       barBg.style.transition = 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)';
       barBg.style.cursor = 'pointer';
 
@@ -1837,11 +1908,11 @@ function renderAnalytics(data) {
       barBg.appendChild(tooltip);
 
       barBg.addEventListener('mouseenter', function() {
-        this.setAttribute('filter', 'drop-shadow(0 6px 12px rgba(0,0,0,0.15))');
+        this.style.filter = 'drop-shadow(0 14px 24px rgba(0,0,0,0.18))';
         this.style.transform = 'translateY(-4px)';
       });
       barBg.addEventListener('mouseleave', function() {
-        this.setAttribute('filter', 'drop-shadow(0 2px 6px rgba(0,0,0,0.1))');
+        this.style.filter = 'drop-shadow(0 8px 16px rgba(0,0,0,0.12))';
         this.style.transform = 'translateY(0)';
       });
 
@@ -1854,7 +1925,7 @@ function renderAnalytics(data) {
       label.setAttribute('text-anchor', 'middle');
       label.setAttribute('font-size', '14');
       label.setAttribute('font-weight', '700');
-      label.setAttribute('fill', stage.color);
+      label.setAttribute('fill', base);
       label.textContent = stage.count;
       svg.appendChild(label);
 
@@ -1868,6 +1939,17 @@ function renderAnalytics(data) {
       stageName.setAttribute('fill', '#666');
       stageName.textContent = stage.name;
       svg.appendChild(stageName);
+    });
+
+    registerDonutGIMaterial({
+      hostEl: refs.analyticsPipeline,
+      svgEl: svg,
+      width: 280,
+      height: 180,
+      cx: 140,
+      cy: 90,
+      r: 180,
+      gradients: barGradients
     });
 
     refs.analyticsPipeline.appendChild(svg);
@@ -1930,6 +2012,8 @@ function renderAnalytics(data) {
     ringGroup.setAttribute('filter', `url(#${defsInfo.softShadowId})`);
     svg.appendChild(ringGroup);
 
+    const sliceGradients = [];
+
     metrics.forEach((metric, idx) => {
       const base = resolveCssColorToHex(metric.color, '#64748b');
       const hi = blendHex(base, '#ffffff', 0.22);
@@ -1955,6 +2039,7 @@ function renderAnalytics(data) {
       grad.appendChild(s1);
       grad.appendChild(s2);
       defsInfo.defs.appendChild(grad);
+      sliceGradients.push(grad);
 
       const sliceAngle = (metric.percent / 100) * 360;
       const endAngle = currentAngle + sliceAngle;
@@ -2044,6 +2129,22 @@ function renderAnalytics(data) {
     spec.style.pointerEvents = 'none';
     svg.appendChild(spec);
 
+    registerDonutGIMaterial({
+      hostEl: refs.analyticsAutomation,
+      svgEl: svg,
+      width: 180,
+      height: 180,
+      cx: centerX,
+      cy: centerY,
+      r: radius,
+      innerR: innerRadius,
+      gradients: sliceGradients,
+      outerRimEl: defsInfo.outerRimEl,
+      innerRimEl: defsInfo.innerRimEl,
+      centerFillEl: defsInfo.centerFillEl,
+      specEl: spec
+    });
+
     // Micrograin overlay (masked to ring)
     const grainRect = svgEl('rect');
     grainRect.setAttribute('x', '0');
@@ -2119,47 +2220,27 @@ function renderAnalytics(data) {
     );
 
     const container = document.createElement('div');
-    container.style.display = 'flex';
-    container.style.flexDirection = 'column';
-    container.style.gap = '16px';
+    container.className = 'progress-stack';
 
     profileSections.forEach((section, idx) => {
       const item = document.createElement('div');
-      item.style.display = 'flex';
-      item.style.alignItems = 'center';
-      item.style.gap = '12px';
+      item.className = 'progress-row';
       item.title = `${section.name}: ${section.completion}% complete`;
 
       const label = document.createElement('span');
-      label.style.fontSize = '13px';
-      label.style.fontWeight = '500';
-      label.style.color = '#0f1419';
-      label.style.minWidth = '90px';
+      label.className = 'progress-label';
       label.textContent = section.name;
 
       const barBg = document.createElement('div');
-      barBg.style.flex = '1';
-      barBg.style.height = '8px';
-      barBg.style.background = '#f0f0f0';
-      barBg.style.borderRadius = '4px';
-      barBg.style.overflow = 'hidden';
-      barBg.style.position = 'relative';
+      barBg.className = 'progress-track';
 
       const barFill = document.createElement('div');
-      barFill.style.height = '100%';
-      barFill.style.background = 'linear-gradient(90deg, #0969da 0%, #0ea5e9 100%)';
-      barFill.style.borderRadius = '4px';
+      barFill.className = 'progress-fill';
       barFill.style.width = '0%';
-      barFill.style.transition = 'width 1000ms cubic-bezier(0.4, 0, 0.2, 1)';
-      barFill.style.boxShadow = '0 2px 6px rgba(9, 105, 218, 0.3)';
       barBg.appendChild(barFill);
 
       const percentText = document.createElement('span');
-      percentText.style.fontSize = '12px';
-      percentText.style.fontWeight = '600';
-      percentText.style.color = '#0969da';
-      percentText.style.minWidth = '35px';
-      percentText.style.textAlign = 'right';
+      percentText.className = 'progress-pct';
       percentText.textContent = `${section.completion}%`;
 
       item.appendChild(label);
@@ -2208,7 +2289,7 @@ function renderAnalytics(data) {
     const totalInMonth = days.reduce((sum, d) => sum + d.count, 0);
     const avgPerDay = Math.round(totalInMonth / days.length);
 
-    // Create SVG area chart
+    // Create SVG area chart with GI-driven lighting
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 300 140');
     svg.setAttribute('width', '100%');
@@ -2219,18 +2300,21 @@ function renderAnalytics(data) {
     const chartHeight = 100;
     const barWidth = chartWidth / days.length;
 
-    // Create gradient
+    const uid = nextDonutUid('timeline');
+
+    // Create gradients (direction updated by GI)
     const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
     const gradient = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
-    gradient.setAttribute('id', 'timelineGradient');
-    gradient.setAttribute('x1', '0%');
-    gradient.setAttribute('y1', '0%');
-    gradient.setAttribute('x2', '0%');
-    gradient.setAttribute('y2', '100%');
+    gradient.setAttribute('id', `${uid}-area-grad`);
+    gradient.setAttribute('gradientUnits', 'userSpaceOnUse');
+    gradient.setAttribute('x1', '0');
+    gradient.setAttribute('y1', '0');
+    gradient.setAttribute('x2', '300');
+    gradient.setAttribute('y2', '140');
     const stop1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
     stop1.setAttribute('offset', '0%');
     stop1.setAttribute('stop-color', '#0ea5e9');
-    stop1.setAttribute('stop-opacity', '0.4');
+    stop1.setAttribute('stop-opacity', '0.42');
     const stop2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
     stop2.setAttribute('offset', '100%');
     stop2.setAttribute('stop-color', '#0ea5e9');
@@ -2238,6 +2322,29 @@ function renderAnalytics(data) {
     gradient.appendChild(stop1);
     gradient.appendChild(stop2);
     defs.appendChild(gradient);
+
+    const lineGrad = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+    lineGrad.setAttribute('id', `${uid}-line-grad`);
+    lineGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    lineGrad.setAttribute('x1', '0');
+    lineGrad.setAttribute('y1', '0');
+    lineGrad.setAttribute('x2', '300');
+    lineGrad.setAttribute('y2', '140');
+    const ls0 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+    ls0.setAttribute('offset', '0%');
+    ls0.setAttribute('stop-color', 'rgba(255,255,255,0.95)');
+    ls0.setAttribute('stop-opacity', '0.85');
+    const ls1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+    ls1.setAttribute('offset', '40%');
+    ls1.setAttribute('stop-color', '#0ea5e9');
+    ls1.setAttribute('stop-opacity', '1');
+    const ls2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+    ls2.setAttribute('offset', '100%');
+    ls2.setAttribute('stop-color', 'rgba(2,132,199,1)');
+    lineGrad.appendChild(ls0);
+    lineGrad.appendChild(ls1);
+    lineGrad.appendChild(ls2);
+    defs.appendChild(lineGrad);
     svg.appendChild(defs);
 
     // Build area path
@@ -2252,7 +2359,7 @@ function renderAnalytics(data) {
     // Draw area
     const area = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     area.setAttribute('d', pathD);
-    area.setAttribute('fill', 'url(#timelineGradient)');
+    area.setAttribute('fill', `url(#${uid}-area-grad)`);
     area.setAttribute('stroke', 'none');
     svg.appendChild(area);
 
@@ -2265,7 +2372,7 @@ function renderAnalytics(data) {
     });
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     line.setAttribute('d', lineD);
-    line.setAttribute('stroke', '#0ea5e9');
+    line.setAttribute('stroke', `url(#${uid}-line-grad)`);
     line.setAttribute('stroke-width', '2');
     line.setAttribute('fill', 'none');
     line.style.filter = 'drop-shadow(0 2px 4px rgba(14, 165, 233, 0.3))';
@@ -2304,6 +2411,17 @@ function renderAnalytics(data) {
 
     refs.analyticsTimeline.appendChild(svg);
 
+    registerDonutGIMaterial({
+      hostEl: refs.analyticsTimeline,
+      svgEl: svg,
+      width: 300,
+      height: 140,
+      cx: 150,
+      cy: 70,
+      r: 190,
+      gradients: [gradient, lineGrad]
+    });
+
     // Update timeline metric
     if (refs.timelineMetric) {
       refs.timelineMetric.textContent = totalInMonth;
@@ -2318,100 +2436,640 @@ function renderAnalytics(data) {
   if (refs.analyticsResponses) {
     refs.analyticsResponses.innerHTML = '';
 
-    const applied = applications.length || 50;
-    const screened = Math.floor(applied * 0.6);
-    const interviewed = Math.floor(applied * 0.25);
-    const offered = Math.floor(applied * 0.08);
+    const countStatus = (status) => applications.filter((a) => String(a?.status || '').toLowerCase() === status).length;
 
-    const stages = [
-      { label: 'Applications', count: applied, color: '#0969da', percent: 100 },
-      { label: 'Screenings', count: screened, color: '#0ea5e9', percent: (screened / applied) * 100 },
-      { label: 'Interviews', count: interviewed, color: '#06b6d4', percent: (interviewed / applied) * 100 },
-      { label: 'Offers', count: offered, color: '#10b981', percent: (offered / applied) * 100 }
-    ];
+    let appliedCount = countStatus('applied');
+    const totalApps = applications.length;
+    if (!appliedCount && totalApps) appliedCount = totalApps;
 
-    const funnelContainer = document.createElement('div');
-    funnelContainer.style.display = 'flex';
-    funnelContainer.style.flexDirection = 'column';
-    funnelContainer.style.alignItems = 'center';
-    funnelContainer.style.gap = '8px';
-    funnelContainer.style.width = '100%';
+    let screenedCount = countStatus('screened');
+    let interviewCount = countStatus('interview');
+    let offerCount = countStatus('offer');
 
-    stages.forEach((stage, idx) => {
-      const width = 100 - (idx * 18);
-      const containerDiv = document.createElement('div');
-      containerDiv.style.width = '100%';
-      containerDiv.style.display = 'flex';
-      containerDiv.style.justifyContent = 'center';
-      containerDiv.style.marginBottom = idx < stages.length - 1 ? '4px' : '0';
-
-      const segment = document.createElement('div');
-      segment.className = 'funnel-segment';
-      segment.style.width = `${width}%`;
-      segment.style.minHeight = '32px';
-      segment.style.background = `linear-gradient(90deg, ${stage.color} 0%, ${stage.color}80 100%)`;
-      segment.style.borderRadius = '6px';
-      segment.style.display = 'flex';
-      segment.style.alignItems = 'center';
-      segment.style.justifyContent = 'space-between';
-      segment.style.padding = '0 16px';
-      segment.style.color = '#ffffff';
-      segment.style.fontWeight = '600';
-      segment.style.fontSize = '13px';
-      segment.style.cursor = 'pointer';
-      segment.style.transition = 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)';
-      segment.style.boxShadow = `0 4px 12px rgba(0,0,0,0.08)`;
-      segment.title = `${stage.label}: ${stage.count} (${Math.round(stage.percent)}%)`;
-
-      // Left side: count
-      const countSpan = document.createElement('span');
-      countSpan.textContent = stage.count;
-      countSpan.style.fontWeight = '700';
-
-      // Right side: label and percent
-      const labelDiv = document.createElement('div');
-      labelDiv.style.display = 'flex';
-      labelDiv.style.flexDirection = 'column';
-      labelDiv.style.alignItems = 'flex-end';
-      labelDiv.style.gap = '2px';
-
-      const labelSpan = document.createElement('span');
-      labelSpan.textContent = stage.label;
-      labelSpan.style.fontSize = '12px';
-
-      const percentSpan = document.createElement('span');
-      percentSpan.textContent = `${Math.round(stage.percent)}%`;
-      percentSpan.style.fontSize = '11px';
-      percentSpan.style.opacity = '0.9';
-
-      labelDiv.appendChild(labelSpan);
-      labelDiv.appendChild(percentSpan);
-
-      segment.appendChild(countSpan);
-      segment.appendChild(labelDiv);
-
-      segment.addEventListener('mouseenter', function() {
-        this.style.boxShadow = `0 8px 20px rgba(0,0,0,0.15)`;
-        this.style.transform = 'translateY(-2px)';
-      });
-      segment.addEventListener('mouseleave', function() {
-        this.style.boxShadow = `0 4px 12px rgba(0,0,0,0.08)`;
-        this.style.transform = 'translateY(0)';
-      });
-
-      containerDiv.appendChild(segment);
-      funnelContainer.appendChild(containerDiv);
-    });
-
-    refs.analyticsResponses.appendChild(funnelContainer);
-
-    // Update responses metric
-    if (refs.responsesMetric) {
-      refs.responsesMetric.textContent = applied;
+    // If there’s no structured status data, keep the chart alive with a stable, realistic default.
+    if (!screenedCount && !interviewCount && !offerCount && appliedCount) {
+      screenedCount = Math.floor(appliedCount * 0.6);
+      interviewCount = Math.floor(appliedCount * 0.25);
+      offerCount = Math.floor(appliedCount * 0.08);
     }
 
-    if (refs.responsesLegend) {
-      refs.responsesLegend.innerHTML = '';
+    // Enforce monotonic funnel (never grows as it goes down).
+    screenedCount = Math.min(screenedCount, appliedCount);
+    interviewCount = Math.min(interviewCount, screenedCount);
+    offerCount = Math.min(offerCount, interviewCount);
+
+    const baseApplied = Math.max(1, appliedCount || 0);
+
+    const stages = [
+      { key: 'applied', label: 'Applied', count: appliedCount, color: 'var(--blue-500)' },
+      { key: 'screened', label: 'Screened', count: screenedCount, color: 'var(--cyan-500)' },
+      { key: 'interview', label: 'Interview', count: interviewCount, color: 'var(--teal-500)' },
+      { key: 'offer', label: 'Offer', count: offerCount, color: 'var(--green-500)' }
+    ];
+
+    if (!appliedCount) {
+      if (refs.responsesKpi) refs.responsesKpi.textContent = 'No applications yet';
+      if (refs.responsesInsight) refs.responsesInsight.textContent = 'Capture a job and log an application to start tracking responses.';
+      refs.analyticsResponses.appendChild(chartEmptyState('No response metrics yet.', 'No data'));
+      if (refs.responsesLegend) refs.responsesLegend.innerHTML = '';
+    } else {
+      const offerRate = offerCount > 0 ? Math.round((offerCount / baseApplied) * 100) : 0;
+      const interviewRate = interviewCount > 0 ? Math.round((interviewCount / baseApplied) * 100) : 0;
+      if (refs.responsesKpi) refs.responsesKpi.textContent = `${formatCount(offerCount)} offers · ${interviewRate}% interview rate`;
+      if (refs.responsesInsight) {
+        refs.responsesInsight.textContent = offerCount
+          ? `Offer rate is ${offerRate}% of applied. Keep pushing interviews.`
+          : `No offers yet — focus on improving screening → interview conversion.`;
+      }
+
+      if (refs.responsesLegend) {
+        refs.responsesLegend.innerHTML = '';
+        refs.responsesLegend.style.display = 'none';
+      }
+
+      const W = 320;
+      const segH = 40;
+      const gap = 0;
+      const padY = 10;
+      // Keep all stages visible. If a stage has 0, render it as an explicit “no data yet” state.
+      const visibleStages = stages;
+      const H = padY * 2 + visibleStages.length * segH + (visibleStages.length - 1) * gap;
+      const cx = W / 2;
+
+      const svg = svgEl('svg');
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.setAttribute('width', '100%');
+      svg.setAttribute('height', '100%');
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+      const uid = nextDonutUid('funnel');
+      const defs = svgEl('defs');
+      svg.appendChild(defs);
+
+      // Reuse the donut's realism recipe so the funnel shares the same material language.
+      const matUid = `${uid}-mat`;
+      const realism = addDonutRealismDefs(svg, {
+        uid: matUid,
+        width: W,
+        height: H,
+        cx: W / 2,
+        cy: H / 2,
+        outerR: Math.max(W, H) * 0.46,
+        innerR: Math.max(W, H) * 0.26,
+        seed: 17 + (donutUidCounter % 11)
+      });
+
+      const stageGradients = [];
+
+      // Single carved object: outer capsule + one recessed well.
+      const outerX = 26;
+      const outerY = padY;
+      const outerW = W - outerX * 2;
+      const outerH = H - outerY * 2;
+
+      // The well must exactly fit all slices; otherwise the last stage clips.
+      const stackH = visibleStages.length * segH + (visibleStages.length - 1) * gap;
+      const wellInset = 0;
+      const wellY = outerY + wellInset;
+      const wellH = stackH;
+      const wellTopW = outerW - 30;
+      const wellBotW = outerW - 62;
+
+      const roundedTrapezoidPath = ({ topW, botW, y0, h, r = 10 }) => {
+        const x0 = cx - topW / 2;
+        const x1 = cx + topW / 2;
+        const x2 = cx + botW / 2;
+        const x3 = cx - botW / 2;
+        const y1 = y0 + h;
+
+        const rr = clamp(r, 3, Math.min(h * 0.45, topW * 0.22, botW * 0.22));
+
+        return [
+          `M ${x0 + rr} ${y0}`,
+          `L ${x1 - rr} ${y0}`,
+          `Q ${x1} ${y0} ${x1 + rr * 0.55} ${y0 + rr * 0.55}`,
+          `L ${x2} ${y1 - rr}`,
+          `Q ${x2} ${y1} ${x2 - rr} ${y1}`,
+          `L ${x3 + rr} ${y1}`,
+          `Q ${x3} ${y1} ${x3} ${y1 - rr}`,
+          `L ${x0 - rr * 0.55} ${y0 + rr * 0.55}`,
+          `Q ${x0} ${y0} ${x0 + rr} ${y0}`,
+          'Z'
+        ].join(' ');
+      };
+
+      const trapezoidPath = ({ topW, botW, y0, h }) => {
+        const x0 = cx - topW / 2;
+        const x1 = cx + topW / 2;
+        const x2 = cx + botW / 2;
+        const x3 = cx - botW / 2;
+        const y1 = y0 + h;
+        return `M ${x0} ${y0} L ${x1} ${y0} L ${x2} ${y1} L ${x3} ${y1} Z`;
+      };
+
+      // Inner shadow for the recessed well.
+      const wellInsetFilter = svgEl('filter');
+      wellInsetFilter.setAttribute('id', `${uid}-well-inset`);
+      wellInsetFilter.setAttribute('x', '-30%');
+      wellInsetFilter.setAttribute('y', '-30%');
+      wellInsetFilter.setAttribute('width', '160%');
+      wellInsetFilter.setAttribute('height', '160%');
+
+      const wisBlur = svgEl('feGaussianBlur');
+      wisBlur.setAttribute('in', 'SourceAlpha');
+      wisBlur.setAttribute('stdDeviation', '2.2');
+      wisBlur.setAttribute('result', 'a');
+
+      const wisOffDown = svgEl('feOffset');
+      wisOffDown.setAttribute('in', 'a');
+      wisOffDown.setAttribute('dx', '0');
+      wisOffDown.setAttribute('dy', '1.9');
+      wisOffDown.setAttribute('result', 'ao');
+
+      const wisDownIn = svgEl('feComposite');
+      wisDownIn.setAttribute('in', 'ao');
+      wisDownIn.setAttribute('in2', 'SourceAlpha');
+      wisDownIn.setAttribute('operator', 'in');
+      wisDownIn.setAttribute('result', 'shadowMask');
+
+      const wisShadowFlood = svgEl('feFlood');
+      wisShadowFlood.setAttribute('flood-color', 'rgba(0,0,0,0.22)');
+      wisShadowFlood.setAttribute('result', 'shadowColor');
+
+      const wisShadow = svgEl('feComposite');
+      wisShadow.setAttribute('in', 'shadowColor');
+      wisShadow.setAttribute('in2', 'shadowMask');
+      wisShadow.setAttribute('operator', 'in');
+      wisShadow.setAttribute('result', 'shadow');
+
+      const wisOffUp = svgEl('feOffset');
+      wisOffUp.setAttribute('in', 'a');
+      wisOffUp.setAttribute('dx', '0');
+      wisOffUp.setAttribute('dy', '-1.2');
+      wisOffUp.setAttribute('result', 'ah');
+
+      const wisUpIn = svgEl('feComposite');
+      wisUpIn.setAttribute('in', 'ah');
+      wisUpIn.setAttribute('in2', 'SourceAlpha');
+      wisUpIn.setAttribute('operator', 'in');
+      wisUpIn.setAttribute('result', 'hiMask');
+
+      const wisHiFlood = svgEl('feFlood');
+      wisHiFlood.setAttribute('flood-color', 'rgba(255,255,255,0.22)');
+      wisHiFlood.setAttribute('result', 'hiColor');
+
+      const wisHi = svgEl('feComposite');
+      wisHi.setAttribute('in', 'hiColor');
+      wisHi.setAttribute('in2', 'hiMask');
+      wisHi.setAttribute('operator', 'in');
+      wisHi.setAttribute('result', 'hi');
+
+      const wisMerge = svgEl('feMerge');
+      const wisM0 = svgEl('feMergeNode');
+      wisM0.setAttribute('in', 'SourceGraphic');
+      const wisM1 = svgEl('feMergeNode');
+      wisM1.setAttribute('in', 'shadow');
+      const wisM2 = svgEl('feMergeNode');
+      wisM2.setAttribute('in', 'hi');
+      wisMerge.appendChild(wisM0);
+      wisMerge.appendChild(wisM1);
+      wisMerge.appendChild(wisM2);
+
+      wellInsetFilter.appendChild(wisBlur);
+      wellInsetFilter.appendChild(wisOffDown);
+      wellInsetFilter.appendChild(wisDownIn);
+      wellInsetFilter.appendChild(wisShadowFlood);
+      wellInsetFilter.appendChild(wisShadow);
+      wellInsetFilter.appendChild(wisOffUp);
+      wellInsetFilter.appendChild(wisUpIn);
+      wellInsetFilter.appendChild(wisHiFlood);
+      wellInsetFilter.appendChild(wisHi);
+      wellInsetFilter.appendChild(wisMerge);
+      defs.appendChild(wellInsetFilter);
+
+      // Donut-like metal bezel around the carved well (not a rectangle; matches funnel geometry).
+      const bezelTopW = wellTopW + 22;
+      const bezelBotW = wellBotW + 22;
+      const bezelY = wellY - 7;
+      const bezelH = wellH + 14;
+      const bezelD = roundedTrapezoidPath({ topW: bezelTopW, botW: bezelBotW, y0: bezelY, h: bezelH, r: 24 });
+
+      const bezelClip = svgEl('clipPath');
+      bezelClip.setAttribute('id', `${uid}-bezel-clip`);
+      const bezelClipPath = svgEl('path');
+      bezelClipPath.setAttribute('d', bezelD);
+      bezelClip.appendChild(bezelClipPath);
+      defs.appendChild(bezelClip);
+
+      const bezel = svgEl('path');
+      bezel.setAttribute('d', bezelD);
+      bezel.setAttribute('fill', `url(#${realism.centerFillId})`);
+      bezel.setAttribute('stroke', `url(#${realism.outerRimId})`);
+      bezel.setAttribute('stroke-width', '2.2');
+      bezel.setAttribute('opacity', '0.98');
+      bezel.setAttribute('filter', `url(#${realism.softShadowId})`);
+      bezel.style.pointerEvents = 'none';
+      svg.appendChild(bezel);
+
+      const bezelRimInner = svgEl('path');
+      bezelRimInner.setAttribute('d', bezelD);
+      bezelRimInner.setAttribute('fill', 'none');
+      bezelRimInner.setAttribute('stroke', `url(#${realism.innerRimId})`);
+      bezelRimInner.setAttribute('stroke-width', '1.6');
+      bezelRimInner.setAttribute('opacity', '0.32');
+      bezelRimInner.setAttribute('transform', 'translate(0 0.7)');
+      bezelRimInner.style.filter = 'blur(0.35px)';
+      bezelRimInner.style.pointerEvents = 'none';
+      svg.appendChild(bezelRimInner);
+
+      const bezelHi = svgEl('path');
+      bezelHi.setAttribute('d', bezelD);
+      bezelHi.setAttribute('fill', 'none');
+      bezelHi.setAttribute('stroke', 'rgba(255,255,255,0.52)');
+      bezelHi.setAttribute('stroke-width', '1.2');
+      bezelHi.setAttribute('opacity', '0.42');
+      bezelHi.setAttribute('transform', 'translate(0 -0.6)');
+      bezelHi.style.filter = 'blur(0.3px)';
+      bezelHi.style.pointerEvents = 'none';
+      svg.appendChild(bezelHi);
+
+      const bezelGrain = svgEl('path');
+      bezelGrain.setAttribute('d', bezelD);
+      bezelGrain.setAttribute('fill', 'rgba(255,255,255,0.55)');
+      bezelGrain.setAttribute('filter', `url(#${realism.grainId})`);
+      bezelGrain.setAttribute('opacity', '0.05');
+      bezelGrain.style.pointerEvents = 'none';
+      bezelGrain.style.mixBlendMode = 'soft-light';
+      svg.appendChild(bezelGrain);
+
+      // GI-driven spec band across the bezel (same behavior as the donut: rotates with cursor).
+      const bezelSpecGrad = svgEl('linearGradient');
+      bezelSpecGrad.setAttribute('id', `${uid}-bezel-spec`);
+      bezelSpecGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+      bezelSpecGrad.setAttribute('x1', '0');
+      bezelSpecGrad.setAttribute('y1', String(H * 0.35));
+      bezelSpecGrad.setAttribute('x2', String(W));
+      bezelSpecGrad.setAttribute('y2', String(H * 0.35));
+      const bsg0 = svgEl('stop');
+      bsg0.setAttribute('offset', '0%');
+      bsg0.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+      const bsg1 = svgEl('stop');
+      bsg1.setAttribute('offset', '43%');
+      bsg1.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+      const bsg2 = svgEl('stop');
+      bsg2.setAttribute('offset', '50%');
+      bsg2.setAttribute('stop-color', 'rgba(255,255,255,0.34)');
+      const bsg3 = svgEl('stop');
+      bsg3.setAttribute('offset', '58%');
+      bsg3.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+      const bsg4 = svgEl('stop');
+      bsg4.setAttribute('offset', '100%');
+      bsg4.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+      bezelSpecGrad.appendChild(bsg0);
+      bezelSpecGrad.appendChild(bsg1);
+      bezelSpecGrad.appendChild(bsg2);
+      bezelSpecGrad.appendChild(bsg3);
+      bezelSpecGrad.appendChild(bsg4);
+      defs.appendChild(bezelSpecGrad);
+
+      const bezelSpec = svgEl('rect');
+      bezelSpec.setAttribute('x', '0');
+      bezelSpec.setAttribute('y', '0');
+      bezelSpec.setAttribute('width', String(W));
+      bezelSpec.setAttribute('height', String(H));
+      bezelSpec.setAttribute('fill', `url(#${uid}-bezel-spec)`);
+      bezelSpec.setAttribute('clip-path', `url(#${uid}-bezel-clip)`);
+      bezelSpec.setAttribute('opacity', '0.12');
+      bezelSpec.style.filter = 'blur(0.85px)';
+      bezelSpec.style.pointerEvents = 'none';
+      bezelSpec.style.mixBlendMode = 'screen';
+      svg.appendChild(bezelSpec);
+
+      const wellD = roundedTrapezoidPath({ topW: wellTopW, botW: wellBotW, y0: wellY, h: wellH, r: 22 });
+      const well = svgEl('path');
+      well.setAttribute('d', wellD);
+      well.setAttribute('fill', 'rgba(0,0,0,0.035)');
+      well.setAttribute('stroke', `url(#${realism.outerRimId})`);
+      well.setAttribute('stroke-width', '2.1');
+      well.setAttribute('opacity', '0.94');
+      well.setAttribute('filter', `url(#${uid}-well-inset)`);
+      well.style.pointerEvents = 'none';
+      svg.appendChild(well);
+
+      const wellRimInner = svgEl('path');
+      wellRimInner.setAttribute('d', wellD);
+      wellRimInner.setAttribute('fill', 'none');
+      wellRimInner.setAttribute('stroke', `url(#${realism.innerRimId})`);
+      wellRimInner.setAttribute('stroke-width', '1.7');
+      wellRimInner.setAttribute('opacity', '0.40');
+      wellRimInner.setAttribute('transform', 'translate(0 0.7)');
+      wellRimInner.style.filter = 'blur(0.35px)';
+      wellRimInner.style.pointerEvents = 'none';
+      svg.appendChild(wellRimInner);
+
+      const wellClip = svgEl('clipPath');
+      wellClip.setAttribute('id', `${uid}-well-clip`);
+      const wellClipPath = svgEl('path');
+      wellClipPath.setAttribute('d', wellD);
+      wellClip.appendChild(wellClipPath);
+      defs.appendChild(wellClip);
+
+      const ratios = visibleStages.map((s, idx) => {
+        if (!idx) return 1;
+        const r = (s.count || 0) / baseApplied;
+        return clamp(r, 0.18, 1);
+      });
+
+      const maxSliceW = wellTopW - 12;
+      const minSliceW = Math.max(112, wellBotW - 12);
+
+      const sliceTopW = (idx) => clamp(maxSliceW * ratios[idx], minSliceW, maxSliceW);
+      const sliceBotW = (idx) => {
+        const top = ratios[idx];
+        const next = idx < visibleStages.length - 1 ? ratios[idx + 1] : clamp(top * 0.92, 0.18, 1);
+        return clamp(maxSliceW * next, minSliceW, maxSliceW);
+      };
+
+      const sliceY0 = (idx) => wellY + idx * segH;
+
+      const segmentAnchor = (idx) => svgToScreenPoint(svg, cx, sliceY0(idx) + segH / 2);
+
+      const textHaloStroke = 'rgba(0,0,0,0.22)';
+      const makeText = ({ x, y, text, size = 12, weight = 800, fill = 'rgba(255,255,255,0.96)', anchor = 'middle' }) => {
+        const t = svgEl('text');
+        t.setAttribute('x', String(x));
+        t.setAttribute('y', String(y));
+        t.setAttribute('text-anchor', anchor);
+        t.setAttribute('font-size', String(size));
+        t.setAttribute('font-weight', String(weight));
+        t.setAttribute('fill', fill);
+        t.setAttribute('stroke', textHaloStroke);
+        t.setAttribute('stroke-width', '3');
+        t.setAttribute('paint-order', 'stroke fill');
+        t.style.pointerEvents = 'none';
+        t.textContent = text;
+        return t;
+      };
+
+      // Internal grooves between slices.
+      for (let i = 1; i < visibleStages.length; i += 1) {
+        const y = sliceY0(i);
+        const w = sliceTopW(i);
+        const xL = cx - w / 2;
+        const xR = cx + w / 2;
+
+        const hi = svgEl('path');
+        hi.setAttribute('d', `M ${xL + 10} ${y - 0.6} L ${xR - 10} ${y - 0.6}`);
+        hi.setAttribute('stroke', 'rgba(255,255,255,0.35)');
+        hi.setAttribute('stroke-width', '1.2');
+        hi.setAttribute('opacity', '0.55');
+        hi.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+        hi.style.filter = 'blur(0.25px)';
+        hi.style.pointerEvents = 'none';
+        svg.appendChild(hi);
+
+        const sh = svgEl('path');
+        sh.setAttribute('d', `M ${xL + 10} ${y + 0.7} L ${xR - 10} ${y + 0.7}`);
+        sh.setAttribute('stroke', 'rgba(0,0,0,0.18)');
+        sh.setAttribute('stroke-width', '1.4');
+        sh.setAttribute('opacity', '0.55');
+        sh.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+        sh.style.filter = 'blur(0.35px)';
+        sh.style.pointerEvents = 'none';
+        svg.appendChild(sh);
+      }
+
+      visibleStages.forEach((stage, idx) => {
+        const isEmpty = idx > 0 && Number(stage?.count || 0) === 0;
+        const y0 = sliceY0(idx);
+        const topW = sliceTopW(idx);
+        const botW = sliceBotW(idx);
+        const d = trapezoidPath({ topW, botW, y0, h: segH });
+
+        const base = resolveCssColorToHex(stage.color, '#0969da');
+        const hi = blendHex(base, '#ffffff', 0.26);
+        const lo = blendHex(base, '#000000', 0.24);
+
+        const grad = svgEl('linearGradient');
+        grad.setAttribute('id', `${uid}-stage-grad-${idx}`);
+        grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+        grad.setAttribute('x1', '0');
+        grad.setAttribute('y1', '0');
+        grad.setAttribute('x2', String(W));
+        grad.setAttribute('y2', String(H));
+        const s0 = svgEl('stop');
+        s0.setAttribute('offset', '0%');
+        s0.setAttribute('stop-color', hi);
+        const s1 = svgEl('stop');
+        s1.setAttribute('offset', '56%');
+        s1.setAttribute('stop-color', base);
+        const s2 = svgEl('stop');
+        s2.setAttribute('offset', '100%');
+        s2.setAttribute('stop-color', lo);
+        grad.appendChild(s0);
+        grad.appendChild(s1);
+        grad.appendChild(s2);
+        defs.appendChild(grad);
+        stageGradients.push(grad);
+
+        const specGrad = svgEl('linearGradient');
+        specGrad.setAttribute('id', `${uid}-spec-${idx}`);
+        specGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+        specGrad.setAttribute('x1', '0');
+        specGrad.setAttribute('y1', '0');
+        specGrad.setAttribute('x2', String(W));
+        specGrad.setAttribute('y2', String(H));
+        const sp0 = svgEl('stop');
+        sp0.setAttribute('offset', '0%');
+        sp0.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+        const sp1 = svgEl('stop');
+        sp1.setAttribute('offset', '44%');
+        sp1.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+        const sp2 = svgEl('stop');
+        sp2.setAttribute('offset', '52%');
+        sp2.setAttribute('stop-color', 'rgba(255,255,255,0.55)');
+        const sp3 = svgEl('stop');
+        sp3.setAttribute('offset', '60%');
+        sp3.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+        const sp4 = svgEl('stop');
+        sp4.setAttribute('offset', '100%');
+        sp4.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+        specGrad.appendChild(sp0);
+        specGrad.appendChild(sp1);
+        specGrad.appendChild(sp2);
+        specGrad.appendChild(sp3);
+        specGrad.appendChild(sp4);
+        defs.appendChild(specGrad);
+        stageGradients.push(specGrad);
+
+        const g = svgEl('g');
+        g.setAttribute('class', `funnel-stage${isEmpty ? ' is-empty' : ''}`);
+        g.setAttribute('tabindex', '0');
+        g.setAttribute('role', 'button');
+        g.setAttribute(
+          'aria-label',
+          isEmpty
+            ? `${stage.label}: no data yet`
+            : `${stage.label}: ${formatCount(stage.count)} (${Math.round((stage.count / baseApplied) * 100)}%)`
+        );
+        g.style.cursor = 'pointer';
+
+        // Colored inlay (default: subdued). On hover/focus, it energizes.
+        const inlay = svgEl('path');
+        inlay.setAttribute('d', d);
+        inlay.setAttribute('fill', `url(#${uid}-stage-grad-${idx})`);
+        inlay.setAttribute('opacity', isEmpty ? '0' : '0.11');
+        inlay.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+        inlay.style.pointerEvents = 'none';
+        g.appendChild(inlay);
+
+        const inlaySpec = svgEl('path');
+        inlaySpec.setAttribute('d', d);
+        inlaySpec.setAttribute('fill', `url(#${uid}-spec-${idx})`);
+        inlaySpec.setAttribute('opacity', isEmpty ? '0' : '0.05');
+        inlaySpec.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+        inlaySpec.style.filter = 'blur(0.85px)';
+        inlaySpec.style.pointerEvents = 'none';
+        g.appendChild(inlaySpec);
+
+        const inlayGrain = svgEl('path');
+        inlayGrain.setAttribute('d', d);
+        inlayGrain.setAttribute('fill', 'rgba(255,255,255,0.55)');
+        inlayGrain.setAttribute('filter', `url(#${realism.grainId})`);
+        inlayGrain.setAttribute('opacity', isEmpty ? '0' : '0.05');
+        inlayGrain.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+        inlayGrain.style.pointerEvents = 'none';
+        inlayGrain.style.mixBlendMode = 'soft-light';
+        g.appendChild(inlayGrain);
+
+        // Hit target (transparent), clipped to the well.
+        const hit = svgEl('path');
+        hit.setAttribute('d', d);
+        hit.setAttribute('fill', 'rgba(0,0,0,0.001)');
+        hit.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+        g.appendChild(hit);
+
+        const yMid = y0 + segH / 2;
+
+        // Category label on the left of the segment (quiet typography).
+        const labelX = 10;
+        const label = makeText({
+          x: labelX,
+          y: yMid + 5,
+          text: stage.label,
+          size: 12,
+          weight: 850,
+          fill: isEmpty ? 'rgba(80,92,110,0.55)' : 'rgba(80,92,110,0.66)',
+          anchor: 'start'
+        });
+        label.setAttribute('stroke', 'rgba(255,255,255,0.62)');
+        label.setAttribute('stroke-width', '1.75');
+        g.appendChild(label);
+
+        if (isEmpty) {
+          // Absence is language, not material: keep it outside the shape.
+          const no = makeText({
+            x: cx,
+            y: yMid + 5,
+            text: 'No data',
+            size: 12,
+            weight: 850,
+            fill: 'rgba(80,92,110,0.58)',
+            anchor: 'middle'
+          });
+          no.setAttribute('stroke', 'rgba(255,255,255,0.62)');
+          no.setAttribute('stroke-width', '1.75');
+          g.appendChild(no);
+        } else {
+          const isPrimary = idx === 0;
+          const count = makeText({
+            x: cx,
+            y: yMid + (isPrimary ? 10 : 8),
+            text: formatCount(stage.count),
+            size: isPrimary ? 28 : 22,
+            weight: 950,
+            fill: 'rgba(255,255,255,0.96)'
+          });
+          g.appendChild(count);
+        }
+
+        const pct = Math.round((stage.count / baseApplied) * 100);
+        const prev = idx > 0 ? visibleStages[idx - 1] : null;
+        const stepConv = prev && prev.count ? Math.round((stage.count / Math.max(1, prev.count)) * 100) : 100;
+        const drop = prev && prev.count ? Math.max(0, prev.count - stage.count) : 0;
+
+        const tooltipPayload = () => ({
+          flag: 'Responses',
+          title: stage.label,
+          color: stage.color,
+          rows: [
+            { key: 'Count', val: formatCount(stage.count) },
+            { key: 'Share of applied', val: `${pct}%` },
+            ...(isEmpty ? [{ key: 'Status', val: 'No data yet' }] : []),
+            ...(prev
+              ? [
+                  { key: `Conversion from ${prev.label}`, val: `${stepConv}%` },
+                  { key: 'Drop-off', val: formatCount(drop) }
+                ]
+              : [])
+          ],
+          hint: isEmpty ? 'This stage has no events yet' : 'Hover for details'
+        });
+
+        const showTip = () => {
+          const a = segmentAnchor(idx);
+          if (!a) return;
+          showChartTooltip(tooltipPayload(), a);
+        };
+
+        const energize = (on) => {
+          if (isEmpty) return;
+          inlay.setAttribute('opacity', on ? '0.23' : '0.11');
+          inlaySpec.setAttribute('opacity', on ? '0.10' : '0.05');
+          inlayGrain.setAttribute('opacity', on ? '0.06' : '0.05');
+        };
+
+        g.addEventListener('mouseenter', () => {
+          energize(true);
+          showTip();
+        });
+        g.addEventListener('mousemove', showTip);
+        g.addEventListener('mouseleave', () => {
+          energize(false);
+          hideChartTooltip();
+        });
+        g.addEventListener('focus', () => {
+          energize(true);
+          showTip();
+        });
+        g.addEventListener('blur', () => {
+          energize(false);
+          hideChartTooltip({ immediate: true });
+        });
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') hideChartTooltip({ immediate: true });
+        });
+
+        svg.appendChild(g);
+      });
+
+      // GI-driven gradients (same engine as the donut). Use the wrapper as the host surface.
+      registerDonutGIMaterial({
+        hostEl: refs.analyticsResponses,
+        svgEl: svg,
+        width: W,
+        height: H,
+        cx: W / 2,
+        cy: H / 2,
+        r: Math.max(W, H),
+        gradients: stageGradients,
+        centerFillEl: realism.centerFillEl,
+        outerRimEl: realism.outerRimEl,
+        innerRimEl: realism.innerRimEl,
+        specEl: bezelSpec
+      });
+
+      refs.analyticsResponses.appendChild(svg);
     }
   }
 }
@@ -2656,6 +3314,8 @@ function renderJobSourceDistribution(jobs) {
   const pathsByKey = new Map();
   let currentAngle = -90;
 
+  const strokeGradients = [];
+
   slices.forEach((slice, idx) => {
     const fraction = slice.count / totalJobs;
     const sweep = clamp(fraction * 360, 0, 360);
@@ -2693,6 +3353,7 @@ function renderJobSourceDistribution(jobs) {
     grad.appendChild(g1);
     grad.appendChild(g2);
     defsInfo.defs.appendChild(grad);
+    strokeGradients.push(grad);
 
     // Depth shadow stroke underlay
     const shadowP = svgEl('path');
@@ -2843,6 +3504,22 @@ function renderJobSourceDistribution(jobs) {
   spec.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
   spec.style.pointerEvents = 'none';
   svg.appendChild(spec);
+
+  registerDonutGIMaterial({
+    hostEl: refs.analyticsSources,
+    svgEl: svg,
+    width: 200,
+    height: 200,
+    cx: centerX,
+    cy: centerY,
+    r: outerR,
+    innerR: innerR,
+    gradients: strokeGradients,
+    outerRimEl: defsInfo.outerRimEl,
+    innerRimEl: defsInfo.innerRimEl,
+    centerFillEl: defsInfo.centerFillEl,
+    specEl: spec
+  });
 
   const grainRect = svgEl('rect');
   grainRect.setAttribute('x', '0');

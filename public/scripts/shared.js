@@ -335,6 +335,12 @@ function initGILighting() {
     '.chart-detail-content',
     '.chart-drilldown',
     '.analytics-donut-chart',
+    '.analytics-bar-chart',
+    '.analytics-line-chart',
+    '.analytics-progress-chart',
+    '.analytics-funnel-chart',
+    '.funnel-stage',
+    '.progress-track',
     '.header-icon',
     '.top-actions .btn',
     '.avatar-btn'

@@ -2055,8 +2055,6 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   background-image:
     radial-gradient(340px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 70%),
     radial-gradient(420px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 74%),
-    radial-gradient(220px 180px at var(--lens-x, 52%) var(--lens-y, 22%), rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(320px 240px at var(--lens-x, 52%) var(--lens-y, 22%), rgba(0, 0, 0, 0.07) 0%, rgba(0, 0, 0, 0.0) 72%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(245, 246, 248, 0.18) 100%),
     repeating-linear-gradient(
       135deg,
@@ -2096,9 +2094,9 @@ body.page-dashboard .analytics-card .analytics-chart-container {
 
 .chart-drilldown::before {
   background:
-    radial-gradient(160px 120px at var(--lens-x, 52%) var(--lens-y, 22%), rgba(255, 255, 255, 0.60) 0%, rgba(255, 255, 255, 0.0) 66%),
-    radial-gradient(240px 180px at calc(var(--lens-x, 52%) + 6%) calc(var(--lens-y, 22%) + 9%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 72%),
-    radial-gradient(300px 220px at calc(var(--lens-x, 52%) - 10%) calc(var(--lens-y, 22%) + 16%), rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.0) 74%),
+    radial-gradient(160px 120px at var(--gi-x, 52%) var(--gi-y, 22%), rgba(255, 255, 255, 0.60) 0%, rgba(255, 255, 255, 0.0) 66%),
+    radial-gradient(240px 180px at calc(var(--gi-x, 52%) + 6%) calc(var(--gi-y, 22%) + 9%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 72%),
+    radial-gradient(300px 220px at calc(var(--gi-x, 52%) - 10%) calc(var(--gi-y, 22%) + 16%), rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.0) 74%),
     radial-gradient(120% 140% at 12% 0%, rgba(255, 255, 255, 0.48) 0%, transparent 56%);
   mix-blend-mode: soft-light;
   opacity: 0.52;
@@ -2158,46 +2156,6 @@ body.page-dashboard .analytics-card .analytics-chart-container {
 .chart-drilldown > * {
   position: relative;
   z-index: 2;
-}
-
-/* Pointer-driven lens layer: adds depth/refraction illusion without tinting content */
-.chart-drilldown-lens {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-
-  /* Subtle “thickness” rings + refractive hotspot */
-  background:
-    radial-gradient(120px 90px at var(--lens-x, 52%) var(--lens-y, 22%), rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.0) 72%),
-    radial-gradient(190px 140px at var(--lens-x, 52%) var(--lens-y, 22%), rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.0) 74%),
-    radial-gradient(320px 240px at var(--lens-x, 52%) var(--lens-y, 22%), rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 78%),
-    radial-gradient(520px 380px at 50% 120%, rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.0) 72%);
-
-  mix-blend-mode: soft-light;
-  opacity: 0.70;
-  filter: blur(10px) saturate(115%);
-
-  transform:
-    translate3d(var(--lens-tx, 0px), var(--lens-ty, 0px), 0)
-    scale(var(--lens-s, 1));
-  transform-origin: var(--lens-x, 52%) var(--lens-y, 22%);
-
-  will-change: transform;
-}
-
-/* Very faint chromatic edge split (dispersion) kept to the rim */
-.chart-drilldown-lens::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background:
-    linear-gradient(90deg, rgba(10, 132, 255, 0.10) 0%, transparent 26%, transparent 74%, rgba(219, 39, 119, 0.08) 100%),
-    linear-gradient(180deg, rgba(34, 211, 238, 0.06) 0%, transparent 40%, rgba(124, 58, 237, 0.05) 100%);
-  opacity: 0.12;
-  mix-blend-mode: overlay;
-  filter: blur(22px) saturate(130%);
 }
 
 .chart-drilldown.open {
@@ -2991,7 +2949,7 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   opacity: 1;
 }
 
-/* Funnel Chart Styles */
+/* Funnel Chart Styles (SVG “material” funnel) */
 .analytics-funnel-chart {
   flex-direction: column;
   align-items: center;
@@ -2999,31 +2957,21 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   width: 100%;
 }
 
-.funnel-segment {
-  margin: 4px 0;
+.analytics-funnel-chart .funnel-stage {
   cursor: pointer;
-  transition: all var(--transition-base) var(--easing);
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 0.75rem;
-  font-weight: 600;
-  border-radius: 4px;
 }
 
-.funnel-segment:hover {
-  filter: brightness(1.1);
-  box-shadow: var(--shadow-md);
-  transform: scaleX(1.02);
+.analytics-funnel-chart .funnel-stage.is-empty {
+  opacity: 0.88;
 }
 
-.funnel-label {
-  font-size: 0.75rem;
-  color: var(--ink-600);
-  margin-left: 8px;
-  min-width: 60px;
+.analytics-funnel-chart .funnel-stage:focus {
+  outline: none;
+}
+
+.analytics-funnel-chart .funnel-stage:focus .funnel-stage-fill {
+  stroke: rgba(255, 255, 255, 0.40);
+  stroke-width: 1.6;
 }
 
 /* Chart Legend Styles */
@@ -5603,43 +5551,7 @@ svg path[data-label]:hover {
   transform: scale(1.03);
 }
 
-/* Funnel Segment */
-.funnel-segment {
-  border-radius: 3px;
-  position: relative;
-  overflow: hidden;
-  transition: all var(--transition-base) var(--easing);
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 500;
-  gap: 4px;
-}
 
-.funnel-segment::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, transparent 60%);
-  pointer-events: none;
-}
-
-.funnel-segment::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: rgba(0, 0, 0, 0.05);
-}
-
-.funnel-segment:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-}
 
 /* Legend items */
 .legend-item {
@@ -5691,6 +5603,66 @@ svg path[data-label]:hover {
   margin-top: 16px;
 }
 
+/* ==================== GI charts: progress + funnel ==================== */
+
+.analytics-progress-chart .progress-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.analytics-progress-chart .progress-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 42px;
+  align-items: center;
+  gap: 12px;
+}
+
+.analytics-progress-chart .progress-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-100);
+}
+
+.analytics-progress-chart .progress-pct {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue-600);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.analytics-progress-chart .progress-track {
+  height: 10px;
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(226, 232, 240, 0.85);
+  background-image:
+    radial-gradient(120px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(180px 130px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.0) 72%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.06),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.analytics-progress-chart .progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background-color: rgba(9, 105, 218, 1);
+  background-image:
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 72%),
+    linear-gradient(90deg, rgba(9, 105, 218, 0.98) 0%, rgba(14, 165, 233, 0.98) 100%);
+  box-shadow:
+    0 10px 18px rgba(9, 105, 218, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.40),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.14);
+  transition: width 1000ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+
+
 .detail-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -5719,10 +5691,4 @@ svg path[data-label]:hover {
   font-weight: 700;
   color: var(--blue-600);
   font-variant-numeric: tabular-nums;
-}
-
-.funnel-segment:hover {
-  opacity: 0.9;
-  transform: scaleX(1.02);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
