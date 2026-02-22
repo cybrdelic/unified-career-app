@@ -1927,6 +1927,11 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   isolation: isolate;
 }
 
+/* Dashboard charts use soft outer shadows; don't clip them */
+body.page-dashboard .analytics-card {
+  overflow: visible;
+}
+
 .analytics-chart-container {
   flex: 1;
   min-height: 0;
@@ -1942,6 +1947,10 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   border: 1px solid rgba(148, 163, 184, 0.10);
   border-radius: var(--radius-md);
   box-shadow: none;
+}
+
+body.page-dashboard .analytics-chart-container {
+  overflow: visible;
 }
 
 /* Allow the funnel SVG drop-shadows to render without being clipped */
@@ -3036,7 +3045,7 @@ body.page-dashboard .analytics-chart-container.is-funnel {
   padding: 0;
   display: flex;
   align-items: center;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .line-chart-svg {
@@ -3084,6 +3093,10 @@ body.page-dashboard .analytics-chart-container.is-funnel {
   opacity: 1;
 }
 
+body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .line-chart-tooltip {
+  opacity: 1;
+}
+
 /* Funnel Chart Styles (SVG “material” funnel) */
 .analytics-funnel-chart {
   position: relative;
@@ -3126,9 +3139,7 @@ body.page-dashboard .analytics-chart-container.is-funnel {
 
 .analytics-funnel-chart svg {
   overflow: visible;
-  filter:
-    drop-shadow(0 10px 16px rgba(0, 0, 0, 0.10))
-    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.18));
+  filter: none;
 }
 
 .analytics-funnel-chart .funnel-stage {
@@ -3584,6 +3595,11 @@ body.page-dashboard .analytics-chart-container.is-funnel {
 }
 
 .alert-icon:hover .tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-4px);
+}
+
+body.screenshot-freeze .alert-icon[data-screenshot-hover-freeze="1"] .tooltip {
   opacity: 1;
   transform: translateX(-50%) translateY(-4px);
 }
@@ -5585,6 +5601,11 @@ button:disabled,
   opacity: 1;
 }
 
+body.screenshot-freeze .tooltip[data-screenshot-hover-freeze="1"][data-tooltip]::after,
+body.screenshot-freeze .tooltip[data-screenshot-hover-freeze="1"][data-tooltip]::before {
+  opacity: 1;
+}
+
 /* Focus Visible Ring */
 :focus-visible {
   outline: 2px solid var(--blue-500);
@@ -5686,7 +5707,7 @@ a:focus-visible {
   transition: all var(--transition-base) var(--easing);
   cursor: pointer;
   position: relative;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.07);
 }
 
 .analytics-bar::after {
@@ -5700,7 +5721,7 @@ a:focus-visible {
 
 .analytics-bar:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.11);
 }
 
 /* Progress Bars with Gradient */
@@ -5743,11 +5764,11 @@ a:focus-visible {
 svg path[data-label] {
   transition: all var(--transition-base) var(--easing);
   cursor: pointer;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.08));
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.07));
 }
 
 svg path[data-label]:hover {
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.13));
   transform-origin: 70px 70px;
   transform: scale(1.03);
 }

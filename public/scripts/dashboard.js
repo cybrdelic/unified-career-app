@@ -151,6 +151,17 @@ let chartTooltipConnectorLines = null;
 let chartTooltipConnectorCorners = null;
 let chartTooltipHideTimer = null;
 
+document.addEventListener('screenshot-freeze-start', () => {
+  if (chartTooltipHideTimer) {
+    clearTimeout(chartTooltipHideTimer);
+    chartTooltipHideTimer = null;
+  }
+});
+
+document.addEventListener('screenshot-freeze-end', () => {
+  hideChartTooltip({ immediate: true });
+});
+
 let sourceDrilldownEl = null;
 let sourceDrilldownOpen = false;
 
@@ -697,6 +708,7 @@ function ensureChartTooltip() {
 }
 
 function hideChartTooltip({ immediate = false } = {}) {
+  if (document.body?.classList?.contains('screenshot-freeze')) return;
   if (!chartTooltipEl || !chartTooltipConnectorEl) return;
   if (chartTooltipHideTimer) {
     clearTimeout(chartTooltipHideTimer);
@@ -3907,111 +3919,12 @@ function renderAnalytics(data) {
       wellInsetFilter.appendChild(wisMerge);
       defs.appendChild(wellInsetFilter);
 
-      // Donut-like metal bezel around the carved well (not a rectangle; matches funnel geometry).
-      const bezelTopW = wellTopW + 22;
-      const bezelBotW = wellBotW + 22;
-      const bezelY = wellY - 7;
-      const bezelH = wellH + 14;
-      const bezelD = roundedTrapezoidPath({ topW: bezelTopW, botW: bezelBotW, y0: bezelY, h: bezelH, r: 24 });
-
-      const bezelClip = svgEl('clipPath');
-      bezelClip.setAttribute('id', `${uid}-bezel-clip`);
-      const bezelClipPath = svgEl('path');
-      bezelClipPath.setAttribute('d', bezelD);
-      bezelClip.appendChild(bezelClipPath);
-      defs.appendChild(bezelClip);
-
-      const bezel = svgEl('path');
-      bezel.setAttribute('d', bezelD);
-      bezel.setAttribute('fill', `url(#${realism.centerFillId})`);
-      bezel.setAttribute('stroke', `url(#${realism.outerRimId})`);
-      bezel.setAttribute('stroke-width', '2.2');
-      bezel.setAttribute('opacity', '0.98');
-      bezel.setAttribute('filter', `url(#${realism.softShadowId})`);
-      bezel.style.pointerEvents = 'none';
-      svg.appendChild(bezel);
-
-      const bezelRimInner = svgEl('path');
-      bezelRimInner.setAttribute('d', bezelD);
-      bezelRimInner.setAttribute('fill', 'none');
-      bezelRimInner.setAttribute('stroke', `url(#${realism.innerRimId})`);
-      bezelRimInner.setAttribute('stroke-width', '1.6');
-      bezelRimInner.setAttribute('opacity', '0.32');
-      bezelRimInner.setAttribute('transform', 'translate(0 0.7)');
-      bezelRimInner.style.filter = 'blur(0.35px)';
-      bezelRimInner.style.pointerEvents = 'none';
-      svg.appendChild(bezelRimInner);
-
-      const bezelHi = svgEl('path');
-      bezelHi.setAttribute('d', bezelD);
-      bezelHi.setAttribute('fill', 'none');
-      bezelHi.setAttribute('stroke', 'rgba(255,255,255,0.52)');
-      bezelHi.setAttribute('stroke-width', '1.2');
-      bezelHi.setAttribute('opacity', '0.42');
-      bezelHi.setAttribute('transform', 'translate(0 -0.6)');
-      bezelHi.style.filter = 'blur(0.3px)';
-      bezelHi.style.pointerEvents = 'none';
-      svg.appendChild(bezelHi);
-
-      const bezelGrain = svgEl('path');
-      bezelGrain.setAttribute('d', bezelD);
-      bezelGrain.setAttribute('fill', 'rgba(255,255,255,0.55)');
-      bezelGrain.setAttribute('filter', `url(#${realism.grainId})`);
-      bezelGrain.setAttribute('opacity', '0.05');
-      bezelGrain.style.pointerEvents = 'none';
-      bezelGrain.style.mixBlendMode = 'soft-light';
-      svg.appendChild(bezelGrain);
-
-      // GI-driven spec band across the bezel (same behavior as the donut: rotates with cursor).
-      const bezelSpecGrad = svgEl('linearGradient');
-      bezelSpecGrad.setAttribute('id', `${uid}-bezel-spec`);
-      bezelSpecGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
-      bezelSpecGrad.setAttribute('x1', '0');
-      bezelSpecGrad.setAttribute('y1', String(H * 0.35));
-      bezelSpecGrad.setAttribute('x2', String(W));
-      bezelSpecGrad.setAttribute('y2', String(H * 0.35));
-      const bsg0 = svgEl('stop');
-      bsg0.setAttribute('offset', '0%');
-      bsg0.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
-      const bsg1 = svgEl('stop');
-      bsg1.setAttribute('offset', '43%');
-      bsg1.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
-      const bsg2 = svgEl('stop');
-      bsg2.setAttribute('offset', '50%');
-      bsg2.setAttribute('stop-color', 'rgba(255,255,255,0.34)');
-      const bsg3 = svgEl('stop');
-      bsg3.setAttribute('offset', '58%');
-      bsg3.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
-      const bsg4 = svgEl('stop');
-      bsg4.setAttribute('offset', '100%');
-      bsg4.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
-      bezelSpecGrad.appendChild(bsg0);
-      bezelSpecGrad.appendChild(bsg1);
-      bezelSpecGrad.appendChild(bsg2);
-      bezelSpecGrad.appendChild(bsg3);
-      bezelSpecGrad.appendChild(bsg4);
-      defs.appendChild(bezelSpecGrad);
-      stageGradients.push(bezelSpecGrad);
-
-      const bezelSpec = svgEl('rect');
-      bezelSpec.setAttribute('x', '0');
-      bezelSpec.setAttribute('y', '0');
-      bezelSpec.setAttribute('width', String(W));
-      bezelSpec.setAttribute('height', String(H));
-      bezelSpec.setAttribute('fill', `url(#${uid}-bezel-spec)`);
-      bezelSpec.setAttribute('clip-path', `url(#${uid}-bezel-clip)`);
-      bezelSpec.setAttribute('opacity', '0.12');
-      bezelSpec.style.filter = 'blur(0.85px)';
-      bezelSpec.style.pointerEvents = 'none';
-      bezelSpec.style.mixBlendMode = 'screen';
-      svg.appendChild(bezelSpec);
-
       const wellD = roundedTrapezoidPath({ topW: wellTopW, botW: wellBotW, y0: wellY, h: wellH, r: 22 });
       const well = svgEl('path');
       well.setAttribute('d', wellD);
       well.setAttribute('fill', 'rgba(0,0,0,0.035)');
-      well.setAttribute('stroke', `url(#${realism.outerRimId})`);
-      well.setAttribute('stroke-width', '2.1');
+      well.setAttribute('stroke', 'rgba(0,0,0,0.0)');
+      well.setAttribute('stroke-width', '0');
       well.setAttribute('opacity', '0.94');
       well.setAttribute('filter', `url(#${uid}-well-inset)`);
       well.style.pointerEvents = 'none';
@@ -4022,7 +3935,7 @@ function renderAnalytics(data) {
       wellRimInner.setAttribute('fill', 'none');
       wellRimInner.setAttribute('stroke', `url(#${realism.innerRimId})`);
       wellRimInner.setAttribute('stroke-width', '1.7');
-      wellRimInner.setAttribute('opacity', '0.40');
+      wellRimInner.setAttribute('opacity', '0.22');
       wellRimInner.setAttribute('transform', 'translate(0 0.7)');
       wellRimInner.style.filter = 'blur(0.35px)';
       wellRimInner.style.pointerEvents = 'none';
@@ -4227,9 +4140,11 @@ function renderAnalytics(data) {
         const botW = sliceBotW(idx);
         const d = trapezoidPath({ topW, botW, y0, h: segH });
 
-        const base = resolveCssColorToHex(stage.color, '#0969da');
-        const hi = blendHex(base, '#ffffff', 0.26);
-        const lo = blendHex(base, '#000000', 0.24);
+        const isPrimaryStage = idx === 0;
+        const rawBase = resolveCssColorToHex(stage.color, '#0969da');
+        const base = isPrimaryStage ? blendHex(rawBase, '#ffffff', 0.10) : rawBase;
+        const hi = blendHex(base, '#ffffff', isPrimaryStage ? 0.34 : 0.26);
+        const lo = blendHex(base, '#000000', isPrimaryStage ? 0.16 : 0.24);
 
         const grad = svgEl('linearGradient');
         grad.setAttribute('id', `${uid}-stage-grad-${idx}`);
@@ -4295,12 +4210,20 @@ function renderAnalytics(data) {
         );
         g.style.cursor = 'pointer';
 
+        const isPrimary = idx === 0;
+        const inlayOff = isEmpty ? '0' : isPrimary ? '0.70' : '0.45';
+        const inlayOn = isEmpty ? '0' : isPrimary ? '0.86' : '0.62';
+        const specOff = isEmpty ? '0' : isPrimary ? '0.14' : '0.10';
+        const specOn = isEmpty ? '0' : isPrimary ? '0.20' : '0.16';
+        const grainOff = isEmpty ? '0' : isPrimary ? '0.055' : '0.045';
+        const grainOn = isEmpty ? '0' : isPrimary ? '0.070' : '0.060';
+
         // Colored inlay (default: subdued). On hover/focus, it energizes.
         const inlay = svgEl('path');
         inlay.setAttribute('class', 'funnel-stage-fill');
         inlay.setAttribute('d', d);
         inlay.setAttribute('fill', `url(#${uid}-stage-grad-${idx})`);
-        inlay.setAttribute('opacity', isEmpty ? '0' : '0.11');
+        inlay.setAttribute('opacity', inlayOff);
         inlay.setAttribute('clip-path', `url(#${uid}-well-clip)`);
         inlay.style.pointerEvents = 'none';
         g.appendChild(inlay);
@@ -4309,7 +4232,7 @@ function renderAnalytics(data) {
         inlaySpec.setAttribute('class', 'funnel-stage-spec');
         inlaySpec.setAttribute('d', d);
         inlaySpec.setAttribute('fill', `url(#${uid}-spec-${idx})`);
-        inlaySpec.setAttribute('opacity', isEmpty ? '0' : '0.05');
+        inlaySpec.setAttribute('opacity', specOff);
         inlaySpec.setAttribute('clip-path', `url(#${uid}-well-clip)`);
         inlaySpec.style.filter = 'blur(0.85px)';
         inlaySpec.style.pointerEvents = 'none';
@@ -4320,7 +4243,7 @@ function renderAnalytics(data) {
         inlayGrain.setAttribute('d', d);
         inlayGrain.setAttribute('fill', 'rgba(255,255,255,0.55)');
         inlayGrain.setAttribute('filter', `url(#${realism.grainId})`);
-        inlayGrain.setAttribute('opacity', isEmpty ? '0' : '0.05');
+        inlayGrain.setAttribute('opacity', grainOff);
         inlayGrain.setAttribute('clip-path', `url(#${uid}-well-clip)`);
         inlayGrain.style.pointerEvents = 'none';
         inlayGrain.style.mixBlendMode = 'soft-light';
@@ -4365,7 +4288,6 @@ function renderAnalytics(data) {
           no.setAttribute('stroke-width', '1.75');
           g.appendChild(no);
         } else {
-          const isPrimary = idx === 0;
           const count = makeText({
             x: cx,
             y: yMid + (isPrimary ? 10 : 8),
@@ -4408,9 +4330,9 @@ function renderAnalytics(data) {
 
         const energize = (on) => {
           if (isEmpty) return;
-          inlay.setAttribute('opacity', on ? '0.23' : '0.11');
-          inlaySpec.setAttribute('opacity', on ? '0.10' : '0.05');
-          inlayGrain.setAttribute('opacity', on ? '0.06' : '0.05');
+          inlay.setAttribute('opacity', on ? inlayOn : inlayOff);
+          inlaySpec.setAttribute('opacity', on ? specOn : specOff);
+          inlayGrain.setAttribute('opacity', on ? grainOn : grainOff);
         };
 
         g.addEventListener('mouseenter', () => {
@@ -4450,7 +4372,7 @@ function renderAnalytics(data) {
         centerFillEl: realism.centerFillEl,
         outerRimEl: realism.outerRimEl,
         innerRimEl: realism.innerRimEl,
-        specEl: bezelSpec
+        specEl: null
       });
 
       refs.analyticsResponses.appendChild(svg);

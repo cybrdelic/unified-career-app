@@ -312,6 +312,7 @@ export function renderInsightList(container, insights = []) {
 }
 
 let giLightingInitialized = false;
+let screenshotFreezeCount = 0;
 
 function clamp01(value) {
   const n = Number(value);
@@ -372,6 +373,7 @@ function initGILighting() {
 
   const update = () => {
     rafPending = false;
+    if (screenshotFreezeCount > 0) return;
     const px = lastPointer.x;
     const py = lastPointer.y;
     for (const el of surfaces) {
@@ -397,6 +399,7 @@ function initGILighting() {
   };
 
   const onPointerMove = (e) => {
+    if (screenshotFreezeCount > 0) return;
     lastPointer = { x: e.clientX, y: e.clientY };
     if (rafPending) return;
     rafPending = true;
@@ -418,6 +421,8 @@ function initGILighting() {
 
 /* Premium Navbar Features for White Lab Aesthetic */
 export function initPremiumNavbar() {
+  initScreenshotHotkey();
+
   const topbar = document.querySelector('.topbar');
   if (!topbar) return;
 
@@ -446,6 +451,189 @@ export function initPremiumNavbar() {
 
   // Cursor-driven lighting for metal/neumorphic materials
   initGILighting();
+}
+
+let screenshotHotkeyInitialized = false;
+let hoverFreezeGuardsInitialized = false;
+let hoverLockedElements = [];
+
+function freezeScreenshotState(shouldFreeze) {
+  const wasFrozen = screenshotFreezeCount > 0;
+  if (shouldFreeze) screenshotFreezeCount++;
+  else screenshotFreezeCount = Math.max(0, screenshotFreezeCount - 1);
+  const isFrozen = screenshotFreezeCount > 0;
+
+  if (document.body) document.body.classList.toggle('screenshot-freeze', isFrozen);
+
+  if (!wasFrozen && isFrozen) {
+    lockCurrentHoverChain();
+    document.dispatchEvent(new CustomEvent('screenshot-freeze-start'));
+  } else if (wasFrozen && !isFrozen) {
+    unlockHoverChain();
+    document.dispatchEvent(new CustomEvent('screenshot-freeze-end'));
+  }
+}
+
+function lockCurrentHoverChain() {
+  unlockHoverChain();
+  if (!document.querySelectorAll) return;
+
+  // Snapshot the current CSS :hover chain so CSS-only popovers/tooltips
+  // can remain visible during the screen-share picker.
+  const hovered = Array.from(document.querySelectorAll(':hover'))
+    .filter((el) => el && el.nodeType === 1);
+
+  hoverLockedElements = hovered
+    .filter((el) => el !== document.documentElement && el !== document.body)
+    .filter((el) => !el.hasAttribute('data-screenshot-hover-freeze'));
+
+  for (const el of hoverLockedElements) {
+    el.setAttribute('data-screenshot-hover-freeze', '1');
+  }
+}
+
+function unlockHoverChain() {
+  for (const el of hoverLockedElements) {
+    try {
+      el.removeAttribute('data-screenshot-hover-freeze');
+    } catch {
+      // ignore
+    }
+  }
+  hoverLockedElements = [];
+}
+
+function initHoverFreezeGuards() {
+  if (hoverFreezeGuardsInitialized) return;
+  hoverFreezeGuardsInitialized = true;
+
+  const shouldBlock = () => screenshotFreezeCount > 0;
+  const blockIfFrozen = (e) => {
+    if (!shouldBlock()) return;
+    // Prevent hover-driven popovers/tooltips from closing or updating while
+    // the screenshot picker is stealing focus / mouse position.
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+    if (typeof e.stopPropagation === 'function') e.stopPropagation();
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+  };
+
+  const events = [
+    'pointerleave',
+    'pointerout',
+    'pointermove',
+    'mouseleave',
+    'mouseout',
+    'mousemove',
+  ];
+
+  for (const name of events) {
+    document.addEventListener(name, blockIfFrozen, { capture: true });
+  }
+}
+
+function initScreenshotHotkey() {
+  if (screenshotHotkeyInitialized) return;
+  screenshotHotkeyInitialized = true;
+
+  initHoverFreezeGuards();
+
+  document.addEventListener('keydown', async (e) => {
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.repeat) return;
+
+    const key = (e.key || '').toLowerCase();
+    if (key !== 's') return;
+
+    const active = document.activeElement;
+    const isTypingTarget =
+      active &&
+      (active.matches?.('input, textarea, select') || active.isContentEditable);
+    if (isTypingTarget) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    try {
+      freezeScreenshotState(true);
+      await captureAndDownloadScreenshot();
+    } catch (err) {
+      console.warn('Screenshot failed:', err);
+      alert('Screenshot capture failed (browser permission or unsupported).');
+    } finally {
+      freezeScreenshotState(false);
+    }
+  }, { capture: true });
+}
+
+async function captureAndDownloadScreenshot() {
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    throw new Error('getDisplayMedia not supported');
+  }
+
+  const stream = await navigator.mediaDevices.getDisplayMedia({
+    video: {
+      frameRate: { ideal: 30, max: 60 },
+    },
+    audio: false,
+  });
+
+  try {
+    const videoTrack = stream.getVideoTracks()[0];
+    if (!videoTrack) throw new Error('No video track');
+
+    const video = document.createElement('video');
+    video.playsInline = true;
+    video.muted = true;
+    video.srcObject = stream;
+
+    await video.play();
+    await new Promise((resolve) => {
+      if (video.readyState >= 2) resolve();
+      else video.addEventListener('loadeddata', resolve, { once: true });
+    });
+
+    // After the picker closes, wait before grabbing the frame.
+    // This gives you time to select the tab and keeps hover/popovers frozen.
+    await new Promise((resolve) => setTimeout(resolve, 10000));
+
+    // Also wait for a fresh frame when supported.
+    if (typeof video.requestVideoFrameCallback === 'function') {
+      await new Promise((resolve) => video.requestVideoFrameCallback(() => resolve()));
+    }
+
+    const width = video.videoWidth || 1280;
+    const height = video.videoHeight || 720;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('No canvas context');
+
+    ctx.drawImage(video, 0, 0, width, height);
+
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png');
+    });
+
+    const ts = new Date();
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const filename = `screenshot-${ts.getFullYear()}${pad2(ts.getMonth() + 1)}${pad2(ts.getDate())}-${pad2(ts.getHours())}${pad2(ts.getMinutes())}${pad2(ts.getSeconds())}.png`;
+
+    const url = URL.createObjectURL(blob);
+    try {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } finally {
+    for (const track of stream.getTracks()) track.stop();
+  }
 }
 
 function initAvatarDropdown() {
