@@ -2720,8 +2720,52 @@ function renderAnalytics(data) {
     ringGroup.setAttribute('filter', `url(#${defsInfo.softShadowId})`);
     svg.appendChild(ringGroup);
 
+    // Subtle contact shadow inside the ring (adds depth without a big outer disc)
+    const contactShadow = svgEl('circle');
+    contactShadow.setAttribute('cx', centerX);
+    contactShadow.setAttribute('cy', centerY);
+    contactShadow.setAttribute('r', String((radius + innerRadius) / 2));
+    contactShadow.setAttribute('fill', 'none');
+    contactShadow.setAttribute('stroke', 'rgba(0,0,0,0.14)');
+    contactShadow.setAttribute('stroke-width', String(radius - innerRadius + 10));
+    contactShadow.setAttribute('opacity', '0.16');
+    contactShadow.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
+    contactShadow.setAttribute('transform', 'translate(0 1.8)');
+    contactShadow.style.filter = 'blur(1.6px)';
+    contactShadow.style.pointerEvents = 'none';
+    ringGroup.appendChild(contactShadow);
+
     const sliceGradients = [];
     let currentAngle = -90;
+
+    // Micro-bevel edge strokes that track GI (extra detail)
+    const microOuterGrad = svgEl('linearGradient');
+    microOuterGrad.setAttribute('id', `${uid}-micro-outer`);
+    microOuterGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    microOuterGrad.setAttribute('x1', String(centerX - radius));
+    microOuterGrad.setAttribute('y1', String(centerY - radius));
+    microOuterGrad.setAttribute('x2', String(centerX + radius));
+    microOuterGrad.setAttribute('y2', String(centerY + radius));
+    const mo0 = svgEl('stop'); mo0.setAttribute('offset', '0%'); mo0.setAttribute('stop-color', 'rgba(255,255,255,0.55)');
+    const mo1 = svgEl('stop'); mo1.setAttribute('offset', '55%'); mo1.setAttribute('stop-color', 'rgba(255,255,255,0.06)');
+    const mo2 = svgEl('stop'); mo2.setAttribute('offset', '100%'); mo2.setAttribute('stop-color', 'rgba(0,0,0,0.26)');
+    microOuterGrad.appendChild(mo0); microOuterGrad.appendChild(mo1); microOuterGrad.appendChild(mo2);
+    defsInfo.defs.appendChild(microOuterGrad);
+    sliceGradients.push(microOuterGrad);
+
+    const microInnerGrad = svgEl('linearGradient');
+    microInnerGrad.setAttribute('id', `${uid}-micro-inner`);
+    microInnerGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    microInnerGrad.setAttribute('x1', String(centerX - innerRadius));
+    microInnerGrad.setAttribute('y1', String(centerY - innerRadius));
+    microInnerGrad.setAttribute('x2', String(centerX + innerRadius));
+    microInnerGrad.setAttribute('y2', String(centerY + innerRadius));
+    const mi0 = svgEl('stop'); mi0.setAttribute('offset', '0%'); mi0.setAttribute('stop-color', 'rgba(0,0,0,0.18)');
+    const mi1 = svgEl('stop'); mi1.setAttribute('offset', '50%'); mi1.setAttribute('stop-color', 'rgba(255,255,255,0.10)');
+    const mi2 = svgEl('stop'); mi2.setAttribute('offset', '100%'); mi2.setAttribute('stop-color', 'rgba(255,255,255,0.48)');
+    microInnerGrad.appendChild(mi0); microInnerGrad.appendChild(mi1); microInnerGrad.appendChild(mi2);
+    defsInfo.defs.appendChild(microInnerGrad);
+    sliceGradients.push(microInnerGrad);
 
     if (hasData) {
       segmentsWithPct.forEach((seg, idx) => {
@@ -2841,7 +2885,33 @@ function renderAnalytics(data) {
     innerEdge.setAttribute('opacity', '0.75');
     ringGroup.appendChild(innerEdge);
 
+    // Extra micro-bevel strokes (sit on top; very subtle)
+    const outerMicro = svgEl('circle');
+    outerMicro.setAttribute('cx', centerX);
+    outerMicro.setAttribute('cy', centerY);
+    outerMicro.setAttribute('r', String(radius - 2.05));
+    outerMicro.setAttribute('fill', 'none');
+    outerMicro.setAttribute('stroke', `url(#${uid}-micro-outer)`);
+    outerMicro.setAttribute('stroke-width', '1.15');
+    outerMicro.setAttribute('opacity', '0.55');
+    outerMicro.style.pointerEvents = 'none';
+    svg.appendChild(outerMicro);
+
+    const innerMicro = svgEl('circle');
+    innerMicro.setAttribute('cx', centerX);
+    innerMicro.setAttribute('cy', centerY);
+    innerMicro.setAttribute('r', String(innerRadius + 1.35));
+    innerMicro.setAttribute('fill', 'none');
+    innerMicro.setAttribute('stroke', `url(#${uid}-micro-inner)`);
+    innerMicro.setAttribute('stroke-width', '1.05');
+    innerMicro.setAttribute('opacity', '0.55');
+    innerMicro.style.pointerEvents = 'none';
+    svg.appendChild(innerMicro);
+
     // Specular
+    const specGroup = svgEl('g');
+    specGroup.style.pointerEvents = 'none';
+
     const spec = svgEl('path');
     const a0 = (-125 * Math.PI) / 180;
     const a1 = (-25 * Math.PI) / 180;
@@ -2854,11 +2924,41 @@ function renderAnalytics(data) {
     spec.setAttribute('stroke', 'rgba(255,255,255,0.55)');
     spec.setAttribute('stroke-width', String(radius - innerRadius - 18));
     spec.setAttribute('stroke-linecap', 'round');
-    spec.setAttribute('opacity', '0.16');
+    spec.setAttribute('opacity', '0.14');
     spec.style.filter = 'blur(0.8px)';
     spec.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
-    spec.style.pointerEvents = 'none';
-    svg.appendChild(spec);
+    specGroup.appendChild(spec);
+
+    // Crisp spec line riding on top of the soft band
+    const specCrisp = svgEl('path');
+    specCrisp.setAttribute('d', `M ${sx0} ${sy0} A ${radius - 5} ${radius - 5} 0 0 1 ${sx1} ${sy1}`);
+    specCrisp.setAttribute('fill', 'none');
+    specCrisp.setAttribute('stroke', 'rgba(255,255,255,0.60)');
+    specCrisp.setAttribute('stroke-width', '2.4');
+    specCrisp.setAttribute('stroke-linecap', 'round');
+    specCrisp.setAttribute('opacity', '0.18');
+    specCrisp.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
+    specGroup.appendChild(specCrisp);
+
+    // Opposing shadow band (adds shape)
+    const sh0 = (55 * Math.PI) / 180;
+    const sh1 = (155 * Math.PI) / 180;
+    const qx0 = centerX + (radius - 6) * Math.cos(sh0);
+    const qy0 = centerY + (radius - 6) * Math.sin(sh0);
+    const qx1 = centerX + (radius - 6) * Math.cos(sh1);
+    const qy1 = centerY + (radius - 6) * Math.sin(sh1);
+    const specShadow = svgEl('path');
+    specShadow.setAttribute('d', `M ${qx0} ${qy0} A ${radius - 6} ${radius - 6} 0 0 1 ${qx1} ${qy1}`);
+    specShadow.setAttribute('fill', 'none');
+    specShadow.setAttribute('stroke', 'rgba(0,0,0,0.36)');
+    specShadow.setAttribute('stroke-width', String(radius - innerRadius - 20));
+    specShadow.setAttribute('stroke-linecap', 'round');
+    specShadow.setAttribute('opacity', '0.08');
+    specShadow.style.filter = 'blur(1.0px)';
+    specShadow.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
+    specGroup.appendChild(specShadow);
+
+    svg.appendChild(specGroup);
 
     registerDonutGIMaterial({
       hostEl: refs.analyticsVelocity,
@@ -2873,7 +2973,7 @@ function renderAnalytics(data) {
       outerRimEl: defsInfo.outerRimEl,
       innerRimEl: defsInfo.innerRimEl,
       centerFillEl: defsInfo.centerFillEl,
-      specEl: spec
+      specEl: specGroup
     });
 
     // Grain
@@ -4451,6 +4551,21 @@ function renderJobSourceDistribution(jobs) {
   ringBase.setAttribute('filter', `url(#${defsInfo.softShadowId})`);
   svg.appendChild(ringBase);
 
+  // Subtle contact shadow inside the ring (adds depth without a big outer disc)
+  const contactShadow = svgEl('circle');
+  contactShadow.setAttribute('cx', centerX);
+  contactShadow.setAttribute('cy', centerY);
+  contactShadow.setAttribute('r', String((outerR + innerR) / 2));
+  contactShadow.setAttribute('fill', 'none');
+  contactShadow.setAttribute('stroke', 'rgba(0,0,0,0.14)');
+  contactShadow.setAttribute('stroke-width', String(ringW + 10));
+  contactShadow.setAttribute('opacity', '0.16');
+  contactShadow.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
+  contactShadow.setAttribute('transform', 'translate(0 1.8)');
+  contactShadow.style.filter = 'blur(1.6px)';
+  contactShadow.style.pointerEvents = 'none';
+  svg.appendChild(contactShadow);
+
   const arcPath = (startAngle, endAngle, radius) => {
     const a0 = (startAngle * Math.PI) / 180;
     const a1 = (endAngle * Math.PI) / 180;
@@ -4475,6 +4590,51 @@ function renderJobSourceDistribution(jobs) {
   let currentAngle = -90;
 
   const strokeGradients = [];
+
+  // Micro-bevel edge strokes that track GI (extra detail)
+  const microOuterGrad = svgEl('linearGradient');
+  microOuterGrad.setAttribute('id', `${uid}-micro-outer`);
+  microOuterGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+  microOuterGrad.setAttribute('x1', String(centerX - outerR));
+  microOuterGrad.setAttribute('y1', String(centerY - outerR));
+  microOuterGrad.setAttribute('x2', String(centerX + outerR));
+  microOuterGrad.setAttribute('y2', String(centerY + outerR));
+  const mo0 = svgEl('stop');
+  mo0.setAttribute('offset', '0%');
+  mo0.setAttribute('stop-color', 'rgba(255,255,255,0.55)');
+  const mo1 = svgEl('stop');
+  mo1.setAttribute('offset', '55%');
+  mo1.setAttribute('stop-color', 'rgba(255,255,255,0.06)');
+  const mo2 = svgEl('stop');
+  mo2.setAttribute('offset', '100%');
+  mo2.setAttribute('stop-color', 'rgba(0,0,0,0.26)');
+  microOuterGrad.appendChild(mo0);
+  microOuterGrad.appendChild(mo1);
+  microOuterGrad.appendChild(mo2);
+  defsInfo.defs.appendChild(microOuterGrad);
+  strokeGradients.push(microOuterGrad);
+
+  const microInnerGrad = svgEl('linearGradient');
+  microInnerGrad.setAttribute('id', `${uid}-micro-inner`);
+  microInnerGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+  microInnerGrad.setAttribute('x1', String(centerX - innerR));
+  microInnerGrad.setAttribute('y1', String(centerY - innerR));
+  microInnerGrad.setAttribute('x2', String(centerX + innerR));
+  microInnerGrad.setAttribute('y2', String(centerY + innerR));
+  const mi0 = svgEl('stop');
+  mi0.setAttribute('offset', '0%');
+  mi0.setAttribute('stop-color', 'rgba(0,0,0,0.18)');
+  const mi1 = svgEl('stop');
+  mi1.setAttribute('offset', '50%');
+  mi1.setAttribute('stop-color', 'rgba(255,255,255,0.10)');
+  const mi2 = svgEl('stop');
+  mi2.setAttribute('offset', '100%');
+  mi2.setAttribute('stop-color', 'rgba(255,255,255,0.48)');
+  microInnerGrad.appendChild(mi0);
+  microInnerGrad.appendChild(mi1);
+  microInnerGrad.appendChild(mi2);
+  defsInfo.defs.appendChild(microInnerGrad);
+  strokeGradients.push(microInnerGrad);
 
   slices.forEach((slice, idx) => {
     const fraction = slice.count / totalJobs;
@@ -4647,6 +4807,32 @@ function renderJobSourceDistribution(jobs) {
   innerEdge.style.pointerEvents = 'none';
   svg.appendChild(innerEdge);
 
+  // Extra micro-bevel strokes (sit on top; very subtle)
+  const outerMicro = svgEl('circle');
+  outerMicro.setAttribute('cx', centerX);
+  outerMicro.setAttribute('cy', centerY);
+  outerMicro.setAttribute('r', String(outerR - 2.05));
+  outerMicro.setAttribute('fill', 'none');
+  outerMicro.setAttribute('stroke', `url(#${uid}-micro-outer)`);
+  outerMicro.setAttribute('stroke-width', '1.15');
+  outerMicro.setAttribute('opacity', '0.55');
+  outerMicro.style.pointerEvents = 'none';
+  svg.appendChild(outerMicro);
+
+  const innerMicro = svgEl('circle');
+  innerMicro.setAttribute('cx', centerX);
+  innerMicro.setAttribute('cy', centerY);
+  innerMicro.setAttribute('r', String(innerR + 1.35));
+  innerMicro.setAttribute('fill', 'none');
+  innerMicro.setAttribute('stroke', `url(#${uid}-micro-inner)`);
+  innerMicro.setAttribute('stroke-width', '1.05');
+  innerMicro.setAttribute('opacity', '0.55');
+  innerMicro.style.pointerEvents = 'none';
+  svg.appendChild(innerMicro);
+
+  const specGroup = svgEl('g');
+  specGroup.style.pointerEvents = 'none';
+
   const spec = svgEl('path');
   const a0 = (-125 * Math.PI) / 180;
   const a1 = (-25 * Math.PI) / 180;
@@ -4662,8 +4848,38 @@ function renderJobSourceDistribution(jobs) {
   spec.setAttribute('opacity', '0.14');
   spec.style.filter = 'blur(0.8px)';
   spec.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
-  spec.style.pointerEvents = 'none';
-  svg.appendChild(spec);
+  specGroup.appendChild(spec);
+
+  // Crisp spec line riding on top of the soft band
+  const specCrisp = svgEl('path');
+  specCrisp.setAttribute('d', `M ${sx0} ${sy0} A ${outerR - 5} ${outerR - 5} 0 0 1 ${sx1} ${sy1}`);
+  specCrisp.setAttribute('fill', 'none');
+  specCrisp.setAttribute('stroke', 'rgba(255,255,255,0.60)');
+  specCrisp.setAttribute('stroke-width', '2.4');
+  specCrisp.setAttribute('stroke-linecap', 'round');
+  specCrisp.setAttribute('opacity', '0.18');
+  specCrisp.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
+  specGroup.appendChild(specCrisp);
+
+  // Opposing shadow band (adds shape)
+  const sh0 = (55 * Math.PI) / 180;
+  const sh1 = (155 * Math.PI) / 180;
+  const qx0 = centerX + (outerR - 6) * Math.cos(sh0);
+  const qy0 = centerY + (outerR - 6) * Math.sin(sh0);
+  const qx1 = centerX + (outerR - 6) * Math.cos(sh1);
+  const qy1 = centerY + (outerR - 6) * Math.sin(sh1);
+  const specShadow = svgEl('path');
+  specShadow.setAttribute('d', `M ${qx0} ${qy0} A ${outerR - 6} ${outerR - 6} 0 0 1 ${qx1} ${qy1}`);
+  specShadow.setAttribute('fill', 'none');
+  specShadow.setAttribute('stroke', 'rgba(0,0,0,0.36)');
+  specShadow.setAttribute('stroke-width', String(ringW - 20));
+  specShadow.setAttribute('stroke-linecap', 'round');
+  specShadow.setAttribute('opacity', '0.08');
+  specShadow.style.filter = 'blur(1.0px)';
+  specShadow.setAttribute('mask', `url(#${defsInfo.ringMaskId})`);
+  specGroup.appendChild(specShadow);
+
+  svg.appendChild(specGroup);
 
   registerDonutGIMaterial({
     hostEl: refs.analyticsSources,
@@ -4678,7 +4894,7 @@ function renderJobSourceDistribution(jobs) {
     outerRimEl: defsInfo.outerRimEl,
     innerRimEl: defsInfo.innerRimEl,
     centerFillEl: defsInfo.centerFillEl,
-    specEl: spec
+    specEl: specGroup
   });
 
   const grainRect = svgEl('rect');
