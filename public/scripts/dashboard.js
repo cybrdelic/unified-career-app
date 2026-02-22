@@ -3991,6 +3991,7 @@ function renderAnalytics(data) {
       bezelSpecGrad.appendChild(bsg3);
       bezelSpecGrad.appendChild(bsg4);
       defs.appendChild(bezelSpecGrad);
+      stageGradients.push(bezelSpecGrad);
 
       const bezelSpec = svgEl('rect');
       bezelSpec.setAttribute('x', '0');
@@ -4033,6 +4034,126 @@ function renderAnalytics(data) {
       wellClipPath.setAttribute('d', wellD);
       wellClip.appendChild(wellClipPath);
       defs.appendChild(wellClip);
+
+      // Extra well material detail (subtle AO + sheen + grain), all clipped to the well.
+      const wellEdgeAO = svgEl('path');
+      wellEdgeAO.setAttribute('d', wellD);
+      wellEdgeAO.setAttribute('fill', 'none');
+      wellEdgeAO.setAttribute('stroke', 'rgba(0,0,0,0.28)');
+      wellEdgeAO.setAttribute('stroke-width', '8');
+      wellEdgeAO.setAttribute('opacity', '0.10');
+      wellEdgeAO.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+      wellEdgeAO.setAttribute('transform', 'translate(0 1.8)');
+      wellEdgeAO.style.filter = 'blur(2.2px)';
+      wellEdgeAO.style.pointerEvents = 'none';
+      svg.appendChild(wellEdgeAO);
+
+      const wellEdgeHi = svgEl('path');
+      wellEdgeHi.setAttribute('d', wellD);
+      wellEdgeHi.setAttribute('fill', 'none');
+      wellEdgeHi.setAttribute('stroke', 'rgba(255,255,255,0.34)');
+      wellEdgeHi.setAttribute('stroke-width', '7');
+      wellEdgeHi.setAttribute('opacity', '0.08');
+      wellEdgeHi.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+      wellEdgeHi.setAttribute('transform', 'translate(0 -1.1)');
+      wellEdgeHi.style.filter = 'blur(2.0px)';
+      wellEdgeHi.style.pointerEvents = 'none';
+      svg.appendChild(wellEdgeHi);
+
+      const wellSheenGrad = svgEl('linearGradient');
+      wellSheenGrad.setAttribute('id', `${uid}-well-sheen`);
+      wellSheenGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+      wellSheenGrad.setAttribute('x1', '0');
+      wellSheenGrad.setAttribute('y1', String(H * 0.28));
+      wellSheenGrad.setAttribute('x2', String(W));
+      wellSheenGrad.setAttribute('y2', String(H * 0.28));
+      const wsg0 = svgEl('stop');
+      wsg0.setAttribute('offset', '0%');
+      wsg0.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+      const wsg1 = svgEl('stop');
+      wsg1.setAttribute('offset', '38%');
+      wsg1.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+      const wsg2 = svgEl('stop');
+      wsg2.setAttribute('offset', '50%');
+      wsg2.setAttribute('stop-color', 'rgba(255,255,255,0.22)');
+      const wsg3 = svgEl('stop');
+      wsg3.setAttribute('offset', '62%');
+      wsg3.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+      const wsg4 = svgEl('stop');
+      wsg4.setAttribute('offset', '100%');
+      wsg4.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+      wellSheenGrad.appendChild(wsg0);
+      wellSheenGrad.appendChild(wsg1);
+      wellSheenGrad.appendChild(wsg2);
+      wellSheenGrad.appendChild(wsg3);
+      wellSheenGrad.appendChild(wsg4);
+      defs.appendChild(wellSheenGrad);
+      stageGradients.push(wellSheenGrad);
+
+      const wellSheen = svgEl('rect');
+      wellSheen.setAttribute('x', '0');
+      wellSheen.setAttribute('y', '0');
+      wellSheen.setAttribute('width', String(W));
+      wellSheen.setAttribute('height', String(H));
+      wellSheen.setAttribute('fill', `url(#${uid}-well-sheen)`);
+      wellSheen.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+      wellSheen.setAttribute('opacity', '0.10');
+      wellSheen.style.filter = 'blur(1.25px)';
+      wellSheen.style.pointerEvents = 'none';
+      wellSheen.style.mixBlendMode = 'screen';
+      svg.appendChild(wellSheen);
+
+      const wellShadeGrad = svgEl('linearGradient');
+      wellShadeGrad.setAttribute('id', `${uid}-well-shade`);
+      wellShadeGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+      wellShadeGrad.setAttribute('x1', '0');
+      wellShadeGrad.setAttribute('y1', String(H * 0.60));
+      wellShadeGrad.setAttribute('x2', String(W));
+      wellShadeGrad.setAttribute('y2', String(H * 0.60));
+      const wdg0 = svgEl('stop');
+      wdg0.setAttribute('offset', '0%');
+      wdg0.setAttribute('stop-color', 'rgba(0,0,0,0.0)');
+      const wdg1 = svgEl('stop');
+      wdg1.setAttribute('offset', '45%');
+      wdg1.setAttribute('stop-color', 'rgba(0,0,0,0.0)');
+      const wdg2 = svgEl('stop');
+      wdg2.setAttribute('offset', '68%');
+      wdg2.setAttribute('stop-color', 'rgba(0,0,0,0.18)');
+      const wdg3 = svgEl('stop');
+      wdg3.setAttribute('offset', '100%');
+      wdg3.setAttribute('stop-color', 'rgba(0,0,0,0.0)');
+      wellShadeGrad.appendChild(wdg0);
+      wellShadeGrad.appendChild(wdg1);
+      wellShadeGrad.appendChild(wdg2);
+      wellShadeGrad.appendChild(wdg3);
+      defs.appendChild(wellShadeGrad);
+      stageGradients.push(wellShadeGrad);
+
+      const wellShade = svgEl('rect');
+      wellShade.setAttribute('x', '0');
+      wellShade.setAttribute('y', '0');
+      wellShade.setAttribute('width', String(W));
+      wellShade.setAttribute('height', String(H));
+      wellShade.setAttribute('fill', `url(#${uid}-well-shade)`);
+      wellShade.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+      wellShade.setAttribute('opacity', '0.09');
+      wellShade.style.filter = 'blur(1.45px)';
+      wellShade.style.pointerEvents = 'none';
+      wellShade.style.mixBlendMode = 'multiply';
+      svg.appendChild(wellShade);
+
+      const wellGrain = svgEl('rect');
+      wellGrain.setAttribute('x', '0');
+      wellGrain.setAttribute('y', '0');
+      wellGrain.setAttribute('width', String(W));
+      wellGrain.setAttribute('height', String(H));
+      wellGrain.setAttribute('fill', 'rgba(255,255,255,0.55)');
+      wellGrain.setAttribute('filter', `url(#${realism.grainId})`);
+      wellGrain.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+      wellGrain.setAttribute('opacity', '0.04');
+      wellGrain.style.pointerEvents = 'none';
+      wellGrain.style.mixBlendMode = 'soft-light';
+      svg.appendChild(wellGrain);
 
       const ratios = visibleStages.map((s, idx) => {
         if (!idx) return 1;
@@ -4176,6 +4297,7 @@ function renderAnalytics(data) {
 
         // Colored inlay (default: subdued). On hover/focus, it energizes.
         const inlay = svgEl('path');
+        inlay.setAttribute('class', 'funnel-stage-fill');
         inlay.setAttribute('d', d);
         inlay.setAttribute('fill', `url(#${uid}-stage-grad-${idx})`);
         inlay.setAttribute('opacity', isEmpty ? '0' : '0.11');
@@ -4184,6 +4306,7 @@ function renderAnalytics(data) {
         g.appendChild(inlay);
 
         const inlaySpec = svgEl('path');
+        inlaySpec.setAttribute('class', 'funnel-stage-spec');
         inlaySpec.setAttribute('d', d);
         inlaySpec.setAttribute('fill', `url(#${uid}-spec-${idx})`);
         inlaySpec.setAttribute('opacity', isEmpty ? '0' : '0.05');
@@ -4193,6 +4316,7 @@ function renderAnalytics(data) {
         g.appendChild(inlaySpec);
 
         const inlayGrain = svgEl('path');
+        inlayGrain.setAttribute('class', 'funnel-stage-grain');
         inlayGrain.setAttribute('d', d);
         inlayGrain.setAttribute('fill', 'rgba(255,255,255,0.55)');
         inlayGrain.setAttribute('filter', `url(#${realism.grainId})`);

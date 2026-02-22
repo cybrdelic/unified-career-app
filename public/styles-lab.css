@@ -1944,6 +1944,11 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   box-shadow: none;
 }
 
+/* Allow the funnel SVG drop-shadows to render without being clipped */
+body.page-dashboard .analytics-chart-container.is-funnel {
+  overflow: visible;
+}
+
 /* Ranked lists inside chart containers */
 .ranked-bars {
   width: 100%;
@@ -3081,14 +3086,69 @@ body.page-dashboard .analytics-card .analytics-chart-container {
 
 /* Funnel Chart Styles (SVG “material” funnel) */
 .analytics-funnel-chart {
+  position: relative;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   width: 100%;
+  overflow: visible;
+}
+
+/* Ambient GI wash (kept subtle; should not read as a bezel/disc) */
+.analytics-funnel-chart::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  pointer-events: none;
+  border-radius: 18px;
+  background-image:
+    radial-gradient(520px 360px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(640px 420px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.0) 75%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.0) 55%);
+  opacity: 0.34;
+  filter: blur(10px) saturate(112%);
+  mix-blend-mode: soft-light;
+}
+
+.analytics-funnel-chart::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  border-radius: 18px;
+  background-image:
+    radial-gradient(520px 340px at 50% 112%, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 70%),
+    radial-gradient(260px 190px at var(--gi-x, 50%) calc(var(--gi-y, 35%) + 10%), rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.0) 72%);
+  opacity: 0.26;
+  filter: blur(9px);
+  mix-blend-mode: multiply;
+}
+
+.analytics-funnel-chart svg {
+  overflow: visible;
+  filter:
+    drop-shadow(0 10px 16px rgba(0, 0, 0, 0.10))
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.18));
 }
 
 .analytics-funnel-chart .funnel-stage {
   cursor: pointer;
+  transition: filter 160ms var(--easing), opacity 160ms var(--easing);
+  filter:
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.18))
+    drop-shadow(0 7px 12px rgba(0, 0, 0, 0.07));
+}
+
+.analytics-funnel-chart .funnel-stage:hover {
+  filter:
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.22))
+    drop-shadow(0 10px 16px rgba(0, 0, 0, 0.10));
+}
+
+.analytics-funnel-chart .funnel-stage:active {
+  filter:
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.20))
+    drop-shadow(0 8px 13px rgba(0, 0, 0, 0.09));
 }
 
 .analytics-funnel-chart .funnel-stage.is-empty {
@@ -3099,9 +3159,34 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   outline: none;
 }
 
+.analytics-funnel-chart .funnel-stage:focus-visible {
+  filter:
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.24))
+    drop-shadow(0 12px 18px rgba(0, 0, 0, 0.12));
+}
+
 .analytics-funnel-chart .funnel-stage:focus .funnel-stage-fill {
   stroke: rgba(255, 255, 255, 0.40);
   stroke-width: 1.6;
+}
+
+.analytics-funnel-chart .funnel-stage:hover .funnel-stage-spec {
+  opacity: 0.11;
+}
+
+.analytics-funnel-chart .funnel-stage:hover .funnel-stage-grain {
+  opacity: 0.065;
+}
+
+.analytics-funnel-chart .funnel-stage:focus-visible .funnel-stage-spec {
+  opacity: 0.12;
+}
+
+/* Keep funnel typography crisp and premium */
+.analytics-funnel-chart svg text {
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  paint-order: stroke fill;
 }
 
 /* Chart Legend Styles */
