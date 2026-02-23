@@ -443,6 +443,10 @@ export function initPremiumNavbar() {
   // Initialize Avatar Dropdown
   initAvatarDropdown();
 
+  // Global status bar (non-dashboard pages).
+  // Dashboard owns a richer status bar renderer; avoid double-binding.
+  initStatusBar();
+
   // Initialize Command Palette (Cmd+K)
   initCommandPalette();
 
@@ -451,6 +455,366 @@ export function initPremiumNavbar() {
 
   // Cursor-driven lighting for metal/neumorphic materials
   initGILighting();
+}
+
+export function initStatusBar() {
+  const bar = document.querySelector('#status-bar');
+  if (!bar) return;
+  if (document.body?.classList?.contains('page-dashboard')) return;
+
+  const refs = {
+    serverText: document.querySelector('#sb-server-text'),
+    appsCount: document.querySelector('#sb-apps-count'),
+    jobsCount: document.querySelector('#sb-jobs-count'),
+    eventsCount: document.querySelector('#sb-events-count'),
+    automationText: document.querySelector('#sb-automation-text'),
+    refreshText: document.querySelector('#sb-refresh-text'),
+
+    appsBtn: document.querySelector('#apps-btn'),
+    jobsBtn: document.querySelector('#jobs-btn'),
+    runsBtn: document.querySelector('#runs-btn'),
+    eventsBtn: document.querySelector('#events-btn'),
+    nextStepsBtn: document.querySelector('#next-steps-btn'),
+
+    appsDropdown: document.querySelector('#apps-dropdown'),
+    jobsDropdown: document.querySelector('#jobs-dropdown'),
+    runsDropdown: document.querySelector('#runs-dropdown'),
+    eventsDropdown: document.querySelector('#events-dropdown'),
+    nextStepsDropdown: document.querySelector('#next-steps-dropdown'),
+    alertsDropdown: document.querySelector('#alerts-dropdown'),
+
+    appsRows: document.querySelector('#apps-rows'),
+    jobsRows: document.querySelector('#jobs-rows'),
+    runsRows: document.querySelector('#runs-rows'),
+    eventsRows: document.querySelector('#events-rows'),
+    nextStepsList: document.querySelector('#next-steps-list'),
+    alertsList: document.querySelector('#alerts-list')
+  };
+
+  const dropdowns = [
+    refs.appsDropdown,
+    refs.jobsDropdown,
+    refs.runsDropdown,
+    refs.eventsDropdown,
+    refs.nextStepsDropdown,
+    refs.alertsDropdown
+  ].filter(Boolean);
+
+  const setDropdownOpen = (dropdownEl, open) => {
+    if (!dropdownEl) return;
+    dropdownEl.classList.toggle('dropdown-expanded', open);
+    dropdownEl.classList.toggle('dropdown-collapsed', !open);
+  };
+
+  const isDropdownOpen = (dropdownEl) => dropdownEl?.classList?.contains('dropdown-expanded');
+
+  const closeAll = (exceptEl = null) => {
+    for (const el of dropdowns) {
+      if (exceptEl && el === exceptEl) continue;
+      setDropdownOpen(el, false);
+    }
+  };
+
+  const renderEmptyRow = (tbody, message, colCount = 3) => {
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = colCount;
+    td.textContent = message;
+    td.style.color = 'var(--ink-400)';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  };
+
+  const setCellLink = (cell, { href, text }) => {
+    if (!cell) return;
+    cell.innerHTML = '';
+    const a = document.createElement('a');
+    a.className = 'sb-row-link';
+    a.href = href || '#';
+    a.textContent = text || '';
+    cell.appendChild(a);
+  };
+
+  const setRefreshedNow = () => {
+    if (!refs.refreshText) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    refs.refreshText.textContent = `Refreshed ${hh}:${mm}:${ss}`;
+  };
+
+  const safeText = (node, value) => {
+    if (!node) return;
+    node.textContent = value;
+  };
+
+  const state = {
+    loaded: {
+      apps: false,
+      jobs: false,
+      events: false,
+      runs: false,
+      nextSteps: false,
+      alerts: false
+    }
+  };
+
+  const refreshTopline = async () => {
+    safeText(refs.serverText, 'Checking…');
+    try {
+      const [summary, automationStatus] = await Promise.all([
+        fetchJson('/api/summary'),
+        fetchJson('/api/automation/status').catch(() => null)
+      ]);
+      safeText(refs.serverText, 'Online');
+      if (refs.appsCount) refs.appsCount.textContent = String(summary?.applications ?? '--');
+      if (refs.jobsCount) refs.jobsCount.textContent = String(summary?.jobs ?? '--');
+      if (refs.eventsCount) refs.eventsCount.textContent = String(summary?.upcomingEvents ?? '--');
+
+      if (refs.automationText) {
+        const latest = automationStatus?.latestRun;
+        if (automationStatus?.running && automationStatus?.activeRun) {
+          refs.automationText.textContent = `Run #${automationStatus.activeRun.id ?? '?'} running`;
+        } else if (latest?.status === 'completed') {
+          refs.automationText.textContent = `Run #${latest.id} completed`;
+        } else if (latest?.status === 'failed') {
+          refs.automationText.textContent = `Run #${latest.id} failed`;
+        } else if (latest) {
+          refs.automationText.textContent = `Run #${latest.id} ${String(latest.status || 'unknown')}`;
+        } else {
+          refs.automationText.textContent = 'No runs yet';
+        }
+      }
+
+      setRefreshedNow();
+    } catch (err) {
+      safeText(refs.serverText, 'Offline');
+      setRefreshedNow();
+    }
+  };
+
+  const loadApps = async () => {
+    if (state.loaded.apps) return;
+    state.loaded.apps = true;
+    if (!refs.appsRows) return;
+    try {
+      const applications = await fetchJson('/api/applications?limit=20');
+      refs.appsRows.innerHTML = '';
+      const rows = Array.isArray(applications) ? applications : [];
+      if (!rows.length) {
+        renderEmptyRow(refs.appsRows, 'No applications yet.', 3);
+        return;
+      }
+      for (const app of rows.slice(0, 12)) {
+        const company = String(app.company_name || 'Application');
+        const stage = String(app.status || '--');
+        const age = ageInDays(app.applied_at || app.updated_at || app.created_at);
+        const tr = document.createElement('tr');
+        const tdCompany = document.createElement('td');
+        setCellLink(tdCompany, { href: '/pipeline.html', text: company });
+        const tdStage = document.createElement('td');
+        tdStage.textContent = stage;
+        const tdAge = document.createElement('td');
+        tdAge.className = 'num';
+        tdAge.textContent = age == null ? '--' : `${age}d`;
+        tr.appendChild(tdCompany);
+        tr.appendChild(tdStage);
+        tr.appendChild(tdAge);
+        refs.appsRows.appendChild(tr);
+      }
+    } catch {
+      renderEmptyRow(refs.appsRows, 'Failed to load applications.', 3);
+    }
+  };
+
+  const loadJobs = async () => {
+    if (state.loaded.jobs) return;
+    state.loaded.jobs = true;
+    if (!refs.jobsRows) return;
+    try {
+      const jobs = await fetchJson('/api/jobs?limit=20');
+      refs.jobsRows.innerHTML = '';
+      const rows = Array.isArray(jobs) ? jobs : [];
+      if (!rows.length) {
+        renderEmptyRow(refs.jobsRows, 'No jobs yet.', 3);
+        return;
+      }
+      for (const job of rows.slice(0, 12)) {
+        const title = String(job.title || 'Job');
+        const company = String(job.company_name || '--');
+        const score = Number(job.match_score);
+        const tr = document.createElement('tr');
+        const tdTitle = document.createElement('td');
+        setCellLink(tdTitle, { href: job.url ? String(job.url) : '/pipeline.html', text: title });
+        const tdCompany = document.createElement('td');
+        setCellLink(tdCompany, { href: '/pipeline.html', text: company });
+        const tdScore = document.createElement('td');
+        tdScore.className = 'num';
+        tdScore.textContent = Number.isFinite(score) ? `${Math.round(score)}%` : '--';
+        tr.appendChild(tdTitle);
+        tr.appendChild(tdCompany);
+        tr.appendChild(tdScore);
+        refs.jobsRows.appendChild(tr);
+      }
+    } catch {
+      renderEmptyRow(refs.jobsRows, 'Failed to load jobs.', 3);
+    }
+  };
+
+  const loadEvents = async () => {
+    if (state.loaded.events) return;
+    state.loaded.events = true;
+    if (!refs.eventsRows) return;
+    try {
+      const events = await fetchJson('/api/events?limit=30');
+      refs.eventsRows.innerHTML = '';
+      const rows = Array.isArray(events) ? events : [];
+      const upcoming = rows
+        .filter((ev) => String(ev.status || '') === 'pending')
+        .slice(0, 12);
+      if (!upcoming.length) {
+        renderEmptyRow(refs.eventsRows, 'No upcoming events.', 3);
+        return;
+      }
+      for (const ev of upcoming) {
+        const title = String(ev.title || 'Event');
+        const dateText = ev.event_date ? formatDate(ev.event_date) : '--';
+        const delta = daysUntil(ev.event_date);
+        const deltaText = delta == null ? '--' : delta <= 0 ? '0d' : `${delta}d`;
+        const tr = document.createElement('tr');
+        const tdTitle = document.createElement('td');
+        setCellLink(tdTitle, { href: '/pipeline.html', text: title });
+        const tdDate = document.createElement('td');
+        tdDate.textContent = dateText;
+        const tdIn = document.createElement('td');
+        tdIn.className = 'num';
+        tdIn.textContent = deltaText;
+        tr.appendChild(tdTitle);
+        tr.appendChild(tdDate);
+        tr.appendChild(tdIn);
+        refs.eventsRows.appendChild(tr);
+      }
+    } catch {
+      renderEmptyRow(refs.eventsRows, 'Failed to load events.', 3);
+    }
+  };
+
+  const loadRuns = async () => {
+    if (state.loaded.runs) return;
+    state.loaded.runs = true;
+    if (!refs.runsRows) return;
+    try {
+      const runs = await fetchJson('/api/automation/history?limit=12');
+      refs.runsRows.innerHTML = '';
+      const rows = Array.isArray(runs) ? runs : [];
+      if (!rows.length) {
+        renderEmptyRow(refs.runsRows, 'No runs yet.', 4);
+        return;
+      }
+      for (const run of rows.slice(0, 12)) {
+        const tr = document.createElement('tr');
+        const tdRun = document.createElement('td');
+        setCellLink(tdRun, { href: `/automation-run.html?id=${run.id}`, text: `#${run.id}` });
+        const tdProfile = document.createElement('td');
+        tdProfile.textContent = String(run.profile || '--');
+        const tdStatus = document.createElement('td');
+        tdStatus.textContent = String(run.status || '--');
+        const tdWhen = document.createElement('td');
+        tdWhen.className = 'num';
+        tdWhen.textContent = run.started_at ? formatDate(run.started_at) : '--';
+        tr.appendChild(tdRun);
+        tr.appendChild(tdProfile);
+        tr.appendChild(tdStatus);
+        tr.appendChild(tdWhen);
+        refs.runsRows.appendChild(tr);
+      }
+    } catch {
+      renderEmptyRow(refs.runsRows, 'Failed to load runs.', 4);
+    }
+  };
+
+  const loadNextSteps = () => {
+    if (state.loaded.nextSteps) return;
+    state.loaded.nextSteps = true;
+    if (!refs.nextStepsList) return;
+    refs.nextStepsList.innerHTML = '';
+    const li = document.createElement('li');
+    li.className = 'card-item';
+    li.innerHTML = `
+      <a class="card-item-link" href="/dashboard.html">
+        <p class="item-title">Open Command Dashboard</p>
+        <p class="item-meta">Next steps and alerts are generated on the dashboard.</p>
+      </a>
+    `;
+    refs.nextStepsList.appendChild(li);
+  };
+
+  const loadAlerts = () => {
+    if (state.loaded.alerts) return;
+    state.loaded.alerts = true;
+    if (!refs.alertsList) return;
+    refs.alertsList.innerHTML = '';
+    const li = document.createElement('li');
+    li.className = 'card-item';
+    li.innerHTML = `
+      <a class="card-item-link" href="/dashboard.html">
+        <p class="item-title">View Alerts on Dashboard</p>
+        <p class="item-meta">Automation and pipeline alerts are summarized there.</p>
+      </a>
+    `;
+    refs.alertsList.appendChild(li);
+  };
+
+  const bindToggle = (btn, dropdown, onOpen) => {
+    if (!btn || !dropdown) return;
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const nextOpen = !isDropdownOpen(dropdown);
+      closeAll(dropdown);
+      setDropdownOpen(dropdown, nextOpen);
+      if (nextOpen && typeof onOpen === 'function') onOpen();
+    });
+  };
+
+  bindToggle(refs.appsBtn, refs.appsDropdown, loadApps);
+  bindToggle(refs.jobsBtn, refs.jobsDropdown, loadJobs);
+  bindToggle(refs.eventsBtn, refs.eventsDropdown, loadEvents);
+  bindToggle(refs.runsBtn, refs.runsDropdown, loadRuns);
+  bindToggle(refs.nextStepsBtn, refs.nextStepsDropdown, loadNextSteps);
+
+  // Alerts dropdown is triggered by the neo icon cluster.
+  const alertsHost = document.querySelector('#sb-alerts');
+  if (alertsHost && refs.alertsDropdown) {
+    alertsHost.addEventListener('click', (e) => {
+      const icon = e.target?.closest?.('.sb-neo-icon');
+      if (!icon) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const nextOpen = !isDropdownOpen(refs.alertsDropdown);
+      closeAll(refs.alertsDropdown);
+      setDropdownOpen(refs.alertsDropdown, nextOpen);
+      if (nextOpen) loadAlerts();
+    });
+  }
+
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (bar.contains(e.target)) return;
+      closeAll();
+    },
+    true
+  );
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAll();
+  });
+
+  refreshTopline();
 }
 
 let screenshotHotkeyInitialized = false;

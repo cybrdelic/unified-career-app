@@ -82,7 +82,8 @@
   --radius-xl: 16px;
 
   /* Layout */
-  --topbar-h: 68px;
+  --topbar-h: 28px;
+  --statusbar-h: 28px;
   --gutter: 20px;
   --panel-gap: 20px;
 
@@ -145,10 +146,7 @@ body {
 }
 
 /* Dashboard as the north-star: denser, colder, stricter */
-body.page-dashboard {
-  --gutter: 16px;
-  --panel-gap: 16px;
-}
+/* (Keep dashboard spacing tokens defined in ONE place below to avoid cascade confusion.) */
 
 body::before {
   display: none;
@@ -173,39 +171,35 @@ a:hover {
   grid-template-rows: var(--topbar-h) auto minmax(0, 1fr);
 }
 
+/* Dashboard: one-screen mode works best when the status bar is part of the grid
+   (no overlay + no wasted padding). */
+body.page-dashboard.app-shell {
+  grid-template-rows: var(--topbar-h) auto minmax(0, 1fr) var(--statusbar-h);
+}
+
 .topbar {
   position: relative;
   z-index: 100;
   height: var(--topbar-h);
-  background: rgba(245, 246, 248, 0.82);
+  --control-h: 24px;
+  --control-radius: 6px;
+  background: var(--line-700);
   background-image:
-    radial-gradient(520px 220px at var(--gi-x, 50%) 0%, rgba(255, 255, 255, 0.50) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(620px 260px at var(--gi-xi, 50%) 100%, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(245, 246, 248, 0.20) 100%);
+    radial-gradient(420px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(520px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 78%);
   border-bottom: 1px solid var(--line-700);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  box-shadow:
-    inset 0 1px 0 var(--metal-hi),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px rgba(0, 0, 0, 0.06);
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing);
 }
 
 .topbar::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.12) 50%, transparent 100%);
-  pointer-events: none;
+  content: none;
 }
 
 /* Dashboard-only: tighten command surface spacing */
 body.page-dashboard .topbar-inner {
-  gap: 16px;
-  padding: 0 16px;
+  gap: 1px;
+  padding: 0;
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing);
 }
 
@@ -218,8 +212,12 @@ body.page-dashboard #dashboard-status.hero-subtitle {
   align-items: center;
   min-height: 22px;
   padding: 2px 8px;
-  border: 1px solid var(--line-700);
-  background: rgba(255, 255, 255, 0.72);
+  border: 0;
+  background: rgba(255, 255, 255, 0.70);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.0) 78%),
+    radial-gradient(220px 140px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 72%),
+    radial-gradient(280px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
   border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -227,6 +225,16 @@ body.page-dashboard #dashboard-status.hero-subtitle {
   color: var(--ink-300);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    var(--shadow-xs),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+}
+
+body.page-dashboard #dashboard-status.hero-subtitle::after {
+  content: none;
 }
 
 body.page-dashboard #next-steps-dropdown {
@@ -242,9 +250,10 @@ body.page-dashboard #alerts-dropdown {
   width: 100%;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 0 24px;
+  align-items: stretch;
+  gap: 1px;
+  padding: 0;
+  background: var(--line-700);
   max-width: 1920px;
   margin: 0 auto;
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing);
@@ -253,42 +262,35 @@ body.page-dashboard #alerts-dropdown {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  min-height: var(--control-h);
+  gap: 8px;
+  padding: 0 12px;
+  height: 100%;
   text-decoration: none;
-  border: 1px solid var(--line-700);
-  background: rgba(255, 255, 255, 0.58);
+  border: 0;
+  background: var(--surface-900);
   background-image:
-    radial-gradient(220px 150px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.0) 68%),
-    radial-gradient(280px 190px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
-  border-radius: var(--control-radius);
+    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 68%),
+    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.045) 0%, rgba(0, 0, 0, 0.0) 76%);
+  border-radius: 0;
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing), color var(--transition-base) var(--easing);
   position: relative;
   overflow: hidden;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.70),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
     inset 0 -1px 0 rgba(0, 0, 0, 0.04);
 }
 
+/* GI-reactive rim for the brand chip (keep interior calm) */
+.brand::after {
+  content: none;
+}
+
 .brand::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.35) 50%, transparent 100%);
-  opacity: 0;
-  transition: opacity 200ms ease;
+  content: none;
 }
 
 .brand:hover {
-  background: rgba(255, 255, 255, 0.76);
-  border-color: var(--line-600);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.76),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+  background-color: rgba(0, 0, 0, 0.03);
   transform: none;
 }
 
@@ -297,17 +299,18 @@ body.page-dashboard #alerts-dropdown {
 }
 
 .brand-mark {
-  width: 30px;
-  height: 30px;
+  width: var(--control-h);
+  height: var(--control-h);
   display: grid;
   place-items: center;
-  border: 1px solid var(--line-700);
-  background: rgba(0, 0, 0, 0.03);
+  border: 0;
+  background: transparent;
+  background-image: none;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--ink-200);
-  border-radius: 7px;
+  border-radius: 6px;
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing), color var(--transition-base) var(--easing);
   position: relative;
   box-shadow: none;
@@ -315,15 +318,12 @@ body.page-dashboard #alerts-dropdown {
 
 .brand:hover .brand-mark {
   transform: none;
-  border-color: var(--line-600);
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(255, 255, 255, 0.78);
   color: var(--ink-100);
 }
 
 .brand-copy {
-  display: grid;
-  gap: 3px;
-  padding-right: 4px;
+  display: none;
 }
 
 .brand-title {
@@ -360,17 +360,18 @@ body.page-dashboard #alerts-dropdown {
   gap: 0;
   overflow-x: auto;
   scrollbar-width: thin;
-  padding: 2px;
+  padding: 0 6px;
   position: relative;
-  border: 1px solid var(--line-700);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.62);
+  border: 0;
+  border-radius: 0;
+  isolation: isolate;
+  background: var(--surface-900);
   background-image:
-    radial-gradient(340px 220px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.0) 72%),
-    radial-gradient(420px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 68%),
+    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.045) 0%, rgba(0, 0, 0, 0.0) 76%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
 }
 
 .topnav::before {
@@ -382,13 +383,14 @@ body.page-dashboard #alerts-dropdown {
 }
 
 .nav-link {
-  min-height: var(--control-h);
+  height: 100%;
+  min-height: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 12px;
+  padding: 0 10px;
   text-decoration: none;
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
   font-size: 0.86rem;
   font-weight: 600;
@@ -396,7 +398,7 @@ body.page-dashboard #alerts-dropdown {
   color: var(--ink-300);
   white-space: nowrap;
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing), color var(--transition-base) var(--easing);
-  border-radius: 8px;
+  border-radius: 6px;
   position: relative;
   overflow: hidden;
   box-shadow: none;
@@ -407,46 +409,87 @@ body.page-dashboard #alerts-dropdown {
 }
 
 .nav-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.0) 64%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-base) var(--easing);
+}
+
+.nav-link:first-child::before {
   content: none;
 }
 
 .nav-link:hover {
+  border-color: var(--metal-edge);
+  background-color: rgba(0, 0, 0, 0.03);
+  background-image:
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
   color: var(--ink-200);
-  background: rgba(255, 255, 255, 0.85);
   transform: none;
   box-shadow: none;
 }
 
+.nav-link:hover::after {
+  opacity: 1;
+}
+
 .nav-link.active {
   color: var(--ink-100);
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+  border-color: var(--metal-edge);
+  background-color: rgba(0, 0, 0, 0.04);
   transform: none;
+}
+
+.nav-link.active::before {
+  opacity: 0;
 }
 
 .top-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-left: 16px;
-  border-left: 1px solid transparent;
+  gap: 8px;
+  padding: 0 10px;
+  height: 100%;
   position: relative;
+  background: var(--surface-900);
+  background-image:
+    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 68%),
+    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.045) 0%, rgba(0, 0, 0, 0.0) 76%);
+  border-radius: 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing);
 }
 
 .top-actions::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 24px;
-  width: 1px;
-  background: linear-gradient(180deg, transparent 0%, var(--line-700) 50%, transparent 100%);
-  opacity: 0.4;
+  content: none;
+}
+
+/* Header buttons: match status bar button feel */
+.topbar .top-actions .btn {
+  height: 100%;
+  min-height: 0;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  font-size: 0.86rem;
+  letter-spacing: 0.2px;
+}
+
+.topbar .top-actions .btn:hover {
+  border-color: var(--metal-edge);
+  background-color: rgba(0, 0, 0, 0.03);
+  background-image:
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
 }
 
 /* Toolbar buttons: slightly smaller, less “web button” */
@@ -468,28 +511,26 @@ body.page-dashboard #global-refresh-btn {
 
 body.page-dashboard #global-refresh-btn:hover {
   background-color: rgba(0, 0, 0, 0.04);
-  border-color: var(--line-700);
+  border-color: transparent;
 }
 
 .top-actions .btn {
-  background-color: rgba(255, 255, 255, 0.78);
-  background-image:
-    radial-gradient(180px 140px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 66%),
-    radial-gradient(240px 190px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 74%);
-  border: 1px solid var(--line-700);
-  color: var(--ink-200);
-  min-height: 36px;
-  padding: 8px 20px;
+  height: 100%;
+  min-height: 0;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  background-image: none;
+  color: var(--ink-500);
+  font: inherit;
   font-weight: 600;
-  font-size: 0.88rem;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.2px;
+  cursor: pointer;
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing), color var(--transition-base) var(--easing);
-  border-radius: var(--radius-sm);
   position: relative;
   overflow: hidden;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.70),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+  box-shadow: none;
 }
 
 .top-actions .btn::before {
@@ -502,12 +543,12 @@ body.page-dashboard #global-refresh-btn:hover {
 }
 
 .top-actions .btn:hover {
-  border-color: var(--line-600);
-  color: var(--ink-100);
-  background-color: rgba(255, 255, 255, 0.92);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.70),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+  border-color: var(--metal-edge);
+  background-color: rgba(0, 0, 0, 0.03);
+  background-image:
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
+  color: var(--ink-200);
   transform: none;
 }
 
@@ -557,13 +598,20 @@ body.page-dashboard #global-refresh-btn:hover {
   width: var(--control-h);
   height: var(--control-h);
   padding: 0;
-  border: 1px solid transparent;
-  background: transparent;
+  border: 0;
+  background: rgba(255, 255, 255, 0.58);
+  background-image:
+    radial-gradient(160px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(220px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
   border-radius: 50%;
   cursor: pointer;
-  transition: background 200ms cubic-bezier(0.4, 0, 0.2, 1), border-color 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background 200ms cubic-bezier(0.4, 0, 0.2, 1), border-color 200ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
+  box-shadow:
+    var(--shadow-xs),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
 }
 
 .avatar-btn::before {
@@ -576,9 +624,11 @@ body.page-dashboard #global-refresh-btn:hover {
 }
 
 .avatar-btn:hover {
-  border-color: var(--line-700);
-  background: rgba(0, 0, 0, 0.04);
-  box-shadow: none;
+  background: rgba(255, 255, 255, 0.80);
+  box-shadow:
+    var(--shadow-xs),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
   transform: none;
 }
 
@@ -587,9 +637,11 @@ body.page-dashboard #global-refresh-btn:hover {
 }
 
 .avatar-btn.active {
-  border-color: rgba(10, 132, 255, 0.45);
   background: rgba(10, 132, 255, 0.12);
-  box-shadow: none;
+  box-shadow:
+    var(--shadow-xs),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
 }
 
 .avatar-circle {
@@ -717,6 +769,155 @@ body.page-dashboard #global-refresh-btn:hover {
   margin: 0;
   min-width: 0;
   flex-wrap: wrap;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  position: relative;
+  overflow: visible;
+}
+
+.page-headline-line::before {
+  content: none;
+}
+
+.page-headline-line > * {
+  position: relative;
+  z-index: 1;
+}
+
+.page-headline-title {
+  flex: 0 0 auto;
+}
+
+.page-headline-copy {
+  flex: 1 1 auto;
+  min-width: 18ch;
+}
+
+.page-headline-line .hero-subtitle {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* Dashboard: header time controls */
+body.page-dashboard .dash-head-controls {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+body.page-dashboard .dash-head-controls .hero-subtitle {
+  margin-left: 0;
+}
+
+body.page-dashboard .dash-time-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--line-700);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.70);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.0) 78%),
+    radial-gradient(220px 140px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 72%),
+    radial-gradient(280px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+  box-shadow:
+    var(--shadow-xs),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+}
+
+body.page-dashboard .dash-time-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-400);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+body.page-dashboard .dash-time-input {
+  height: 22px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-200);
+  padding: 0 4px;
+  min-width: 132px;
+}
+
+body.page-dashboard .dash-time-select {
+  height: 22px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-200);
+  padding: 0 4px;
+  min-width: 148px;
+}
+
+body.page-dashboard .dash-time-input:focus-visible {
+  outline: 2px solid rgba(59, 130, 246, 0.35);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+body.page-dashboard .dash-time-select:focus-visible {
+  outline: 2px solid rgba(59, 130, 246, 0.35);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+body.page-dashboard .dash-time-btn {
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.42);
+  color: var(--ink-300);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing), color var(--transition-base) var(--easing);
+}
+
+body.page-dashboard .dash-time-btn:hover {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(0, 0, 0, 0.06);
+  color: var(--ink-200);
+}
+
+@media (max-width: 860px) {
+  body.page-dashboard .dash-time-label {
+    display: none;
+  }
+
+  body.page-dashboard .dash-time-input {
+    min-width: 118px;
+  }
+
+  body.page-dashboard .dash-time-select {
+    min-width: 148px;
+  }
+}
+
+@media (min-width: 861px) {
+  .page-headline-copy {
+    padding-left: 0;
+    margin-left: 0;
+  }
 }
 
 .dashboard-header-icons {
@@ -902,8 +1103,14 @@ body.page-dashboard #global-refresh-btn:hover {
   display: flex;
   flex-direction: column;
   padding: var(--gutter);
+  padding-bottom: calc(var(--gutter) + var(--statusbar-h));
   min-height: 0;
   /* Viewport-based layout: fill available space without overflow */
+  overflow: auto;
+}
+
+body.page-dashboard .viewport {
+  padding-bottom: var(--gutter);
 }
 
 .workspace {
@@ -995,17 +1202,24 @@ body.page-dashboard #global-refresh-btn:hover {
 
 /* Analytics cards: reduce chrome, prioritize data */
 .analytics-card .panel-head {
-  border-bottom: 0;
+  margin: 0;
+  padding: 12px 4px 10px;
+  gap: 10px;
+  border: 0;
+  border-radius: 0;
+  position: relative;
   background: transparent;
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.0) 78%),
-    radial-gradient(420px 220px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 72%),
-    radial-gradient(520px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.0) 76%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
-  padding: 14px 16px 10px;
-  gap: 12px;
+  background-image: none;
+  box-shadow: none;
+}
+
+.analytics-card .panel-head::before {
+  display: none;
+}
+
+.analytics-card .panel-head > * {
+  position: relative;
+  z-index: 1;
 }
 
 /* Header layout: title on its own line, then a single compact meta row */
@@ -1899,11 +2113,218 @@ textarea.input-field {
   gap: var(--panel-gap);
 }
 
+/* Dashboard: one-screen command surface (no scrolling) */
+body.page-dashboard {
+  --gutter: 10px;
+  --panel-gap: 10px;
+  --dash-chart-pad: 8px;
+}
+
+body.page-dashboard .viewport {
+  overflow: hidden;
+}
+
+/* Dashboard: reclaim vertical space above the command surface */
+body.page-dashboard .page-headline {
+  padding: 6px var(--gutter);
+  flex-wrap: nowrap;
+}
+
+body.page-dashboard .page-headline-line {
+  padding: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+body.page-dashboard .page-headline-line .hero-subtitle {
+  max-width: 30ch;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.page-dashboard .page-headline-copy {
+  display: none;
+}
+
+body.page-dashboard .dashboard-workspace {
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+}
+
 .dashboard-analytics {
   grid-area: analytics;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: var(--panel-gap);
+}
+
+body.page-dashboard .dashboard-analytics {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'timeline sidebar'
+    'responses sidebar'
+    'actions actions';
+  align-content: stretch;
+  overflow: hidden;
+}
+
+body.page-dashboard .dash-narrative {
+  display: contents;
+}
+
+body.page-dashboard .analytics-card--timeline {
+  grid-area: timeline;
+  min-width: 0;
+  min-height: 0;
+}
+
+body.page-dashboard .analytics-card--responses {
+  grid-area: responses;
+  min-width: 0;
+  min-height: 0;
+}
+
+body.page-dashboard .dash-sidebar {
+  grid-area: sidebar;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  gap: var(--panel-gap);
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+/* Dashboard: layered narrative layout */
+body.page-dashboard .dash-layer {
+  display: grid;
+  gap: var(--panel-gap);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  align-content: stretch;
+}
+
+body.page-dashboard .dash-layer-actions {
+  grid-area: actions;
+}
+
+body.page-dashboard .dash-layer-primary {
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+body.page-dashboard .dash-primary-left {
+  display: grid;
+  grid-template-rows: minmax(0, 0.78fr) minmax(0, 1fr);
+  gap: var(--panel-gap);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+body.page-dashboard .dash-primary-right {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--panel-gap);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+body.page-dashboard .dash-layer-diagnostics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+body.page-dashboard .dash-layer-actions {
+  grid-template-columns: 1fr;
+}
+
+/* Dashboard: narrative breakpoints */
+@media (max-width: 900px) {
+  body.page-dashboard .dashboard-analytics {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'timeline'
+      'responses'
+      'sidebar'
+      'actions';
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  }
+
+  body.page-dashboard .dash-sidebar {
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+}
+
+body.page-dashboard .dash-actions {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+}
+
+body.page-dashboard .dash-actions-title {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+}
+
+body.page-dashboard .dash-actions-inline {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.70);
+  background-image:
+    radial-gradient(320px 200px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(380px 240px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+  box-shadow:
+    var(--shadow-xs),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+}
+
+body.page-dashboard .dash-actions-inline .dash-action-title {
+  font-weight: 650;
+  color: var(--ink-200);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.page-dashboard .dash-actions-inline .dash-action-meta {
+  color: var(--ink-400);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  body.page-dashboard .dash-layer-primary {
+    grid-template-columns: 1fr;
+  }
+
+  body.page-dashboard .dash-layer-diagnostics {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Dashboard: macOS-like grouped sections (avoid “card grid” look) */
@@ -1913,13 +2334,14 @@ body.page-dashboard .dashboard-analytics {
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  overflow: visible;
+  overflow: hidden;
 }
 
-body.page-dashboard .dashboard-analytics > .surface.analytics-card {
+body.page-dashboard .analytics-card.surface {
   border: 0;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
 }
 
 body.page-dashboard .panel::before {
@@ -1928,17 +2350,50 @@ body.page-dashboard .panel::before {
 
 /* Dashboard: 6-up analytics needs compact headers */
 body.page-dashboard .analytics-card .panel-head {
-  padding: 12px 12px 8px;
+  margin: 0;
+  border-radius: 0;
+  padding: 4px 2px 6px;
   gap: 10px;
 }
 
+/* Dashboard: make headers truly single-line (title + KPI) */
+body.page-dashboard .analytics-card .panel-head > div:first-child {
+  row-gap: 2px;
+}
+
+body.page-dashboard .analytics-card .panel-head > div:first-child > .panel-title {
+  flex: 0 1 auto;
+  max-width: 65%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.page-dashboard .analytics-card .panel-kpi {
+  margin: 0;
+  white-space: nowrap;
+}
+
+body.page-dashboard .analytics-card .panel-insight {
+  display: none;
+}
+
 body.page-dashboard .analytics-card .panel-title {
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   letter-spacing: 0.2px;
 }
 
 body.page-dashboard .analytics-card .panel-kpi {
-  font-size: 1.05rem;
+  font-size: 0.98rem;
+}
+
+body.page-dashboard .analytics-card .panel-kpi {
+  margin-top: 2px;
+}
+
+body.page-dashboard .analytics-card .panel-insight {
+  margin-top: 2px;
+  font-size: 0.72rem;
 }
 
 body.page-dashboard .analytics-card .panel-subtitle {
@@ -1951,19 +2406,37 @@ body.page-dashboard .analytics-card .chart-metric {
 }
 
 body.page-dashboard .analytics-card .panel-head {
-  background: transparent;
   border-bottom: 0;
-  padding: 16px 16px 12px;
 }
 
 body.page-dashboard .analytics-card .analytics-chart-container {
   margin: 0;
-  padding: 12px 16px 16px;
+  padding: var(--dash-chart-pad);
   border: 0;
-  border-top: 1px solid rgba(148, 163, 184, 0.10);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  overflow: hidden;
+}
+
+/* Dashboard: severity + signal prioritization */
+body.page-dashboard .analytics-card--responses {
+  position: relative;
+}
+
+body.page-dashboard .analytics-card--responses[data-severity="danger"] {
+  background-image:
+    radial-gradient(420px 240px at var(--gi-x, 35%) var(--gi-y, 35%), rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(520px 300px at 70% 65%, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
+}
+
+body.page-dashboard .analytics-card--responses[data-severity="danger"] .panel-kpi {
+  color: var(--danger-500);
+}
+
+body.page-dashboard .analytics-card--profile[data-signal="slow"] .panel-kpi,
+body.page-dashboard .analytics-card--profile[data-signal="slow"] .chart-metric {
+  color: var(--ink-400);
 }
 
 .analytics-card {
@@ -1975,9 +2448,213 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   isolation: isolate;
 }
 
+/* Dashboard: allow modules to size to viewport; avoid clipping */
+body.page-dashboard .analytics-card {
+  min-height: 0;
+  max-height: none;
+}
+
+body.page-dashboard .analytics-card--timeline {
+  min-height: 0;
+}
+
+/* Dashboard: combined panel (timeline + weekly donut) */
+body.page-dashboard .analytics-card--app-velocity {
+  border: 1px solid var(--line-700);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.70);
+  background-image:
+    radial-gradient(520px 320px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(640px 380px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+  box-shadow:
+    var(--shadow-xs),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+  padding: 8px 10px 10px;
+}
+
+body.page-dashboard .analytics-card--app-velocity .panel-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px;
+  padding: 0 0 6px;
+}
+
+body.page-dashboard .analytics-card--app-velocity .app-velocity-kpi {
+  display: grid;
+  gap: 1px;
+  justify-items: end;
+  align-content: start;
+  min-width: 144px;
+}
+
+body.page-dashboard .analytics-card--app-velocity .app-velocity-copy {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--ink-400);
+  font-family: var(--font-mono);
+}
+
+body.page-dashboard .analytics-card--app-velocity .app-velocity-charts {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 160px) minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  padding: 2px 0 8px;
+}
+
+body.page-dashboard .analytics-card--app-velocity .app-velocity-chart {
+  margin: 0;
+  min-height: 0;
+}
+
+body.page-dashboard .analytics-card--app-velocity .app-velocity-chart--weekly,
+body.page-dashboard .analytics-card--app-velocity .app-velocity-chart--timeline {
+  height: 100%;
+  max-height: none;
+}
+
+body.page-dashboard .analytics-card--app-velocity .analytics-chart-container {
+  margin: 0;
+  padding: 6px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.62);
+  background-image:
+    radial-gradient(320px 220px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 70%),
+    radial-gradient(360px 240px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.0) 76%);
+  box-shadow:
+    var(--shadow-xs),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+}
+
+/* In the combined panel, the timeline column is wide; anchor the SVG left so it doesn't look like a gap */
+body.page-dashboard .analytics-card--app-velocity .app-velocity-chart--timeline.analytics-chart-container {
+  justify-content: flex-start;
+}
+
+body.page-dashboard .analytics-card--app-velocity .analytics-chart {
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  height: 100%;
+}
+
+body.page-dashboard .analytics-card--app-velocity .app-velocity-chart--timeline .analytics-chart {
+  justify-content: flex-start;
+}
+
+body.page-dashboard .analytics-card--app-velocity #analytics-timeline svg {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+body.page-dashboard .analytics-card--app-velocity .analytics-donut-chart svg {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+
+/* Dashboard: charts should use the space the layout allocates (avoid tiny fixed SVGs floating in large boxes). */
+body.page-dashboard .analytics-donut-chart svg,
+body.page-dashboard .analytics-pie-chart svg,
+body.page-dashboard .analytics-funnel-chart svg,
+body.page-dashboard .analytics-line-chart svg,
+body.page-dashboard .analytics-bar-chart svg,
+body.page-dashboard .analytics-progress-chart svg {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+
+body.page-dashboard .analytics-card--app-velocity .app-velocity-insights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.70);
+  background-image:
+    radial-gradient(420px 220px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 72%),
+    radial-gradient(520px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+  box-shadow:
+    var(--shadow-xs),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+}
+
+body.page-dashboard .analytics-card--app-velocity .app-velocity-insight {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+body.page-dashboard .analytics-card--app-velocity .app-velocity-insight-title {
+  font-family: var(--font-mono);
+  font-size: 0.70rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+}
+
+body.page-dashboard .analytics-card--app-velocity .app-velocity-insight-copy {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--ink-200);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+@media (max-width: 900px) {
+  body.page-dashboard .analytics-card--app-velocity .panel-head {
+    grid-template-columns: 1fr;
+  }
+
+  body.page-dashboard .analytics-card--app-velocity .app-velocity-kpi {
+    justify-items: start;
+    min-width: 0;
+  }
+
+  body.page-dashboard .analytics-card--app-velocity .app-velocity-charts {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 0.78fr) minmax(0, 1fr);
+  }
+}
+
+/* Dashboard: legends cost too much vertical space in one-screen mode */
+body.page-dashboard .chart-legend {
+  display: none;
+}
+
+@media (max-height: 820px) {
+  body.page-dashboard {
+    --gutter: 8px;
+    --panel-gap: 8px;
+  }
+
+  body.page-dashboard .analytics-card .panel-insight {
+    display: none;
+  }
+}
+
 /* Dashboard charts use soft outer shadows; don't clip them */
 body.page-dashboard .analytics-card {
-  overflow: visible;
+  overflow: hidden;
 }
 
 .analytics-chart-container {
@@ -1992,18 +2669,27 @@ body.page-dashboard .analytics-card {
   flex-wrap: nowrap;
   overflow: hidden;
   background: transparent;
-  border: 1px solid rgba(148, 163, 184, 0.10);
-  border-radius: var(--radius-md);
+  border: 0;
+  border-radius: 0;
   box-shadow: none;
 }
 
 body.page-dashboard .analytics-chart-container {
-  overflow: visible;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
-/* Allow the funnel SVG drop-shadows to render without being clipped */
+/* Dashboard: never allow charts to bleed across panels */
 body.page-dashboard .analytics-chart-container.is-funnel {
-  overflow: visible;
+  overflow: hidden;
+}
+
+body.page-dashboard .analytics-funnel-chart,
+body.page-dashboard .analytics-line-chart {
+  overflow: hidden;
 }
 
 /* Ranked lists inside chart containers */
@@ -3438,15 +4124,11 @@ body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .li
 }
 
 @media (max-width: 1200px) {
-  .dashboard-analytics {
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  }
+  /* dashboard layout handled by dash-layer breakpoints */
 }
 
 @media (max-width: 768px) {
-  .dashboard-analytics {
-    grid-template-columns: 1fr;
-  }
+  /* dashboard layout handled by dash-layer breakpoints */
 
 
 
@@ -3472,7 +4154,8 @@ body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .li
   }
 }
 
-@media (max-width: 420px) {
+/* One-screen dashboard needs 2-column until truly narrow; stacking at 1100px breaks fit */
+@media (max-width: 900px) {
   .chart-legend:not(:empty) {
     grid-template-columns: 1fr;
   }
@@ -3480,6 +4163,12 @@ body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .li
 
 .panel-automation {
   grid-area: automation;
+}
+
+@media (max-width: 560px) {
+  body.page-dashboard .page-headline-line .hero-subtitle {
+    display: none;
+  }
 }
 
 .dashboard-workspace .panel-insights {
@@ -5122,11 +5811,20 @@ body.tinder-mode .tinder-mode-shell {
     --panel-gap: 8px;
   }
 
+  .app-shell {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .topbar {
+    height: auto;
+  }
+
   .topbar-inner {
     grid-template-columns: 1fr;
     align-items: start;
     gap: 4px;
     padding: 6px;
+    min-height: 0;
   }
 
   .brand {
@@ -5136,11 +5834,18 @@ body.tinder-mode .tinder-mode-shell {
 
   .topnav {
     width: 100%;
+    -webkit-overflow-scrolling: touch;
   }
 
   .top-actions {
     width: 100%;
     justify-content: flex-end;
+    padding-left: 0;
+    gap: 8px;
+  }
+
+  .top-actions::before {
+    content: none;
   }
 
   .workflow-rail {
@@ -5912,7 +6617,7 @@ svg path[data-label]:hover {
   display: flex;
   align-items: center;
   gap: 1px;
-  height: 28px;
+  height: var(--statusbar-h);
   border-top: 1px solid var(--line-700);
   background: var(--line-700);
   background-image:
@@ -5922,6 +6627,15 @@ svg path[data-label]:hover {
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
   overflow: visible;
+}
+
+/* Dashboard: status bar is part of the grid (no overlay) */
+body.page-dashboard .status-bar {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  right: auto;
+  width: 100%;
 }
 
 .status-bar-segment {
@@ -5986,6 +6700,63 @@ svg path[data-label]:hover {
   letter-spacing: 0.2px;
   cursor: pointer;
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing), color var(--transition-base) var(--easing);
+}
+
+/* ==================== Debug Mode (layout inspection) ==================== */
+
+body.debug-mode [data-debug-label] {
+  outline: 1px dashed var(--blue-500);
+  outline-offset: -1px;
+  position: relative;
+}
+
+body.debug-mode [data-debug-label]::before {
+  content: attr(data-debug-label);
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateY(-100%);
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-100);
+  background: var(--overlay-900);
+  border: 1px solid var(--metal-edge);
+  box-shadow: var(--overlay-shadow);
+  opacity: 0.92;
+  pointer-events: none;
+  z-index: 20000;
+  white-space: nowrap;
+}
+
+body.debug-mode [data-debug-kind="shell"] {
+  outline-color: var(--cyan-500);
+}
+
+body.debug-mode [data-debug-kind="layout"] {
+  outline-color: var(--teal-500);
+}
+
+body.debug-mode [data-debug-kind="panel"] {
+  outline-color: var(--warn-500);
+}
+
+body.debug-mode [data-debug-kind="chart"] {
+  outline-color: var(--blue-500);
+}
+
+/* Debug buttons in header */
+.top-actions .btn.debug-toggle.is-on {
+  border-color: var(--metal-edge);
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.top-actions .btn.debug-copy[disabled] {
+  opacity: 0.65;
+  cursor: default;
 }
 
 .status-bar .sb-action-btn:hover {
@@ -6495,7 +7266,4 @@ svg path[data-label]:hover {
   letter-spacing: 0.3px;
 }
 
-/* add bottom padding to the page so content isn't hidden behind the bar */
-body.page-dashboard {
-  padding-bottom: 34px;
-}
+/* Dashboard: status bar is in the app-shell grid; no extra body padding needed. */

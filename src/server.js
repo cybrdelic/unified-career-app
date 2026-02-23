@@ -1635,11 +1635,105 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(PUBLIC_DIR));
 
-app.get('/api/summary', (_req, res) => {
-  const appCount = db.prepare('SELECT COUNT(*) AS count FROM applications').get().count;
-  const companyCount = db.prepare('SELECT COUNT(*) AS count FROM companies').get().count;
-  const jobsCount = db.prepare('SELECT COUNT(*) AS count FROM jobs').get().count;
-  const projectCount = db.prepare('SELECT COUNT(*) AS count FROM projects').get().count;
+function parseIsoDateOnly(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  // Expect YYYY-MM-DD (date-only). Keep it date-only so SQLite datetime() can parse it.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+  return raw;
+}
+
+function getDateRangeFromQuery(req) {
+  const start = parseIsoDateOnly(req.query.start);
+  const end = parseIsoDateOnly(req.query.end);
+  if (!start || !end) return null;
+  // Validate order (lexicographic works for YYYY-MM-DD).
+  if (start > end) return { error: 'start must be <= end' };
+  // Use an exclusive end bound (end + 1 day) so callers can treat end as inclusive.
+  return { start, end, endExclusiveSql: `datetime(?, '+1 day')` };
+}
+
+function daysBetweenDateOnlyInclusive(start, end) {
+  try {
+    const s = new Date(`${start}T00:00:00`);
+    const e = new Date(`${end}T00:00:00`);
+    const ms = e.getTime() - s.getTime();
+    const days = Math.floor(ms / (24 * 60 * 60 * 1000)) + 1;
+    return Number.isFinite(days) && days > 0 ? days : 1;
+  } catch {
+    return 1;
+  }
+}
+
+app.get('/api/summary', (req, res) => {
+  const range = getDateRangeFromQuery(req);
+  if (range?.error) {
+    res.status(400).json({ error: range.error });
+    return;
+  }
+
+  const hasRange = Boolean(range);
+  const durationDays = hasRange ? daysBetweenDateOnlyInclusive(range.start, range.end) : 7;
+  const windowLabel = hasRange ? `${durationDays}d` : '7d';
+
+  const prevStart = hasRange
+    ? db.prepare("SELECT date(?, '-' || ? || ' days') AS d").get(range.start, durationDays).d
+    : null;
+  const prevEnd = hasRange
+    ? db.prepare("SELECT date(?, '-1 day') AS d").get(range.start).d
+    : null;
+
+  const appCount = hasRange
+    ? db
+        .prepare(
+          `
+            SELECT COUNT(*) AS count
+            FROM applications
+            WHERE datetime(COALESCE(applied_at, updated_at, created_at)) >= datetime(?)
+              AND datetime(COALESCE(applied_at, updated_at, created_at)) < datetime(?, '+1 day')
+          `
+        )
+        .get(range.start, range.end).count
+    : db.prepare('SELECT COUNT(*) AS count FROM applications').get().count;
+
+  const companyCount = hasRange
+    ? db
+        .prepare(
+          `
+            SELECT COUNT(*) AS count
+            FROM companies
+            WHERE datetime(created_at) >= datetime(?)
+              AND datetime(created_at) < datetime(?, '+1 day')
+          `
+        )
+        .get(range.start, range.end).count
+    : db.prepare('SELECT COUNT(*) AS count FROM companies').get().count;
+
+  const jobsCount = hasRange
+    ? db
+        .prepare(
+          `
+            SELECT COUNT(*) AS count
+            FROM jobs
+            WHERE datetime(collected_at) >= datetime(?)
+              AND datetime(collected_at) < datetime(?, '+1 day')
+          `
+        )
+        .get(range.start, range.end).count
+    : db.prepare('SELECT COUNT(*) AS count FROM jobs').get().count;
+
+  const projectCount = hasRange
+    ? db
+        .prepare(
+          `
+            SELECT COUNT(*) AS count
+            FROM projects
+            WHERE datetime(COALESCE(last_commit_at, updated_at, created_at)) >= datetime(?)
+              AND datetime(COALESCE(last_commit_at, updated_at, created_at)) < datetime(?, '+1 day')
+          `
+        )
+        .get(range.start, range.end).count
+    : db.prepare('SELECT COUNT(*) AS count FROM projects').get().count;
   const upcomingEvents = db
     .prepare(`
       SELECT COUNT(*) AS count
@@ -1649,105 +1743,245 @@ app.get('/api/summary', (_req, res) => {
         AND datetime(event_date) <= datetime('now', '+14 days')
     `)
     .get().count;
-  const appStatus = db
-    .prepare(`
-      SELECT status, COUNT(*) AS count
-      FROM applications
-      GROUP BY status
-      ORDER BY count DESC
-    `)
-    .all();
+  const appStatus = hasRange
+    ? db
+        .prepare(
+          `
+            SELECT status, COUNT(*) AS count
+            FROM applications
+            WHERE datetime(COALESCE(applied_at, updated_at, created_at)) >= datetime(?)
+              AND datetime(COALESCE(applied_at, updated_at, created_at)) < datetime(?, '+1 day')
+            GROUP BY status
+            ORDER BY count DESC
+          `
+        )
+        .all(range.start, range.end)
+    : db
+        .prepare(
+          `
+            SELECT status, COUNT(*) AS count
+            FROM applications
+            GROUP BY status
+            ORDER BY count DESC
+          `
+        )
+        .all();
 
-  const applicationTrendRow = db
-    .prepare(`
-      SELECT
-        SUM(
-          CASE
-            WHEN datetime(COALESCE(applied_at, updated_at, created_at)) >= datetime('now', '-7 days')
-            THEN 1 ELSE 0
-          END
-        ) AS current_count,
-        SUM(
-          CASE
-            WHEN datetime(COALESCE(applied_at, updated_at, created_at)) >= datetime('now', '-14 days')
-              AND datetime(COALESCE(applied_at, updated_at, created_at)) < datetime('now', '-7 days')
-            THEN 1 ELSE 0
-          END
-        ) AS previous_count
-      FROM applications
-    `)
-    .get();
+  const applicationTrendRow = hasRange
+    ? db
+        .prepare(
+          `
+            SELECT
+              SUM(
+                CASE
+                  WHEN datetime(COALESCE(applied_at, updated_at, created_at)) >= datetime(?)
+                    AND datetime(COALESCE(applied_at, updated_at, created_at)) < datetime(?, '+1 day')
+                  THEN 1 ELSE 0
+                END
+              ) AS current_count,
+              SUM(
+                CASE
+                  WHEN datetime(COALESCE(applied_at, updated_at, created_at)) >= datetime(?)
+                    AND datetime(COALESCE(applied_at, updated_at, created_at)) < datetime(?, '+1 day')
+                  THEN 1 ELSE 0
+                END
+              ) AS previous_count
+            FROM applications
+          `
+        )
+        .get(range.start, range.end, prevStart, prevEnd)
+    : db
+        .prepare(
+          `
+            SELECT
+              SUM(
+                CASE
+                  WHEN datetime(COALESCE(applied_at, updated_at, created_at)) >= datetime('now', '-7 days')
+                  THEN 1 ELSE 0
+                END
+              ) AS current_count,
+              SUM(
+                CASE
+                  WHEN datetime(COALESCE(applied_at, updated_at, created_at)) >= datetime('now', '-14 days')
+                    AND datetime(COALESCE(applied_at, updated_at, created_at)) < datetime('now', '-7 days')
+                  THEN 1 ELSE 0
+                END
+              ) AS previous_count
+            FROM applications
+          `
+        )
+        .get();
 
-  const companyTrendRow = db
-    .prepare(`
-      SELECT
-        SUM(CASE WHEN datetime(created_at) >= datetime('now', '-7 days') THEN 1 ELSE 0 END) AS current_count,
-        SUM(
-          CASE
-            WHEN datetime(created_at) >= datetime('now', '-14 days')
-              AND datetime(created_at) < datetime('now', '-7 days')
-            THEN 1 ELSE 0
-          END
-        ) AS previous_count
-      FROM companies
-    `)
-    .get();
+  const companyTrendRow = hasRange
+    ? db
+        .prepare(
+          `
+            SELECT
+              SUM(
+                CASE
+                  WHEN datetime(created_at) >= datetime(?)
+                    AND datetime(created_at) < datetime(?, '+1 day')
+                  THEN 1 ELSE 0
+                END
+              ) AS current_count,
+              SUM(
+                CASE
+                  WHEN datetime(created_at) >= datetime(?)
+                    AND datetime(created_at) < datetime(?, '+1 day')
+                  THEN 1 ELSE 0
+                END
+              ) AS previous_count
+            FROM companies
+          `
+        )
+        .get(range.start, range.end, prevStart, prevEnd)
+    : db
+        .prepare(
+          `
+            SELECT
+              SUM(CASE WHEN datetime(created_at) >= datetime('now', '-7 days') THEN 1 ELSE 0 END) AS current_count,
+              SUM(
+                CASE
+                  WHEN datetime(created_at) >= datetime('now', '-14 days')
+                    AND datetime(created_at) < datetime('now', '-7 days')
+                  THEN 1 ELSE 0
+                END
+              ) AS previous_count
+            FROM companies
+          `
+        )
+        .get();
 
-  const jobsTrendRow = db
-    .prepare(`
-      SELECT
-        SUM(CASE WHEN datetime(collected_at) >= datetime('now', '-7 days') THEN 1 ELSE 0 END) AS current_count,
-        SUM(
-          CASE
-            WHEN datetime(collected_at) >= datetime('now', '-14 days')
-              AND datetime(collected_at) < datetime('now', '-7 days')
-            THEN 1 ELSE 0
-          END
-        ) AS previous_count
-      FROM jobs
-    `)
-    .get();
+  const jobsTrendRow = hasRange
+    ? db
+        .prepare(
+          `
+            SELECT
+              SUM(
+                CASE
+                  WHEN datetime(collected_at) >= datetime(?)
+                    AND datetime(collected_at) < datetime(?, '+1 day')
+                  THEN 1 ELSE 0
+                END
+              ) AS current_count,
+              SUM(
+                CASE
+                  WHEN datetime(collected_at) >= datetime(?)
+                    AND datetime(collected_at) < datetime(?, '+1 day')
+                  THEN 1 ELSE 0
+                END
+              ) AS previous_count
+            FROM jobs
+          `
+        )
+        .get(range.start, range.end, prevStart, prevEnd)
+    : db
+        .prepare(
+          `
+            SELECT
+              SUM(CASE WHEN datetime(collected_at) >= datetime('now', '-7 days') THEN 1 ELSE 0 END) AS current_count,
+              SUM(
+                CASE
+                  WHEN datetime(collected_at) >= datetime('now', '-14 days')
+                    AND datetime(collected_at) < datetime('now', '-7 days')
+                  THEN 1 ELSE 0
+                END
+              ) AS previous_count
+            FROM jobs
+          `
+        )
+        .get();
 
-  const projectsTrendRow = db
-    .prepare(`
-      SELECT
-        SUM(
-          CASE
-            WHEN datetime(COALESCE(last_commit_at, updated_at, created_at)) >= datetime('now', '-7 days')
-            THEN 1 ELSE 0
-          END
-        ) AS current_count,
-        SUM(
-          CASE
-            WHEN datetime(COALESCE(last_commit_at, updated_at, created_at)) >= datetime('now', '-14 days')
-              AND datetime(COALESCE(last_commit_at, updated_at, created_at)) < datetime('now', '-7 days')
-            THEN 1 ELSE 0
-          END
-        ) AS previous_count
-      FROM projects
-    `)
-    .get();
+  const projectsTrendRow = hasRange
+    ? db
+        .prepare(
+          `
+            SELECT
+              SUM(
+                CASE
+                  WHEN datetime(COALESCE(last_commit_at, updated_at, created_at)) >= datetime(?)
+                    AND datetime(COALESCE(last_commit_at, updated_at, created_at)) < datetime(?, '+1 day')
+                  THEN 1 ELSE 0
+                END
+              ) AS current_count,
+              SUM(
+                CASE
+                  WHEN datetime(COALESCE(last_commit_at, updated_at, created_at)) >= datetime(?)
+                    AND datetime(COALESCE(last_commit_at, updated_at, created_at)) < datetime(?, '+1 day')
+                  THEN 1 ELSE 0
+                END
+              ) AS previous_count
+            FROM projects
+          `
+        )
+        .get(range.start, range.end, prevStart, prevEnd)
+    : db
+        .prepare(
+          `
+            SELECT
+              SUM(
+                CASE
+                  WHEN datetime(COALESCE(last_commit_at, updated_at, created_at)) >= datetime('now', '-7 days')
+                  THEN 1 ELSE 0
+                END
+              ) AS current_count,
+              SUM(
+                CASE
+                  WHEN datetime(COALESCE(last_commit_at, updated_at, created_at)) >= datetime('now', '-14 days')
+                    AND datetime(COALESCE(last_commit_at, updated_at, created_at)) < datetime('now', '-7 days')
+                  THEN 1 ELSE 0
+                END
+              ) AS previous_count
+            FROM projects
+          `
+        )
+        .get();
 
-  const calendarLoadTrendRow = db
-    .prepare(`
-      SELECT
-        SUM(
-          CASE
-            WHEN datetime(event_date) >= datetime('now')
-              AND datetime(event_date) < datetime('now', '+14 days')
-            THEN 1 ELSE 0
-          END
-        ) AS current_count,
-        SUM(
-          CASE
-            WHEN datetime(event_date) >= datetime('now', '-14 days')
-              AND datetime(event_date) < datetime('now')
-            THEN 1 ELSE 0
-          END
-        ) AS previous_count
-      FROM events
-    `)
-    .get();
+  const calendarLoadTrendRow = hasRange
+    ? db
+        .prepare(
+          `
+            SELECT
+              SUM(
+                CASE
+                  WHEN datetime(event_date) >= datetime(?)
+                    AND datetime(event_date) < datetime(?, '+1 day')
+                  THEN 1 ELSE 0
+                END
+              ) AS current_count,
+              SUM(
+                CASE
+                  WHEN datetime(event_date) >= datetime(?)
+                    AND datetime(event_date) < datetime(?, '+1 day')
+                  THEN 1 ELSE 0
+                END
+              ) AS previous_count
+            FROM events
+          `
+        )
+        .get(range.start, range.end, prevStart, prevEnd)
+    : db
+        .prepare(
+          `
+            SELECT
+              SUM(
+                CASE
+                  WHEN datetime(event_date) >= datetime('now')
+                    AND datetime(event_date) < datetime('now', '+14 days')
+                  THEN 1 ELSE 0
+                END
+              ) AS current_count,
+              SUM(
+                CASE
+                  WHEN datetime(event_date) >= datetime('now', '-14 days')
+                    AND datetime(event_date) < datetime('now')
+                  THEN 1 ELSE 0
+                END
+              ) AS previous_count
+            FROM events
+          `
+        )
+        .get();
 
   res.json({
     applications: appCount,
@@ -1756,19 +1990,28 @@ app.get('/api/summary', (_req, res) => {
     projects: projectCount,
     upcomingEvents,
     applicationStatus: appStatus,
+    ...(hasRange
+      ? {
+          range: {
+            start: range.start,
+            end: range.end,
+            days: durationDays
+          }
+        }
+      : {}),
     trends: {
       applications: buildTrend(
         applicationTrendRow?.current_count,
         applicationTrendRow?.previous_count,
-        '7d'
+        windowLabel
       ),
-      companies: buildTrend(companyTrendRow?.current_count, companyTrendRow?.previous_count, '7d'),
-      jobs: buildTrend(jobsTrendRow?.current_count, jobsTrendRow?.previous_count, '7d'),
-      projects: buildTrend(projectsTrendRow?.current_count, projectsTrendRow?.previous_count, '7d'),
+      companies: buildTrend(companyTrendRow?.current_count, companyTrendRow?.previous_count, windowLabel),
+      jobs: buildTrend(jobsTrendRow?.current_count, jobsTrendRow?.previous_count, windowLabel),
+      projects: buildTrend(projectsTrendRow?.current_count, projectsTrendRow?.previous_count, windowLabel),
       calendarLoad: buildTrend(
         calendarLoadTrendRow?.current_count,
         calendarLoadTrendRow?.previous_count,
-        '14d'
+        hasRange ? windowLabel : '14d'
       )
     }
   });
@@ -1777,6 +2020,11 @@ app.get('/api/summary', (_req, res) => {
 app.get('/api/applications', (req, res) => {
   const status = req.query.status ? String(req.query.status) : null;
   const limit = Number(req.query.limit || 200);
+  const range = getDateRangeFromQuery(req);
+  if (range?.error) {
+    res.status(400).json({ error: range.error });
+    return;
+  }
 
   let query = `
     SELECT
@@ -1801,13 +2049,25 @@ app.get('/api/applications', (req, res) => {
   `;
   const params = [];
 
+  const whereParts = [];
   if (status && status !== 'all') {
-    query += ' WHERE a.status = ?';
+    whereParts.push('a.status = ?');
     params.push(status);
   }
 
+  if (range) {
+    whereParts.push(
+      "datetime(COALESCE(a.applied_at, a.updated_at, a.created_at)) >= datetime(?) AND datetime(COALESCE(a.applied_at, a.updated_at, a.created_at)) < datetime(?, '+1 day')"
+    );
+    params.push(range.start, range.end);
+  }
+
+  if (whereParts.length) {
+    query += ` WHERE ${whereParts.join(' AND ')}`;
+  }
+
   query += ' ORDER BY datetime(COALESCE(a.applied_at, a.updated_at, a.created_at)) DESC LIMIT ?';
-  params.push(Number.isFinite(limit) ? Math.max(1, Math.min(limit, 500)) : 200);
+  params.push(Number.isFinite(limit) ? Math.max(1, Math.min(limit, 5000)) : 200);
 
   const rows = db
     .prepare(query)
@@ -2092,7 +2352,7 @@ app.delete('/api/social-signals/:id', (req, res) => {
 
 app.get('/api/jobs', (req, res) => {
   const limitInput = Number(req.query.limit || 100);
-  const limit = Number.isFinite(limitInput) ? Math.max(1, Math.min(limitInput, 500)) : 100;
+  const limit = Number.isFinite(limitInput) ? Math.max(1, Math.min(limitInput, 2000)) : 100;
   const mode = String(req.query.mode || '').trim().toLowerCase();
   const personalizeValue = String(req.query.personalize || '').trim().toLowerCase();
   const intelligenceValue = String(req.query.intelligence || '').trim().toLowerCase();
@@ -2120,17 +2380,41 @@ app.get('/api/jobs', (req, res) => {
       ? Math.max(limit, Math.min(limit * 4, 1800), 260)
       : limit;
   const poolLimit = followerSignalsOnly ? Math.max(basePoolLimit, Math.max(limit * 8, 800)) : basePoolLimit;
-  const rows = db
-    .prepare(`
-      SELECT
-        j.*,
-        c.website AS company_website
-      FROM jobs j
-      LEFT JOIN companies c ON c.name = j.company_name
-      ORDER BY COALESCE(match_score, 0) DESC, datetime(collected_at) DESC
-      LIMIT ?
-    `)
-    .all(poolLimit);
+  const range = getDateRangeFromQuery(req);
+  if (range?.error) {
+    res.status(400).json({ error: range.error });
+    return;
+  }
+
+  const rows = range
+    ? db
+        .prepare(
+          `
+            SELECT
+              j.*,
+              c.website AS company_website
+            FROM jobs j
+            LEFT JOIN companies c ON c.name = j.company_name
+            WHERE datetime(collected_at) >= datetime(?)
+              AND datetime(collected_at) < datetime(?, '+1 day')
+            ORDER BY COALESCE(match_score, 0) DESC, datetime(collected_at) DESC
+            LIMIT ?
+          `
+        )
+        .all(range.start, range.end, poolLimit)
+    : db
+        .prepare(
+          `
+            SELECT
+              j.*,
+              c.website AS company_website
+            FROM jobs j
+            LEFT JOIN companies c ON c.name = j.company_name
+            ORDER BY COALESCE(match_score, 0) DESC, datetime(collected_at) DESC
+            LIMIT ?
+          `
+        )
+        .all(poolLimit);
 
   if (intelligence) {
     let ranked = annotateJobsWithIntelligence(rows, { personalize });
@@ -2388,19 +2672,46 @@ app.get('/api/projects', (req, res) => {
 
 app.get('/api/events', (req, res) => {
   const limit = Number(req.query.limit || 100);
-  const rows = db
-    .prepare(`
-      SELECT
-        e.*,
-        a.role,
-        c.name AS company_name
-      FROM events e
-      LEFT JOIN applications a ON a.id = e.application_id
-      LEFT JOIN companies c ON c.id = a.company_id
-      ORDER BY datetime(e.event_date) ASC
-      LIMIT ?
-    `)
-    .all(Number.isFinite(limit) ? Math.max(1, Math.min(limit, 500)) : 100);
+  const range = getDateRangeFromQuery(req);
+  if (range?.error) {
+    res.status(400).json({ error: range.error });
+    return;
+  }
+
+  const cap = Number.isFinite(limit) ? Math.max(1, Math.min(limit, 5000)) : 100;
+  const rows = range
+    ? db
+        .prepare(
+          `
+            SELECT
+              e.*,
+              a.role,
+              c.name AS company_name
+            FROM events e
+            LEFT JOIN applications a ON a.id = e.application_id
+            LEFT JOIN companies c ON c.id = a.company_id
+            WHERE datetime(e.event_date) >= datetime(?)
+              AND datetime(e.event_date) < datetime(?, '+1 day')
+            ORDER BY datetime(e.event_date) ASC
+            LIMIT ?
+          `
+        )
+        .all(range.start, range.end, cap)
+    : db
+        .prepare(
+          `
+            SELECT
+              e.*,
+              a.role,
+              c.name AS company_name
+            FROM events e
+            LEFT JOIN applications a ON a.id = e.application_id
+            LEFT JOIN companies c ON c.id = a.company_id
+            ORDER BY datetime(e.event_date) ASC
+            LIMIT ?
+          `
+        )
+        .all(cap);
   res.json(rows);
 });
 

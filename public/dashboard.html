@@ -52,105 +52,146 @@
       <p class="page-headline-line">
         <span class="page-headline-title">Dashboard</span>
         <span class="page-headline-copy">Quick overview of everything happening right now.</span>
-        <span id="dashboard-status" class="hero-subtitle">Loading...</span>
+        <span class="dash-head-controls" aria-label="Dashboard time controls">
+          <span id="dashboard-status" class="hero-subtitle">Loading...</span>
+          <span class="dash-time-controls" role="group" aria-label="Time period">
+            <label class="dash-time-label" for="dash-preset">Preset</label>
+            <select class="dash-time-select" id="dash-preset">
+              <option value="custom">Custom…</option>
+              <option value="last7">Last 7 days</option>
+              <option value="last30">Last 30 days</option>
+              <option value="last90">Last 90 days</option>
+              <option value="thisMonth">This month</option>
+              <option value="lastMonth">Last month</option>
+              <option value="ytd">Year to date</option>
+              <option value="all">All time</option>
+            </select>
+            <label class="dash-time-label" for="dash-start">From</label>
+            <input class="dash-time-input" id="dash-start" type="date" />
+            <label class="dash-time-label" for="dash-end">To</label>
+            <input class="dash-time-input" id="dash-end" type="date" />
+            <button class="dash-time-btn" id="dash-range-apply" type="button">Apply</button>
+          </span>
+        </span>
       </p>
     </div>
 
     <main class="viewport">
       <section class="workspace dashboard-workspace">
         <div class="dashboard-analytics">
-          <article class="surface panel analytics-card panel-flex">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">Match Quality</h2>
-                <p class="panel-kpi" id="match-kpi">--</p>
-                <p class="panel-insight" id="match-insight"></p>
-                <p class="panel-subtitle">Score distribution across your job radar.</p>
-              </div>
-              <div class="chart-metric" id="match-metric">--</div>
-            </div>
-            <div class="analytics-chart-container">
-              <div id="analytics-match" class="analytics-chart analytics-bar-chart"></div>
-              <ul class="chart-legend" id="match-legend"></ul>
-            </div>
-          </article>
+          <section class="dash-narrative" aria-label="Dashboard Narrative">
+            <article class="surface panel analytics-card panel-flex analytics-card--timeline analytics-card--app-velocity">
+              <div class="panel-head app-velocity-head">
+                <div>
+                  <h2 class="panel-title">Weekly applications</h2>
+                  <p class="panel-kpi" id="timeline-kpi">--</p>
+                  <p class="app-velocity-copy">Output + flow for the selected period.</p>
+                </div>
 
-          <article class="surface panel analytics-card panel-flex">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">Weekly Velocity</h2>
-                <p class="panel-kpi" id="velocity-kpi">--</p>
-                <p class="panel-insight" id="velocity-insight"></p>
-                <p class="panel-subtitle">Activity this week vs last.</p>
+                <div class="app-velocity-kpi">
+                  <p class="panel-kpi" id="velocity-kpi">--</p>
+                  <div class="chart-metric" id="velocity-metric">--</div>
+                </div>
               </div>
-              <div class="chart-metric" id="velocity-metric">--</div>
-            </div>
-            <div class="analytics-chart-container">
-              <div id="analytics-velocity" class="analytics-chart analytics-donut-chart"></div>
-              <ul class="chart-legend" id="velocity-legend"></ul>
-            </div>
-          </article>
 
-          <article class="surface panel analytics-card panel-flex">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">Profile Readiness</h2>
-                <p class="panel-kpi" id="profile-kpi">--</p>
-                <p class="panel-insight" id="profile-insight"></p>
-                <p class="panel-subtitle">Completion status.</p>
-              </div>
-              <div class="chart-metric" id="profile-metric">--%</div>
-            </div>
-            <div class="analytics-chart-container">
-              <div id="analytics-profile" class="analytics-chart analytics-progress-chart"></div>
-              <ul class="chart-legend" id="profile-legend"></ul>
-            </div>
-          </article>
+              <div class="app-velocity-charts">
+                <div class="analytics-chart-container app-velocity-chart app-velocity-chart--weekly">
+                  <div id="analytics-velocity" class="analytics-chart analytics-donut-chart"></div>
+                  <ul class="chart-legend" id="velocity-legend"></ul>
+                </div>
 
-          <article class="surface panel analytics-card panel-flex">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">Job Source Distribution</h2>
-                <p class="panel-kpi" id="sources-kpi">--</p>
-                <p class="panel-insight" id="sources-insight"></p>
-                <p class="panel-subtitle">Where your jobs come from (last 30 days).</p>
+                <div class="analytics-chart-container app-velocity-chart app-velocity-chart--timeline">
+                  <div id="analytics-timeline" class="analytics-chart analytics-line-chart"></div>
+                  <ul class="chart-legend" id="timeline-legend"></ul>
+                </div>
               </div>
-            </div>
-            <div class="analytics-chart-container">
-              <div id="analytics-sources" class="analytics-chart analytics-donut-chart"></div>
-              <ul class="chart-legend" id="sources-legend"></ul>
-            </div>
-          </article>
 
-          <article class="surface panel analytics-card panel-flex">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">Application Timeline</h2>
-                <p class="panel-kpi" id="timeline-kpi">--</p>
-                <p class="panel-insight" id="timeline-insight"></p>
-                <p class="panel-subtitle">Trend over last 30 days.</p>
+              <div class="app-velocity-insights" aria-label="Weekly applications insights">
+                <div class="app-velocity-insight">
+                  <div class="app-velocity-insight-title">Velocity</div>
+                  <p class="app-velocity-insight-copy" id="velocity-insight"></p>
+                </div>
+                <div class="app-velocity-insight">
+                  <div class="app-velocity-insight-title">Flow</div>
+                  <p class="app-velocity-insight-copy" id="timeline-insight"></p>
+                </div>
               </div>
-            </div>
-            <div class="analytics-chart-container">
-              <div id="analytics-timeline" class="analytics-chart analytics-line-chart"></div>
-              <ul class="chart-legend" id="timeline-legend"></ul>
-            </div>
-          </article>
+            </article>
 
-          <article class="surface panel analytics-card panel-flex">
-            <div class="panel-head">
-              <div>
-                <h2 class="panel-title">Response Metrics</h2>
-                <p class="panel-kpi" id="responses-kpi">--</p>
-                <p class="panel-insight" id="responses-insight"></p>
-                <p class="panel-subtitle">Interview & offer progression.</p>
+            <article class="surface panel analytics-card panel-flex analytics-card--responses" data-severity="danger">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Response Metrics</h2>
+                  <p class="panel-kpi" id="responses-kpi">--</p>
+                  <p class="panel-insight" id="responses-insight"></p>
+                  <p class="panel-subtitle">Interview & offer progression.</p>
+                </div>
+              </div>
+              <div class="analytics-chart-container is-funnel">
+                <div id="analytics-responses" class="analytics-chart analytics-funnel-chart"></div>
+                <ul class="chart-legend" id="responses-legend"></ul>
+              </div>
+            </article>
+          </section>
+
+          <aside class="dash-sidebar" aria-label="Health & Inputs">
+            <article class="surface panel analytics-card panel-flex analytics-card--match">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Match Quality</h2>
+                  <p class="panel-kpi" id="match-kpi">--</p>
+                  <p class="panel-insight" id="match-insight"></p>
+                  <p class="panel-subtitle">Score distribution across your job radar.</p>
+                </div>
+                <div class="chart-metric" id="match-metric">--</div>
+              </div>
+              <div class="analytics-chart-container">
+                <div id="analytics-match" class="analytics-chart analytics-bar-chart"></div>
+                <ul class="chart-legend" id="match-legend"></ul>
+              </div>
+            </article>
+
+            <article class="surface panel analytics-card panel-flex analytics-card--profile" data-signal="slow">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Profile Readiness</h2>
+                  <p class="panel-kpi" id="profile-kpi">--</p>
+                  <p class="panel-insight" id="profile-insight"></p>
+                  <p class="panel-subtitle">Completion status.</p>
+                </div>
+                <div class="chart-metric" id="profile-metric">--%</div>
+              </div>
+              <div class="analytics-chart-container">
+                <div id="analytics-profile" class="analytics-chart analytics-progress-chart"></div>
+                <ul class="chart-legend" id="profile-legend"></ul>
+              </div>
+            </article>
+
+            <article class="surface panel analytics-card panel-flex analytics-card--sources">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Job Source Distribution</h2>
+                  <p class="panel-kpi" id="sources-kpi">--</p>
+                  <p class="panel-insight" id="sources-insight"></p>
+                  <p class="panel-subtitle">Where your jobs come from (last 30 days).</p>
+                </div>
+              </div>
+              <div class="analytics-chart-container">
+                <div id="analytics-sources" class="analytics-chart analytics-donut-chart"></div>
+                <ul class="chart-legend" id="sources-legend"></ul>
+              </div>
+            </article>
+          </aside>
+
+          <section class="dash-layer dash-layer-actions" aria-label="Next Actions">
+            <div class="dash-actions">
+              <h2 class="dash-actions-title">Next actions</h2>
+              <div class="dash-actions-inline" role="note">
+                <span class="dash-action-title">No action required</span>
+                <span class="dash-action-meta">System steady — check back after next refresh</span>
               </div>
             </div>
-            <div class="analytics-chart-container is-funnel">
-              <div id="analytics-responses" class="analytics-chart analytics-funnel-chart"></div>
-              <ul class="chart-legend" id="responses-legend"></ul>
-            </div>
-          </article>
+          </section>
         </div>
 
       </section>
@@ -270,5 +311,6 @@
     </footer>
 
     <script type="module" src="/scripts/dashboard.js"></script>
+    <script type="module" src="/scripts/debug.js"></script>
   </body>
 </html>

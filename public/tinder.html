@@ -104,6 +104,120 @@
       </section>
     </main>
 
+    <!-- Status Bar -->
+    <footer class="status-bar" id="status-bar">
+      <div class="status-bar-segment" id="sb-server">
+        <span class="status-bar-label">Server</span>
+        <span id="sb-server-text">--</span>
+      </div>
+
+      <div class="status-bar-segment sb-data" id="sb-data">
+        <button class="sb-action-btn sb-pop-btn" id="apps-btn" type="button" title="Browse applications">
+          <span class="status-bar-label">Apps</span>
+          <span id="sb-apps-count">--</span>
+        </button>
+        <div id="apps-dropdown" class="dropdown-menu dropdown-collapsed sb-table-dropdown" aria-label="Applications">
+          <div class="sb-table-head">Applications</div>
+          <table class="sb-table" role="grid">
+            <thead>
+              <tr>
+                <th scope="col">Company</th>
+                <th scope="col">Stage</th>
+                <th scope="col" class="num">Age</th>
+              </tr>
+            </thead>
+            <tbody id="apps-rows"></tbody>
+          </table>
+        </div>
+        <span class="sb-divider" aria-hidden="true"></span>
+        <button class="sb-action-btn sb-pop-btn" id="jobs-btn" type="button" title="Browse jobs">
+          <span class="status-bar-label">Jobs</span>
+          <span id="sb-jobs-count">--</span>
+        </button>
+        <div id="jobs-dropdown" class="dropdown-menu dropdown-collapsed sb-table-dropdown" aria-label="Jobs">
+          <div class="sb-table-head">Jobs</div>
+          <table class="sb-table" role="grid">
+            <thead>
+              <tr>
+                <th scope="col">Role</th>
+                <th scope="col">Company</th>
+                <th scope="col" class="num">Score</th>
+              </tr>
+            </thead>
+            <tbody id="jobs-rows"></tbody>
+          </table>
+        </div>
+        <span class="sb-divider" aria-hidden="true"></span>
+        <button class="sb-action-btn" id="runs-btn" type="button" title="View recent runs">Runs</button>
+        <div id="runs-dropdown" class="dropdown-menu dropdown-collapsed sb-table-dropdown" aria-label="Runs">
+          <div class="sb-table-head">Runs</div>
+          <table class="sb-table" role="grid">
+            <thead>
+              <tr>
+                <th scope="col">Run</th>
+                <th scope="col">Profile</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="num">When</th>
+              </tr>
+            </thead>
+            <tbody id="runs-rows"></tbody>
+          </table>
+        </div>
+        <span class="sb-divider" aria-hidden="true"></span>
+        <button class="sb-action-btn sb-pop-btn" id="events-btn" type="button" title="Browse events">
+          <span class="status-bar-label">Events</span>
+          <span id="sb-events-count">--</span>
+        </button>
+        <div id="events-dropdown" class="dropdown-menu dropdown-collapsed sb-table-dropdown" aria-label="Events">
+          <div class="sb-table-head">Events</div>
+          <table class="sb-table" role="grid">
+            <thead>
+              <tr>
+                <th scope="col">Event</th>
+                <th scope="col">Date</th>
+                <th scope="col" class="num">In</th>
+              </tr>
+            </thead>
+            <tbody id="events-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="status-bar-segment sb-next" id="sb-next">
+        <button class="sb-action-btn" id="next-steps-btn" type="button" title="View next steps">Next Steps</button>
+        <div id="next-steps-dropdown" class="dropdown-menu dropdown-collapsed">
+          <ul id="next-steps-list" class="card-list"></ul>
+        </div>
+      </div>
+
+      <div class="status-bar-segment sb-alerts" id="sb-alerts" aria-label="Alerts">
+        <button class="sb-neo-icon" data-alert="risk" type="button" title="View issues" aria-label="Issues">
+          <span class="sb-neo-mark" aria-hidden="true"></span>
+          <span class="alert-count" data-alert-type="risk">0</span>
+        </button>
+        <button class="sb-neo-icon" data-alert="opportunity" type="button" title="View opportunities" aria-label="Opportunities">
+          <span class="sb-neo-mark" aria-hidden="true"></span>
+          <span class="alert-count" data-alert-type="opportunity">0</span>
+        </button>
+        <button class="sb-neo-icon" data-alert="warning" type="button" title="View warnings" aria-label="Warnings">
+          <span class="sb-neo-mark" aria-hidden="true"></span>
+          <span class="alert-count" data-alert-type="warning">0</span>
+        </button>
+        <div id="alerts-dropdown" class="dropdown-menu dropdown-collapsed">
+          <ul id="alerts-list" class="card-list"></ul>
+        </div>
+      </div>
+
+      <div class="status-bar-segment" id="sb-automation">
+        <span class="status-bar-label">Automation</span>
+        <span id="sb-automation-text">Automation idle</span>
+      </div>
+      <div class="status-bar-segment" id="sb-refresh">
+        <span id="sb-refresh-text">Last refresh: --</span>
+      </div>
+    </footer>
+
     <script type="module" src="/scripts/tinder.js"></script>
+    <script type="module" src="/scripts/debug.js"></script>
   </body>
 </html>
