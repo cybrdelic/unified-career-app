@@ -50,147 +50,253 @@
 
     <div class="page-headline">
       <p class="page-headline-line">
+        <span class="dash-head-kicker">Control Surface</span>
         <span class="page-headline-title">Dashboard</span>
-        <span class="page-headline-copy">Quick overview of everything happening right now.</span>
-        <span class="dash-head-controls" aria-label="Dashboard time controls">
+        <span class="page-headline-copy">Live operating picture with inference-ready signals and control recommendations.</span>
+        <span class="dash-head-controls" aria-label="Dashboard status">
           <span id="dashboard-status" class="hero-subtitle">Loading...</span>
-          <span class="dash-time-controls" role="group" aria-label="Time period">
-            <label class="dash-time-label" for="dash-preset">Preset</label>
-            <select class="dash-time-select" id="dash-preset">
-              <option value="custom">Custom…</option>
-              <option value="last7">Last 7 days</option>
-              <option value="last30">Last 30 days</option>
-              <option value="last90">Last 90 days</option>
-              <option value="thisMonth">This month</option>
-              <option value="lastMonth">Last month</option>
-              <option value="ytd">Year to date</option>
-              <option value="all">All time</option>
-            </select>
-            <label class="dash-time-label" for="dash-start">From</label>
-            <input class="dash-time-input" id="dash-start" type="date" />
-            <label class="dash-time-label" for="dash-end">To</label>
-            <input class="dash-time-input" id="dash-end" type="date" />
-            <button class="dash-time-btn" id="dash-range-apply" type="button">Apply</button>
-          </span>
         </span>
       </p>
     </div>
 
     <main class="viewport">
       <section class="workspace dashboard-workspace">
-        <div class="dashboard-analytics">
-          <section class="dash-narrative" aria-label="Dashboard Narrative">
-            <article class="surface panel analytics-card panel-flex analytics-card--timeline analytics-card--app-velocity">
-              <div class="panel-head app-velocity-head">
-                <div>
-                  <h2 class="panel-title">Weekly applications</h2>
-                  <p class="panel-kpi" id="timeline-kpi">--</p>
-                  <p class="app-velocity-copy">Output + flow for the selected period.</p>
+        <div class="dashboard-viewport" aria-label="Dashboard viewport">
+          <section class="dash-top-grid ux-shell" aria-label="Dashboard top summary">
+            <article class="surface panel dash-card dash-perf" aria-label="Performance Overview">
+            <header class="dash-card-head">
+              <div class="dash-card-titleblock">
+                <span class="dash-card-kicker">System Overview</span>
+                <h2 class="dash-card-title">Performance Overview</h2>
+                <p class="dash-card-subtitle">Operational overview of applications, pipeline conversion, and profile readiness.</p>
+              </div>
+              <div class="dash-card-controls" aria-label="Dashboard time controls">
+                <span class="dash-pill">Preset</span>
+                <select class="dash-pill dash-pill-select" id="dash-preset" aria-label="Preset">
+                  <option value="custom">Custom…</option>
+                  <option value="last7">Last 7 days</option>
+                  <option value="last30">Last 30 days</option>
+                  <option value="last90">Last 90 days</option>
+                  <option value="thisMonth">This month</option>
+                  <option value="lastMonth">Last month</option>
+                  <option value="ytd">Year to date</option>
+                  <option value="all">All time</option>
+                </select>
+              </div>
+            </header>
+
+            <div class="dash-perf-grid">
+              <div class="dash-perf-main ux-recess recess-l2">
+                <div class="dash-subhead">
+                  <span class="dash-subhead-label">Operational Snapshot</span>
+                  <span class="dash-subhead-meta">Core pipeline outcomes for the selected period</span>
+                </div>
+                <div class="dash-kpi-strip ux-grid-connector" id="perf-kpis" aria-label="Performance KPIs">
+                  <div class="dash-kpi">
+                    <div class="dash-kpi-value" id="perf-applications">--</div>
+                    <div class="dash-kpi-label">Applications</div>
+                    <div class="dash-kpi-delta" id="perf-applications-delta">--</div>
+                  </div>
+                  <div class="dash-kpi">
+                    <div class="dash-kpi-value" id="perf-interviews">--</div>
+                    <div class="dash-kpi-label">Interviews</div>
+                    <div class="dash-kpi-delta" id="perf-interviews-delta">--</div>
+                  </div>
+                  <div class="dash-kpi">
+                    <div class="dash-kpi-value" id="perf-response-rate">--</div>
+                    <div class="dash-kpi-label">Response rate</div>
+                    <div class="dash-kpi-delta" id="perf-response-rate-delta">--</div>
+                  </div>
+                  <div class="dash-kpi">
+                    <div class="dash-kpi-value" id="perf-offers">--</div>
+                    <div class="dash-kpi-label">Offers</div>
+                    <div class="dash-kpi-delta" id="perf-offers-delta">--</div>
+                  </div>
+                  <div class="dash-kpi">
+                    <div class="dash-kpi-value" id="perf-response-time">--</div>
+                    <div class="dash-kpi-label">Time to response</div>
+                    <div class="dash-kpi-delta" id="perf-response-time-delta">--</div>
+                  </div>
+                  <div class="dash-kpi">
+                    <div class="dash-kpi-value" id="perf-active">--</div>
+                    <div class="dash-kpi-label">Active applications in pipeline</div>
+                    <div class="dash-kpi-delta" id="perf-active-delta">--</div>
+                  </div>
                 </div>
 
-                <div class="app-velocity-kpi">
-                  <p class="panel-kpi" id="velocity-kpi">--</p>
-                  <div class="chart-metric" id="velocity-metric">--</div>
+                <div class="dash-metal-divider" aria-hidden="true"></div>
+                <div class="dash-perf-chartwrap" aria-label="Performance timeline">
+                  <div class="dash-chart-head">
+                    <span class="dash-subhead-label">Trendline</span>
+                    <span class="dash-subhead-meta">Applications, responses, interviews, and blended velocity</span>
+                  </div>
+                  <div class="dash-perf-chart">
+                    <div id="analytics-timeline" class="analytics-chart analytics-line-chart"></div>
+                  </div>
+                  <div class="dash-perf-legend" aria-label="Chart legend">
+                    <span class="dash-legend-item"><span class="dash-legend-dot dot-blue"></span>Applications</span>
+                    <span class="dash-legend-item"><span class="dash-legend-dot dot-cyan"></span>Responses</span>
+                    <span class="dash-legend-item"><span class="dash-legend-dot dot-purple"></span>Interviews</span>
+                    <span class="dash-legend-item"><span class="dash-legend-dot dot-ink"></span>Combined</span>
+                  </div>
                 </div>
+
               </div>
 
-              <div class="app-velocity-charts">
-                <div class="analytics-chart-container app-velocity-chart app-velocity-chart--weekly">
-                  <div id="analytics-velocity" class="analytics-chart analytics-donut-chart"></div>
-                  <ul class="chart-legend" id="velocity-legend"></ul>
+              <aside class="dash-perf-mini" aria-label="Pipeline pulse summary">
+                <div class="dash-mini-head">
+                  <div class="dash-mini-titleblock">
+                    <span class="dash-mini-kicker">Control Actions</span>
+                    <h3 class="dash-mini-title">Quick Actions</h3>
+                  </div>
+                  <div class="dash-quick-actions-grid dash-mini-head-actions" role="group" aria-label="Quick actions">
+                    <button class="qa-tile" id="pipeconv-quick-primary" type="button" data-qa-kind="primary" aria-label="Resolve outcomes">
+                      <span class="qa-icon-wrap" aria-hidden="true">
+                        <svg class="qa-icon qa-icon-primary" viewBox="0 0 24 24">
+                          <rect x="6" y="5" width="12" height="15" rx="2.2"></rect>
+                          <path d="M9 5h6M9 12.5l2.1 2.1L15.3 10.4"></path>
+                        </svg>
+                      </span>
+                      <span class="qa-label qa-sr-only">Outcomes</span>
+                    </button>
+                    <button class="qa-tile" id="pipeconv-quick-pipeline" type="button" data-qa-kind="records" aria-label="Review records">
+                      <span class="qa-icon-wrap" aria-hidden="true">
+                        <svg class="qa-icon qa-icon-records" viewBox="0 0 24 24">
+                          <rect x="5" y="4.8" width="11.8" height="14.6" rx="2"></rect>
+                          <path d="M8 8.8h6M8 11.8h6M8 14.8h4.8"></path>
+                          <circle cx="17.5" cy="17.5" r="2.6"></circle>
+                          <path d="M19.4 19.4L21 21"></path>
+                        </svg>
+                      </span>
+                      <span class="qa-label qa-sr-only">Records</span>
+                    </button>
+                    <button class="qa-tile" id="pipeconv-quick-automation" type="button" data-qa-kind="automation" aria-label="Open automations">
+                      <span class="qa-icon-wrap" aria-hidden="true">
+                        <svg class="qa-icon qa-icon-automation" viewBox="0 0 24 24">
+                          <path d="M13.3 2.8L6.6 12h4.5l-1 9.2 7.4-10.2h-4.6z"></path>
+                        </svg>
+                      </span>
+                      <span class="qa-label qa-sr-only">Automations</span>
+                    </button>
+                  </div>
                 </div>
+                <div class="dash-mini-body">
+                  <section class="dash-mini-section dash-mini-section-funnel" aria-label="Pipeline funnel chart">
+                    <div class="dash-mini-funnel ux-recess recess-l2" id="mini-funnel-chart" aria-label="Pipeline funnel snapshot">
+                      <div class="dash-mini-funnel-stage is-applied" data-stage="applied" style="--stage-ratio: 1;">
+                        <span class="dash-mini-funnel-label">Applied</span>
+                        <span class="dash-mini-funnel-track">
+                          <span class="dash-mini-funnel-fill-prev"></span>
+                          <span class="dash-mini-funnel-fill"></span>
+                        </span>
+                        <span class="dash-mini-funnel-metrics">
+                          <span class="dash-mini-funnel-val" id="mini-funnel-applied">--</span>
+                          <span class="dash-mini-funnel-conv" id="mini-funnel-applied-conv">Base</span>
+                        </span>
+                        <span class="dash-mini-funnel-detail" id="mini-funnel-applied-detail">Base stage</span>
+                      </div>
+                      <div class="dash-mini-funnel-stage is-screened" data-stage="screened" style="--stage-ratio: .6;">
+                        <span class="dash-mini-funnel-label">Screened</span>
+                        <span class="dash-mini-funnel-track">
+                          <span class="dash-mini-funnel-fill-prev"></span>
+                          <span class="dash-mini-funnel-fill"></span>
+                        </span>
+                        <span class="dash-mini-funnel-metrics">
+                          <span class="dash-mini-funnel-val" id="mini-funnel-screened">--</span>
+                          <span class="dash-mini-funnel-conv" id="mini-funnel-screened-conv">--</span>
+                        </span>
+                        <span class="dash-mini-funnel-detail" id="mini-funnel-screened-detail">--</span>
+                      </div>
+                      <div class="dash-mini-funnel-stage is-interview" data-stage="interview" style="--stage-ratio: .34;">
+                        <span class="dash-mini-funnel-label">Interview</span>
+                        <span class="dash-mini-funnel-track">
+                          <span class="dash-mini-funnel-fill-prev"></span>
+                          <span class="dash-mini-funnel-fill"></span>
+                        </span>
+                        <span class="dash-mini-funnel-metrics">
+                          <span class="dash-mini-funnel-val" id="mini-funnel-interview">--</span>
+                          <span class="dash-mini-funnel-conv" id="mini-funnel-interview-conv">--</span>
+                        </span>
+                        <span class="dash-mini-funnel-detail" id="mini-funnel-interview-detail">--</span>
+                      </div>
+                      <div class="dash-mini-funnel-stage is-offer" data-stage="offer" style="--stage-ratio: .16;">
+                        <span class="dash-mini-funnel-label">Offer</span>
+                        <span class="dash-mini-funnel-track">
+                          <span class="dash-mini-funnel-fill-prev"></span>
+                          <span class="dash-mini-funnel-fill"></span>
+                        </span>
+                        <span class="dash-mini-funnel-metrics">
+                          <span class="dash-mini-funnel-val" id="mini-funnel-offer">--</span>
+                          <span class="dash-mini-funnel-conv" id="mini-funnel-offer-conv">--</span>
+                        </span>
+                        <span class="dash-mini-funnel-detail" id="mini-funnel-offer-detail">--</span>
+                      </div>
+                    </div>
+                  </section>
 
-                <div class="analytics-chart-container app-velocity-chart app-velocity-chart--timeline">
-                  <div id="analytics-timeline" class="analytics-chart analytics-line-chart"></div>
-                  <ul class="chart-legend" id="timeline-legend"></ul>
+                  <section class="dash-mini-section dash-mini-source ux-recess recess-l2" aria-label="Application source distribution">
+                    <div class="dash-mini-section-head">
+                      <span class="dash-subhead-label">Application Sources</span>
+                      <span class="dash-subhead-meta" id="sources-kpi">--</span>
+                    </div>
+                    <div id="analytics-sources" class="analytics-chart analytics-donut-chart dash-mini-sources-chart" aria-label="Application source donut chart"></div>
+                    <div class="dash-mini-source-foot">
+                      <span class="dash-muted" id="sources-insight">--</span>
+                    </div>
+                  </section>
                 </div>
-              </div>
-
-              <div class="app-velocity-insights" aria-label="Weekly applications insights">
-                <div class="app-velocity-insight">
-                  <div class="app-velocity-insight-title">Velocity</div>
-                  <p class="app-velocity-insight-copy" id="velocity-insight"></p>
-                </div>
-                <div class="app-velocity-insight">
-                  <div class="app-velocity-insight-title">Flow</div>
-                  <p class="app-velocity-insight-copy" id="timeline-insight"></p>
-                </div>
-              </div>
-            </article>
-
-            <article class="surface panel analytics-card panel-flex analytics-card--responses" data-severity="danger">
-              <div class="panel-head">
-                <div>
-                  <h2 class="panel-title">Response Metrics</h2>
-                  <p class="panel-kpi" id="responses-kpi">--</p>
-                  <p class="panel-insight" id="responses-insight"></p>
-                  <p class="panel-subtitle">Interview & offer progression.</p>
-                </div>
-              </div>
-              <div class="analytics-chart-container is-funnel">
-                <div id="analytics-responses" class="analytics-chart analytics-funnel-chart"></div>
-                <ul class="chart-legend" id="responses-legend"></ul>
-              </div>
-            </article>
-          </section>
-
-          <aside class="dash-sidebar" aria-label="Health & Inputs">
-            <article class="surface panel analytics-card panel-flex analytics-card--match">
-              <div class="panel-head">
-                <div>
-                  <h2 class="panel-title">Match Quality</h2>
-                  <p class="panel-kpi" id="match-kpi">--</p>
-                  <p class="panel-insight" id="match-insight"></p>
-                  <p class="panel-subtitle">Score distribution across your job radar.</p>
-                </div>
-                <div class="chart-metric" id="match-metric">--</div>
-              </div>
-              <div class="analytics-chart-container">
-                <div id="analytics-match" class="analytics-chart analytics-bar-chart"></div>
-                <ul class="chart-legend" id="match-legend"></ul>
-              </div>
-            </article>
-
-            <article class="surface panel analytics-card panel-flex analytics-card--profile" data-signal="slow">
-              <div class="panel-head">
-                <div>
-                  <h2 class="panel-title">Profile Readiness</h2>
-                  <p class="panel-kpi" id="profile-kpi">--</p>
-                  <p class="panel-insight" id="profile-insight"></p>
-                  <p class="panel-subtitle">Completion status.</p>
-                </div>
-                <div class="chart-metric" id="profile-metric">--%</div>
-              </div>
-              <div class="analytics-chart-container">
-                <div id="analytics-profile" class="analytics-chart analytics-progress-chart"></div>
-                <ul class="chart-legend" id="profile-legend"></ul>
-              </div>
-            </article>
-
-            <article class="surface panel analytics-card panel-flex analytics-card--sources">
-              <div class="panel-head">
-                <div>
-                  <h2 class="panel-title">Job Source Distribution</h2>
-                  <p class="panel-kpi" id="sources-kpi">--</p>
-                  <p class="panel-insight" id="sources-insight"></p>
-                  <p class="panel-subtitle">Where your jobs come from (last 30 days).</p>
-                </div>
-              </div>
-              <div class="analytics-chart-container">
-                <div id="analytics-sources" class="analytics-chart analytics-donut-chart"></div>
-                <ul class="chart-legend" id="sources-legend"></ul>
-              </div>
-            </article>
-          </aside>
-
-          <section class="dash-layer dash-layer-actions" aria-label="Next Actions">
-            <div class="dash-actions">
-              <h2 class="dash-actions-title">Next actions</h2>
-              <div class="dash-actions-inline" role="note">
-                <span class="dash-action-title">No action required</span>
-                <span class="dash-action-meta">System steady — check back after next refresh</span>
-              </div>
+              </aside>
             </div>
+          </article>
+
+          <article class="surface panel dash-card dash-health dash-pipeconv" aria-label="Action Console">
+            <header class="dash-card-head">
+              <div class="dash-card-titleblock">
+                <span class="dash-card-kicker">Action Layer</span>
+                <h2 class="dash-card-title">Intervention Command Deck</h2>
+                <p class="dash-card-subtitle">Operational priorities, risks, and immediate moves.</p>
+              </div>
+              <div class="dash-card-controls" aria-label="Control mode">
+                <span class="dash-pill">Mode:</span>
+                <span class="dash-pill">Live Ops</span>
+              </div>
+            </header>
+
+            <div class="dash-pipeconv-body" role="group" aria-label="Action console module">
+              <aside class="dash-pipeconv-right ux-recess recess-l3" aria-label="Action console">
+                <div class="dash-pipeconv-panehead">
+                  <span>Action Console</span>
+                  <span class="dash-pipeconv-pane-rail" aria-hidden="true"></span>
+                </div>
+
+                <section class="dash-onboarding" aria-label="Onboarding progress">
+                  <div class="dash-onboarding-head">
+                    <span class="dash-action-plan-head">Onboarding Progress</span>
+                    <span class="dash-onboarding-pct" id="action-onboard-pct">0%</span>
+                  </div>
+                  <div class="dash-onboarding-track" id="action-onboard-track">
+                    <span class="dash-onboarding-fill" id="action-onboard-fill"></span>
+                  </div>
+                  <div class="dash-onboarding-steps" aria-label="Onboarding milestones">
+                    <span class="dash-onboard-step" data-step="agent">Agent Access</span>
+                    <span class="dash-onboard-step" data-step="projects">Project Graph</span>
+                    <span class="dash-onboard-step" data-step="resume">Resume Profile</span>
+                    <span class="dash-onboard-step" data-step="linkedin">LinkedIn</span>
+                    <span class="dash-onboard-step" data-step="github">GitHub</span>
+                    <span class="dash-onboard-step" data-step="imap">IMAP</span>
+                  </div>
+                  <div class="dash-onboarding-note dash-muted" id="action-onboard-status">Awaiting activity.</div>
+                </section>
+                <section class="dash-action-plan dash-activity-history" aria-label="Activity history">
+                  <div class="dash-action-plan-head">Activity History</div>
+                  <ol class="dash-action-list" id="pipeconv-actions">
+                    <li>No activity captured yet.</li>
+                  </ol>
+                </section>
+              </aside>
+            </div>
+          </article>
+
           </section>
         </div>
 

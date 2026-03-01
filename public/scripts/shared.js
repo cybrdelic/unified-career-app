@@ -340,6 +340,8 @@ function initGILighting() {
     '.analytics-line-chart',
     '.analytics-progress-chart',
     '.analytics-funnel-chart',
+    '.dash-mini-funnel',
+    '.dash-mini-funnel-stage',
     '.funnel-stage',
     '.progress-track',
     '.header-icon',
@@ -351,7 +353,29 @@ function initGILighting() {
     '.sb-row-link',
     '.sb-neo-icon',
     '.top-actions .btn',
-    '.avatar-btn'
+    '.avatar-btn',
+    // Depth utility system (dashboard and future pages)
+    '.ux-shell',
+    '.ux-recess',
+    '.ux-well',
+    '.ux-grid-connector',
+    // Core app surfaces
+    '.surface',
+    // Dashboard etched surface cards — need per-element GI tracking for border gradient
+    '.dash-card',
+    '.dash-kpi',
+    '.dash-kpi-strip',
+    '.dash-perf-grid',
+    '.dash-perf-main',
+    '.dash-perf-mini',
+    '.dash-perf-chartwrap',
+    '.dash-mini-healthgrid',
+    '.dash-pipeconv-left',
+    '.dash-pipeconv-right',
+    '.dash-chart-head',
+    '.dash-perf-foot-item',
+    '.dash-mini-healthcell',
+    '.dash-pipeconv-row'
   ].join(', ');
 
   let surfaces = [];
@@ -395,6 +419,26 @@ function initGILighting() {
       el.style.setProperty('--gi-y', `${y}%`);
       el.style.setProperty('--gi-xi', `${xi}%`);
       el.style.setProperty('--gi-yi', `${yi}%`);
+    }
+
+    // Also track on :root so the page surface background follows the cursor.
+    const rvw = window.innerWidth  || document.documentElement.clientWidth;
+    const rvh = window.innerHeight || document.documentElement.clientHeight;
+    if (rvw && rvh) {
+      const rx  = Math.round(clamp01(px / rvw)  * 1000) / 10;
+      const ry  = Math.round(clamp01(py / rvh)  * 1000) / 10;
+      const rxi = Math.round((100 - rx) * 10) / 10;
+      const ryi = Math.round((100 - ry) * 10) / 10;
+      // Global GI vars: any element that doesn't get per-element tracking
+      // still reacts to cursor lighting via inherited custom properties.
+      document.documentElement.style.setProperty('--gi-x', `${rx}%`);
+      document.documentElement.style.setProperty('--gi-y', `${ry}%`);
+      document.documentElement.style.setProperty('--gi-xi', `${rxi}%`);
+      document.documentElement.style.setProperty('--gi-yi', `${ryi}%`);
+      document.documentElement.style.setProperty('--gi-root-x',  `${rx}%`);
+      document.documentElement.style.setProperty('--gi-root-y',  `${ry}%`);
+      document.documentElement.style.setProperty('--gi-root-xi', `${rxi}%`);
+      document.documentElement.style.setProperty('--gi-root-yi', `${ryi}%`);
     }
   };
 

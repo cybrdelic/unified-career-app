@@ -1,0 +1,23 @@
+:root {
+  --bg: #0b0e14;
+  --fg: #e8eef7;
+  --muted: rgba(232, 238, 247, 0.75);
+
+  --panel: rgba(255, 255, 255, 0.06);
+  --panel2: rgba(255, 255, 255, 0.035);
+
+  --content-max: 980px;
+  --content-pad: 28px;
+
+  --radius: 16px;
+  --gap: 16px;
+}
+
+body {
+  background: radial-gradient(1200px 700px at 20% 0%, rgba(100, 140, 255, 0.18), transparent 65%),
+    radial-gradient(900px 600px at 75% 20%, rgba(255, 155, 80, 0.08), transparent 70%),
+    var(--bg);
+  color: var(--fg);
+}
+
+a { color: inherit; }

@@ -1,0 +1,4 @@
+:root {
+  /* Imported tokens (cssops followImports should pull this in). */
+  --content-pad: 36px;
+}

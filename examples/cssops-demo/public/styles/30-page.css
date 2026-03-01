@@ -1,0 +1,19 @@
+body.page-demo {
+  /* Page-scoped token override (often the best real fix). */
+  --content-pad: 22px;
+}
+
+/* Kept here (no @import) so basic tracing still finds it reliably. */
+.workspace {
+  padding: 0 var(--content-pad);
+}
+
+@media (max-width: 820px) {
+  body.page-demo {
+    --content-pad: 14px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

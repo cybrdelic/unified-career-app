@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>cssops demo — gutters + tokens</title>
+
+    <!-- Load order matters (cssops pagePath validates this order). -->
+    <link rel="stylesheet" href="./styles/00-reset.css" />
+    <link rel="stylesheet" href="./styles/10-tokens.css" />
+    <link rel="stylesheet" href="./styles/20-layout.css" />
+    <link rel="stylesheet" href="./styles/30-page.css" />
+
+    <!-- Inline style is last; cssops should treat it as last in cascade for this page. -->
+    <style>
+      /* Toggle this class in the <body> tag to demonstrate a minimal “real fix”. */
+      body.demo-fixed {
+        --content-pad: 12px;
+      }
+    </style>
+  </head>
+
+  <body class="page-demo">
+    <div class="workspace">
+      <header class="top">
+        <div class="kicker">cssops demo</div>
+        <h1 class="title">Diagnose gutters via tokens, load order, and media</h1>
+        <p class="lede">
+          This page intentionally uses a token-driven wrapper (<code>.workspace</code>) to
+          create left/right gutters. The “best fix” is usually overriding the token in the
+          right scope rather than patching many selectors.
+        </p>
+      </header>
+
+      <main class="grid">
+        <section class="panel">
+          <h2>What you should trace</h2>
+          <ul>
+            <li><code>.workspace</code> → <code>padding</code></li>
+            <li><code>:root</code> or <code>body.page-demo</code> → <code>--content-pad</code></li>
+            <li><code>.workspace</code> → <code>max-width</code> (if present)</li>
+          </ul>
+        </section>
+
+        <section class="panel">
+          <h2>Intended “gotcha”</h2>
+          <p>
+            <code>20-layout.css</code> pulls in an <code>@import</code> file that sets
+            <code>--content-pad</code>. Then <code>30-page.css</code> redefines it per-page.
+            Finally, a media query tweaks it for narrow viewports.
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2>Try the minimal fix</h2>
+          <p>
+            Add <code>demo-fixed</code> to the body class list. It overrides
+            <code>--content-pad</code> without touching any layout selectors.
+          </p>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <div class="hint">
+          Tip: Use <code>cssops_trace</code> with <code>pagePath</code> and
+          <code>viewportWidth</code> + <code>onlyActiveMedia</code>.
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

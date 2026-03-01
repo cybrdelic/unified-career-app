@@ -23,6 +23,84 @@ import {
 const refs = {
   status: document.querySelector('#dashboard-status'),
   summaryStats: document.querySelector('#summary-stats'),
+  // Performance Overview (v2)
+  perfApplications: document.querySelector('#perf-applications'),
+  perfApplicationsDelta: document.querySelector('#perf-applications-delta'),
+  perfInterviews: document.querySelector('#perf-interviews'),
+  perfInterviewsDelta: document.querySelector('#perf-interviews-delta'),
+  perfResponseRate: document.querySelector('#perf-response-rate'),
+  perfResponseRateDelta: document.querySelector('#perf-response-rate-delta'),
+  perfOffers: document.querySelector('#perf-offers'),
+  perfOffersDelta: document.querySelector('#perf-offers-delta'),
+  perfResponseTime: document.querySelector('#perf-response-time'),
+  perfResponseTimeDelta: document.querySelector('#perf-response-time-delta'),
+  perfActive: document.querySelector('#perf-active'),
+  perfActiveDelta: document.querySelector('#perf-active-delta'),
+  // Data Health widgets
+  healthUpdatedMini: document.querySelector('#health-updated-mini'),
+  healthDeltaMini: document.querySelector('#health-delta-mini'),
+  miniFunnelChart: document.querySelector('#mini-funnel-chart'),
+  miniFunnelNote: document.querySelector('#mini-funnel-note'),
+  miniFunnelStageApplied: document.querySelector('.dash-mini-funnel-stage[data-stage="applied"]'),
+  miniFunnelStageScreened: document.querySelector('.dash-mini-funnel-stage[data-stage="screened"]'),
+  miniFunnelStageInterview: document.querySelector('.dash-mini-funnel-stage[data-stage="interview"]'),
+  miniFunnelStageOffer: document.querySelector('.dash-mini-funnel-stage[data-stage="offer"]'),
+  miniFunnelApplied: document.querySelector('#mini-funnel-applied'),
+  miniFunnelAppliedConv: document.querySelector('#mini-funnel-applied-conv'),
+  miniFunnelAppliedDetail: document.querySelector('#mini-funnel-applied-detail'),
+  miniFunnelScreened: document.querySelector('#mini-funnel-screened'),
+  miniFunnelScreenedConv: document.querySelector('#mini-funnel-screened-conv'),
+  miniFunnelScreenedDetail: document.querySelector('#mini-funnel-screened-detail'),
+  miniFunnelInterview: document.querySelector('#mini-funnel-interview'),
+  miniFunnelInterviewConv: document.querySelector('#mini-funnel-interview-conv'),
+  miniFunnelInterviewDetail: document.querySelector('#mini-funnel-interview-detail'),
+  miniFunnelOffer: document.querySelector('#mini-funnel-offer'),
+  miniFunnelOfferConv: document.querySelector('#mini-funnel-offer-conv'),
+  miniFunnelOfferDetail: document.querySelector('#mini-funnel-offer-detail'),
+  healthOutcomeMini: document.querySelector('#health-outcome-mini'),
+  healthAttribMini: document.querySelector('#health-attrib-mini'),
+  healthMatchMini: document.querySelector('#health-match-mini'),
+  healthAutoMini: document.querySelector('#health-auto-mini'),
+  healthUpdated: document.querySelector('#health-updated'),
+  healthDelta: document.querySelector('#health-delta'),
+  healthOutcome: document.querySelector('#health-outcome'),
+  healthAttrib: document.querySelector('#health-attrib'),
+  healthMatch: document.querySelector('#health-match'),
+  healthAuto: document.querySelector('#health-auto'),
+  healthCta: document.querySelector('#health-cta'),
+  // Recommended Actions: funnel + match action
+  funnelApplied: document.querySelector('#funnel-applied'),
+  funnelScreened: document.querySelector('#funnel-screened'),
+  funnelScreenedStatus: document.querySelector('#funnel-screened-status'),
+  funnelInterview: document.querySelector('#funnel-interview'),
+  funnelInterviewStatus: document.querySelector('#funnel-interview-status'),
+  funnelOffer: document.querySelector('#funnel-offer'),
+  funnelOfferStatus: document.querySelector('#funnel-offer-status'),
+  funnelNote: document.querySelector('#funnel-note'),
+  pipeconvRowScreened: document.querySelector('.dash-pipeconv-row[data-stage="screened"]'),
+  pipeconvRowInterview: document.querySelector('.dash-pipeconv-row[data-stage="interview"]'),
+  pipeconvRowOffer: document.querySelector('.dash-pipeconv-row[data-stage="offer"]'),
+  matchActionKpi: document.querySelector('#match-action-kpi'),
+  matchActionPct: document.querySelector('#match-action-pct'),
+  matchActionBottleneck: document.querySelector('#match-action-bottleneck'),
+  matchActionCta: document.querySelector('#match-action-cta'),
+  matchActionSecondary: document.querySelector('#match-action-secondary'),
+  onboardingPct: document.querySelector('#action-onboard-pct'),
+  onboardingTrack: document.querySelector('#action-onboard-track'),
+  onboardingFill: document.querySelector('#action-onboard-fill'),
+  onboardingStatus: document.querySelector('#action-onboard-status'),
+  onboardingSteps: Array.from(document.querySelectorAll('.dash-onboard-step')),
+  quickActionPrimary: document.querySelector('#pipeconv-quick-primary'),
+  quickActionPipeline: document.querySelector('#pipeconv-quick-pipeline'),
+  quickActionAutomation: document.querySelector('#pipeconv-quick-automation'),
+  pipelineSuggested: document.querySelector('#pipeline-suggested'),
+  pipeconvCadence: document.querySelector('#pipeconv-cadence'),
+  pipeconvActions: document.querySelector('#pipeconv-actions'),
+  pipeconvCard: document.querySelector('.dash-pipeconv'),
+  // Bottom cards
+  pipelineTableBody: document.querySelector('#pipeline-table-body'),
+  pipelineScore: document.querySelector('#pipeline-score'),
+  sourcePerformance: document.querySelector('#source-performance'),
   nextStepsBtn: document.querySelector('#next-steps-btn'),
   nextStepsDropdown: document.querySelector('#next-steps-dropdown'),
   nextStepsList: document.querySelector('#next-steps-list'),
@@ -128,6 +206,1898 @@ function deriveWebsiteFromPostingUrl(postingUrl) {
   }
 }
 
+function setText(el, value) {
+  if (!el) return;
+  el.textContent = value == null ? '' : String(value);
+}
+
+function formatPct(value, { digits = 0, empty = '--' } = {}) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return empty;
+  const v = clamp(n, 0, 100);
+  return `${v.toFixed(digits)}%`;
+}
+
+function formatRelativeAgo(dateLike) {
+  const d = safeDate(dateLike);
+  if (!d) return '--';
+  const ms = Date.now() - d.getTime();
+  if (!Number.isFinite(ms)) return '--';
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 45) return 'just now';
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} minute${m === 1 ? '' : 's'} ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} hour${h === 1 ? '' : 's'} ago`;
+  const days = Math.floor(h / 24);
+  return `${days} day${days === 1 ? '' : 's'} ago`;
+}
+
+function computeOutcomeTrackingCoverage(applications) {
+  const apps = Array.isArray(applications) ? applications : [];
+  const considered = apps.filter((a) => ['applied', 'interview', 'offer', 'rejected', 'withdrawn'].includes(String(a?.status || '')));
+  if (!considered.length) return 0;
+  const progressed = considered.filter((a) => String(a?.status || '') !== 'applied').length;
+  return (progressed / considered.length) * 100;
+}
+
+function computeMatchScoringCoverage(jobs) {
+  const rows = Array.isArray(jobs) ? jobs : [];
+  if (!rows.length) return 0;
+  const scored = rows.filter((j) => Number.isFinite(Number(j?.match_score)));
+  return (scored.length / rows.length) * 100;
+}
+
+function computeJobSourceAttributionCoverage(jobs) {
+  const rows = Array.isArray(jobs) ? jobs : [];
+  if (!rows.length) return 0;
+  const attributed = rows.filter((j) => String(j?.source || '').trim().length > 0);
+  return (attributed.length / rows.length) * 100;
+}
+
+function getAppStatus(app) {
+  return String(app?.status || '').trim().toLowerCase();
+}
+
+function getAppAcquisitionDate(app) {
+  return safeDate(app?.applied_at || app?.created_at || app?.updated_at);
+}
+
+function getAppProgressDate(app) {
+  return safeDate(app?.updated_at || app?.applied_at || app?.created_at);
+}
+
+function dateInWindow(dateValue, start, end) {
+  if (!dateValue || !start || !end) return false;
+  return dateValue >= start && dateValue < end;
+}
+
+function countAppsInWindow(apps, { start, end, dateGetter, predicate }) {
+  const rows = Array.isArray(apps) ? apps : [];
+  let count = 0;
+  for (const row of rows) {
+    const dateValue = dateGetter(row);
+    if (!dateInWindow(dateValue, start, end)) continue;
+    if (typeof predicate === 'function' && !predicate(row)) continue;
+    count += 1;
+  }
+  return count;
+}
+
+function confidenceLevelFromScore(score) {
+  const s = clamp(Number(score) || 0, 0, 1);
+  if (s >= 0.75) return 'high';
+  if (s >= 0.48) return 'medium';
+  return 'low';
+}
+
+function confidencePercent(score) {
+  return Math.round(clamp(Number(score) || 0, 0, 1) * 100);
+}
+
+function toPct(value, digits = 0) {
+  if (!Number.isFinite(Number(value))) return null;
+  return Number((Number(value) * 100).toFixed(digits));
+}
+
+function formatSignedPercent(value, { digits = 0, empty = '--' } = {}) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return empty;
+  const sign = n > 0 ? '+' : '';
+  return `${sign}${n.toFixed(digits)}%`;
+}
+
+function toRate(numerator, denominator) {
+  const n = Number(numerator);
+  const d = Number(denominator);
+  if (!Number.isFinite(n) || !Number.isFinite(d) || d <= 0) return null;
+  return n / d;
+}
+
+function computePipelineBottleneck({ appliedLike, screened, interview, offer }) {
+  const candidates = [
+    {
+      key: 'applied_to_screened',
+      stage: 'Applied -> Screened',
+      limiter: 'Screening yield',
+      rate: toRate(screened, appliedLike),
+      denominator: Number(appliedLike || 0)
+    },
+    {
+      key: 'screened_to_interview',
+      stage: 'Screened -> Interview',
+      limiter: 'Interview conversion',
+      rate: toRate(interview, screened),
+      denominator: Number(screened || 0)
+    },
+    {
+      key: 'interview_to_offer',
+      stage: 'Interview -> Offer',
+      limiter: 'Offer conversion',
+      rate: toRate(offer, interview),
+      denominator: Number(interview || 0)
+    }
+  ];
+
+  const stable = candidates.filter((c) => Number.isFinite(c.rate) && c.denominator >= 3);
+  const fallback = candidates.filter((c) => Number.isFinite(c.rate));
+  const pool = stable.length ? stable : fallback;
+  if (!pool.length) {
+    return {
+      key: 'unknown',
+      stage: 'Insufficient data',
+      limiter: 'Outcome coverage',
+      rate: null
+    };
+  }
+
+  return pool.reduce((best, current) => (current.rate < best.rate ? current : best), pool[0]);
+}
+
+function computePipelineControlState({ appliedLike, screened, outcomeCoverage, staleDays }) {
+  const hasAppliedVolume = appliedLike > 0;
+  const hasOutcomes = screened > 0;
+
+  if (!hasAppliedVolume || !hasOutcomes) return 'blocked';
+  if (Number.isFinite(staleDays) && staleDays >= 14) return 'stale';
+  if (outcomeCoverage < 75) return 'partial';
+  return 'healthy';
+}
+
+function buildLeverageRanking({ pipelineState, primaryBelief, bottleneck, outcomeCoverage }) {
+  const queue = [];
+
+  const push = (text) => {
+    const label = String(text || '').trim();
+    if (!label) return;
+    if (queue.some((item) => item.toLowerCase() === label.toLowerCase())) return;
+    queue.push(label);
+  };
+
+  if (pipelineState === 'blocked') {
+    push('Log screening/interview outcomes for recent applications');
+    push('Backfill missing statuses from applied to current stage');
+    push('Run automation sync and validate ingestion health');
+  } else if (pipelineState === 'partial') {
+    push('Raise outcome tracking coverage above 75%');
+    push('Standardize stage transitions across all active applications');
+    push('Prioritize stale applied entries for status reconciliation');
+  } else if (pipelineState === 'stale') {
+    push('Trigger fresh automation run and verify last update time');
+    push('Refresh stale leads and close outdated records');
+    push('Recompute conversion after sync to restore confidence');
+  } else {
+    push('Focus on the lowest-converting stage in the funnel');
+    push('Maintain steady weekly acquisition velocity');
+    push('Keep outcome tracking complete to preserve confidence');
+  }
+
+  if (primaryBelief?.key === 'upstream_acquisition_slowing') {
+    push('Increase top-of-funnel targeting volume this week');
+    push('Expand source mix toward higher-yield channels');
+  } else if (primaryBelief?.key === 'screening_yield_degrading') {
+    push('Tighten role targeting and resume alignment');
+    push('Review rejection outcomes to tune screening criteria');
+  } else if (primaryBelief?.key === 'interview_stage_bottleneck') {
+    push('Improve interview prep and response turnaround SLA');
+    push('Prioritize warm intros for high-fit roles');
+  }
+
+  if (bottleneck?.key === 'applied_to_screened') {
+    push('Increase screening-ready application quality');
+  } else if (bottleneck?.key === 'screened_to_interview') {
+    push('Optimize screening follow-up sequence');
+  } else if (bottleneck?.key === 'interview_to_offer') {
+    push('Strengthen interview loop and close plan');
+  }
+
+  if (Number.isFinite(outcomeCoverage) && outcomeCoverage < 60) {
+    push('Improve outcome logging before interpreting conversion rates');
+  }
+
+  return queue.slice(0, 3);
+}
+
+function computeControlInference({ summary, applications, jobs, events, automationStatus }) {
+  const apps = Array.isArray(applications) ? applications : [];
+  const jobsRows = Array.isArray(jobs) ? jobs : [];
+  const eventRows = Array.isArray(events) ? events : [];
+  const statuses = {
+    downstream: new Set(['interview', 'offer', 'rejected', 'withdrawn']),
+    interviewLike: new Set(['interview', 'offer']),
+    appliedLike: new Set(['applied', 'interview', 'offer', 'rejected', 'withdrawn'])
+  };
+
+  const appliedLike = apps.filter((a) => statuses.appliedLike.has(getAppStatus(a))).length;
+  const screened = apps.filter((a) => statuses.downstream.has(getAppStatus(a))).length;
+  const interview = apps.filter((a) => statuses.interviewLike.has(getAppStatus(a))).length;
+  const offer = apps.filter((a) => getAppStatus(a) === 'offer').length;
+
+  const now = new Date();
+  const MS_DAY = 24 * 60 * 60 * 1000;
+  const thisWeekStart = new Date(now.getTime() - 7 * MS_DAY);
+  const prevWeekStart = new Date(now.getTime() - 14 * MS_DAY);
+
+  const acquisitionThisWeek = countAppsInWindow(apps, {
+    start: thisWeekStart,
+    end: now,
+    dateGetter: getAppAcquisitionDate
+  });
+  const acquisitionPrevWeek = countAppsInWindow(apps, {
+    start: prevWeekStart,
+    end: thisWeekStart,
+    dateGetter: getAppAcquisitionDate
+  });
+
+  const downstreamThisWeek = countAppsInWindow(apps, {
+    start: thisWeekStart,
+    end: now,
+    dateGetter: getAppProgressDate,
+    predicate: (app) => statuses.downstream.has(getAppStatus(app))
+  });
+  const downstreamPrevWeek = countAppsInWindow(apps, {
+    start: prevWeekStart,
+    end: thisWeekStart,
+    dateGetter: getAppProgressDate,
+    predicate: (app) => statuses.downstream.has(getAppStatus(app))
+  });
+
+  const interviewThisWeek = countAppsInWindow(apps, {
+    start: thisWeekStart,
+    end: now,
+    dateGetter: getAppProgressDate,
+    predicate: (app) => statuses.interviewLike.has(getAppStatus(app))
+  });
+  const interviewPrevWeek = countAppsInWindow(apps, {
+    start: prevWeekStart,
+    end: thisWeekStart,
+    dateGetter: getAppProgressDate,
+    predicate: (app) => statuses.interviewLike.has(getAppStatus(app))
+  });
+
+  const convThisWeek = toRate(downstreamThisWeek, acquisitionThisWeek);
+  const convPrevWeek = toRate(downstreamPrevWeek, acquisitionPrevWeek);
+  const convDelta = Number.isFinite(convThisWeek) && Number.isFinite(convPrevWeek)
+    ? convThisWeek - convPrevWeek
+    : null;
+
+  const velocityDelta = acquisitionThisWeek - acquisitionPrevWeek;
+  const flowDelta = downstreamThisWeek - downstreamPrevWeek;
+  const interviewDelta = interviewThisWeek - interviewPrevWeek;
+  const totalSample = acquisitionThisWeek + acquisitionPrevWeek;
+  const sampleStrength = clamp(totalSample / 20, 0.2, 1);
+  const trendStrength = clamp((Math.abs(velocityDelta) + Math.abs(flowDelta)) / 10, 0, 1);
+  const conversionStrength = Number.isFinite(convDelta)
+    ? clamp(Math.abs(convDelta) / 0.16, 0, 1)
+    : 0.25;
+
+  let primaryBelief = {
+    key: 'stable_control_loop',
+    statement: 'Pipeline stable with no dominant limiting shift',
+    confidenceScore: clamp(0.40 + sampleStrength * 0.20, 0, 1),
+    evidence: [
+      `7d applications: ${formatCount(acquisitionThisWeek)} vs ${formatCount(acquisitionPrevWeek)}`,
+      `7d downstream progression: ${formatCount(downstreamThisWeek)} vs ${formatCount(downstreamPrevWeek)}`
+    ]
+  };
+
+  const conversionStable = !Number.isFinite(convDelta) || Math.abs(convDelta) <= 0.04;
+  if (velocityDelta <= -2 && conversionStable) {
+    primaryBelief = {
+      key: 'upstream_acquisition_slowing',
+      statement: 'Upstream acquisition is slowing',
+      confidenceScore: clamp(0.48 + trendStrength * 0.34 + sampleStrength * 0.18, 0, 1),
+      evidence: [
+        `7d applications: ${formatCount(acquisitionThisWeek)} vs ${formatCount(acquisitionPrevWeek)}`,
+        Number.isFinite(convDelta)
+          ? `Conversion steady at ${formatPct(toPct(convThisWeek), { digits: 0 })} (delta ${formatSignedPercent(toPct(convDelta), { digits: 0 })})`
+          : 'Conversion estimate unavailable due to low denominator'
+      ]
+    };
+  } else if (Math.abs(velocityDelta) <= 1 && Number.isFinite(convDelta) && convDelta <= -0.06) {
+    primaryBelief = {
+      key: 'screening_yield_degrading',
+      statement: 'Screening yield is degrading',
+      confidenceScore: clamp(0.50 + conversionStrength * 0.30 + sampleStrength * 0.20, 0, 1),
+      evidence: [
+        `Velocity stable: ${formatCount(acquisitionThisWeek)} vs ${formatCount(acquisitionPrevWeek)} applications`,
+        `Conversion dropped by ${formatSignedPercent(toPct(convDelta), { digits: 0 })} week-over-week`
+      ]
+    };
+  } else if (Math.abs(velocityDelta) <= 1 && flowDelta <= -2 && interviewDelta <= -1) {
+    primaryBelief = {
+      key: 'interview_stage_bottleneck',
+      statement: 'Downstream progression is bottlenecked at interview stage',
+      confidenceScore: clamp(0.50 + trendStrength * 0.30 + sampleStrength * 0.20, 0, 1),
+      evidence: [
+        `Downstream progression: ${formatCount(downstreamThisWeek)} vs ${formatCount(downstreamPrevWeek)}`,
+        `Interview-stage movement: ${formatCount(interviewThisWeek)} vs ${formatCount(interviewPrevWeek)}`
+      ]
+    };
+  } else if (velocityDelta >= 2 && flowDelta >= 1 && (!Number.isFinite(convDelta) || convDelta >= -0.02)) {
+    primaryBelief = {
+      key: 'momentum_improving',
+      statement: 'Momentum is improving across acquisition and flow',
+      confidenceScore: clamp(0.46 + trendStrength * 0.32 + sampleStrength * 0.22, 0, 1),
+      evidence: [
+        `7d applications: ${formatCount(acquisitionThisWeek)} vs ${formatCount(acquisitionPrevWeek)}`,
+        `7d downstream progression: ${formatCount(downstreamThisWeek)} vs ${formatCount(downstreamPrevWeek)}`
+      ]
+    };
+  }
+
+  const velocityBelief = {
+    direction: velocityDelta > 0 ? 'up' : velocityDelta < 0 ? 'down' : 'flat',
+    delta: velocityDelta,
+    confidenceScore: clamp(0.40 + trendStrength * 0.30 + sampleStrength * 0.30, 0, 1),
+    statement: velocityDelta > 0
+      ? `Velocity increasing (+${formatCount(velocityDelta)} vs previous week)`
+      : velocityDelta < 0
+        ? `Velocity decreasing (${formatCount(Math.abs(velocityDelta))} fewer vs previous week)`
+        : 'Velocity unchanged week-over-week',
+    evidence: [
+      `7d applications: ${formatCount(acquisitionThisWeek)}`,
+      `Previous 7d: ${formatCount(acquisitionPrevWeek)}`
+    ]
+  };
+
+  const flowBelief = {
+    direction: flowDelta > 0 ? 'up' : flowDelta < 0 ? 'down' : 'flat',
+    delta: flowDelta,
+    confidenceScore: clamp(0.42 + trendStrength * 0.28 + sampleStrength * 0.30, 0, 1),
+    statement: flowDelta > 0
+      ? `Flow improving (+${formatCount(flowDelta)} downstream progressions)`
+      : flowDelta < 0
+        ? `Flow slowing (${formatCount(Math.abs(flowDelta))} fewer downstream progressions)`
+        : 'Flow steady week-over-week',
+    evidence: [
+      `7d downstream progression: ${formatCount(downstreamThisWeek)}`,
+      `Previous 7d: ${formatCount(downstreamPrevWeek)}`
+    ]
+  };
+
+  const latestSignals = [];
+  if (automationStatus?.latestRun?.completed_at) latestSignals.push(safeDate(automationStatus.latestRun.completed_at));
+  if (automationStatus?.latestRun?.started_at) latestSignals.push(safeDate(automationStatus.latestRun.started_at));
+  latestSignals.push(...apps.map((a) => getAppProgressDate(a)));
+  latestSignals.push(...jobsRows.map((j) => safeDate(j?.collected_at || j?.updated_at)));
+  latestSignals.push(...eventRows.map((e) => safeDate(e?.updated_at || e?.event_date)));
+  const lastSignalDate = latestSignals.filter(Boolean).sort((a, b) => b - a)[0] || null;
+  const staleDays = lastSignalDate ? ageInDays(lastSignalDate) : null;
+
+  const outcomeCoverage = Math.round(clamp(computeOutcomeTrackingCoverage(apps), 0, 100));
+  const pipelineState = computePipelineControlState({
+    appliedLike,
+    screened,
+    outcomeCoverage,
+    staleDays
+  });
+
+  const bottleneck = computePipelineBottleneck({ appliedLike, screened, interview, offer });
+  const levers = buildLeverageRanking({
+    pipelineState,
+    primaryBelief,
+    bottleneck,
+    outcomeCoverage
+  });
+
+  let pipelineConfidenceScore = 0.48;
+  if (pipelineState === 'blocked') pipelineConfidenceScore = 0.30;
+  else if (pipelineState === 'partial') pipelineConfidenceScore = 0.56;
+  else if (pipelineState === 'stale') pipelineConfidenceScore = 0.46;
+  else pipelineConfidenceScore = appliedLike >= 12 ? 0.82 : appliedLike >= 8 ? 0.70 : 0.58;
+
+  if (Number.isFinite(staleDays) && staleDays >= 21) {
+    pipelineConfidenceScore = Math.max(0.32, pipelineConfidenceScore - 0.18);
+  }
+
+  const stateLabelMap = {
+    blocked: 'BLOCKED',
+    partial: 'PARTIAL',
+    healthy: 'HEALTHY',
+    stale: 'STALE'
+  };
+
+  return {
+    pipeline: {
+      state: pipelineState,
+      stateLabel: stateLabelMap[pipelineState] || String(pipelineState || '').toUpperCase(),
+      confidenceScore: pipelineConfidenceScore,
+      confidence: confidenceLevelFromScore(pipelineConfidenceScore),
+      confidencePct: confidencePercent(pipelineConfidenceScore),
+      outcomeCoverage,
+      staleDays,
+      bottleneck,
+      appliedLike,
+      screened,
+      interview,
+      offer,
+      levers
+    },
+    beliefs: {
+      primary: {
+        ...primaryBelief,
+        confidence: confidenceLevelFromScore(primaryBelief.confidenceScore),
+        confidencePct: confidencePercent(primaryBelief.confidenceScore)
+      },
+      velocity: {
+        ...velocityBelief,
+        confidence: confidenceLevelFromScore(velocityBelief.confidenceScore),
+        confidencePct: confidencePercent(velocityBelief.confidenceScore)
+      },
+      flow: {
+        ...flowBelief,
+        confidence: confidenceLevelFromScore(flowBelief.confidenceScore),
+        confidencePct: confidencePercent(flowBelief.confidenceScore)
+      }
+    },
+    metrics: {
+      acquisitionThisWeek,
+      acquisitionPrevWeek,
+      downstreamThisWeek,
+      downstreamPrevWeek,
+      convThisWeek,
+      convPrevWeek,
+      convDelta,
+      velocityDelta,
+      flowDelta,
+      interviewDelta,
+      jobsDeltaPct: Number(summary?.trends?.jobs?.percent)
+    }
+  };
+}
+
+function renderControlBeliefs(inference) {
+  if (!inference) return;
+  const velocityBelief = inference.beliefs?.velocity;
+  const flowBelief = inference.beliefs?.flow;
+
+  if (refs.velocityInsight && velocityBelief) {
+    refs.velocityInsight.textContent = `${velocityBelief.statement} (${velocityBelief.confidence} confidence)`;
+    refs.velocityInsight.title = [
+      `Confidence: ${velocityBelief.confidence} (${velocityBelief.confidencePct}%)`,
+      ...(velocityBelief.evidence || [])
+    ].join('\n');
+  }
+
+  if (refs.timelineInsight && flowBelief) {
+    refs.timelineInsight.textContent = `${flowBelief.statement} (${flowBelief.confidence} confidence)`;
+    refs.timelineInsight.title = [
+      `Confidence: ${flowBelief.confidence} (${flowBelief.confidencePct}%)`,
+      ...(flowBelief.evidence || [])
+    ].join('\n');
+  }
+}
+
+function renderPerformanceOverview({ summary, applications, events }) {
+  const apps = Array.isArray(applications) ? applications : [];
+  const evs = Array.isArray(events) ? events : [];
+
+  const applicationsCount = summary?.applications ?? apps.length;
+  const offers = apps.filter((a) => String(a?.status || '') === 'offer').length;
+  const active = apps.filter((a) => ['lead', 'researching', 'applied', 'interview', 'offer'].includes(String(a?.status || ''))).length;
+  const interviews = evs.filter((e) => String(e?.event_type || '') === 'interview').length;
+  const outcomes = apps.filter((a) => ['interview', 'offer', 'rejected', 'withdrawn'].includes(String(a?.status || ''))).length;
+  const appliedLike = apps.filter((a) => ['applied', 'interview', 'offer', 'rejected', 'withdrawn'].includes(String(a?.status || ''))).length;
+  const responseRate = appliedLike > 0 ? (outcomes / appliedLike) * 100 : 0;
+
+  // Velocity / Flow insights (week-over-week)
+  const MS_DAY = 24 * 60 * 60 * 1000;
+  const now = new Date();
+  const startThisWeek = new Date(now.getTime() - 7 * MS_DAY);
+  const startLastWeek = new Date(now.getTime() - 14 * MS_DAY);
+
+  const appsThisWeek = apps.filter((a) => {
+    const d = safeDate(a?.applied_at || a?.updated_at || a?.created_at);
+    return d && d >= startThisWeek;
+  }).length;
+  const appsLastWeek = apps.filter((a) => {
+    const d = safeDate(a?.applied_at || a?.updated_at || a?.created_at);
+    return d && d >= startLastWeek && d < startThisWeek;
+  }).length;
+  const appDelta = appsThisWeek - appsLastWeek;
+
+  if (refs.velocityInsight) {
+    if (appDelta > 0) refs.velocityInsight.textContent = `Up ${appDelta} actions vs previous period`;
+    else if (appDelta < 0) refs.velocityInsight.textContent = `Down ${Math.abs(appDelta)} vs previous period`;
+    else refs.velocityInsight.textContent = 'Holding steady vs previous period';
+  }
+
+  setText(refs.perfApplications, formatCount(applicationsCount));
+  setText(refs.perfInterviews, formatCount(interviews));
+  setText(refs.perfResponseRate, formatPct(responseRate));
+  setText(refs.perfOffers, formatCount(offers));
+  setText(refs.perfResponseTime, '--');
+  setText(refs.perfActive, formatCount(active));
+
+  const appTrend = summary?.trends?.applications;
+  const jobsTrend = summary?.trends?.jobs;
+  const calendarTrend = summary?.trends?.calendarLoad;
+
+  if (appTrend) {
+    const deltaPrefix = Number(appTrend.delta) > 0 ? '+' : '';
+    setText(refs.perfApplicationsDelta, `${deltaPrefix}${appTrend.delta} last period`);
+    setText(refs.perfActiveDelta, `${deltaPrefix}${appTrend.delta} last period`);
+  } else {
+    setText(refs.perfApplicationsDelta, '--');
+    setText(refs.perfActiveDelta, '--');
+  }
+
+  if (calendarTrend) {
+    const deltaPrefix = Number(calendarTrend.delta) > 0 ? '+' : '';
+    setText(refs.perfInterviewsDelta, `${deltaPrefix}${calendarTrend.delta} prior period`);
+  } else {
+    setText(refs.perfInterviewsDelta, '--');
+  }
+
+  setText(refs.perfResponseRateDelta, '--');
+  setText(refs.perfOffersDelta, '--');
+  if (jobsTrend) {
+    const deltaPrefix = Number(jobsTrend.delta) > 0 ? '+' : '';
+    setText(refs.perfResponseTimeDelta, `${deltaPrefix}${jobsTrend.delta} last period`);
+  } else {
+    setText(refs.perfResponseTimeDelta, '--');
+  }
+}
+
+function renderDataHealth({ summary, applications, jobs, automationStatus, automationHistory }) {
+  const matchCoverage = computeMatchScoringCoverage(jobs);
+  const attribCoverage = computeJobSourceAttributionCoverage(jobs);
+  const outcomeCoverage = computeOutcomeTrackingCoverage(applications);
+
+  // last updated: prefer latest automation run completion, else newest job/event/application timestamps
+  const candidates = [];
+  if (automationStatus?.latestRun?.completed_at) candidates.push(automationStatus.latestRun.completed_at);
+  if (automationStatus?.latestRun?.started_at) candidates.push(automationStatus.latestRun.started_at);
+  const newestJob = Array.isArray(jobs)
+    ? jobs
+        .map((j) => safeDate(j?.collected_at)?.getTime() ?? null)
+        .filter((v) => v != null)
+        .sort((a, b) => b - a)[0]
+    : null;
+  if (newestJob) candidates.push(new Date(newestJob));
+  const newestApp = Array.isArray(applications)
+    ? applications
+        .map((a) => safeDate(a?.updated_at || a?.applied_at || a?.created_at)?.getTime() ?? null)
+        .filter((v) => v != null)
+        .sort((a, b) => b - a)[0]
+    : null;
+  if (newestApp) candidates.push(new Date(newestApp));
+
+  const lastUpdated = candidates.length ? candidates.map((c) => safeDate(c)).filter(Boolean).sort((a, b) => b - a)[0] : null;
+  const updatedText = lastUpdated ? `Last updated ${formatRelativeAgo(lastUpdated)}` : 'Last updated --';
+
+  setText(refs.healthUpdatedMini, updatedText);
+  setText(refs.healthUpdated, updatedText);
+
+  // delta: use jobs trend percent to match screenshot style (best available proxy)
+  const deltaPct = Number(summary?.trends?.jobs?.percent);
+  const deltaPrefix = Number.isFinite(deltaPct) && deltaPct > 0 ? '+' : '';
+  const deltaText = Number.isFinite(deltaPct) ? `${deltaPrefix}${Math.round(deltaPct)}%` : '--';
+  setText(refs.healthDeltaMini, deltaText);
+  setText(refs.healthDelta, deltaText);
+
+  const outcomeText = formatPct(outcomeCoverage);
+  const attribText = formatPct(attribCoverage);
+  const matchText = formatPct(matchCoverage);
+  setText(refs.healthOutcomeMini, outcomeText);
+  setText(refs.healthAttribMini, attribText);
+  setText(refs.healthMatchMini, matchText);
+  setText(refs.healthOutcome, outcomeText);
+  setText(refs.healthAttrib, attribText);
+  setText(refs.healthMatch, matchText);
+
+  // automation health text
+  const runs = Array.isArray(automationHistory) ? automationHistory : [];
+  const recentCount = runs.slice(0, 5).length;
+  let autoText = 'No runs yet';
+  let autoTextMini = 'No runs';
+  if (automationStatus?.running) autoText = 'Running';
+  else if (automationStatus?.latestRun?.status === 'completed') autoText = `Healthy · ${recentCount} last period`;
+  else if (automationStatus?.latestRun?.status === 'failed') autoText = 'Attention needed';
+  else if (automationStatus?.latestRun) autoText = String(automationStatus.latestRun.status);
+  if (automationStatus?.running) autoTextMini = 'Running';
+  else if (automationStatus?.latestRun?.status === 'completed') autoTextMini = 'Healthy';
+  else if (automationStatus?.latestRun?.status === 'failed') autoTextMini = 'Attention';
+  else if (automationStatus?.latestRun) autoTextMini = String(automationStatus.latestRun.status);
+  setText(refs.healthAutoMini, autoTextMini);
+  setText(refs.healthAuto, autoText);
+
+  if (refs.healthCta) {
+    refs.healthCta.onclick = () => {
+      window.location.href = '/profile.html';
+    };
+  }
+}
+
+function renderMiniFunnelWithDonutMaterial({
+  containerEl,
+  stages = [],
+  stageColorMap = {},
+  bottleneckStageKey = '',
+  useDemoData = false
+}) {
+  if (!containerEl || !Array.isArray(stages) || !stages.length) return;
+
+  const baseApplied = Math.max(1, Number(stages[0]?.count || 0));
+  const W = 332;
+  const segH = 36;
+  const gap = 4;
+  const padY = 12;
+  const H = padY * 2 + stages.length * segH + (stages.length - 1) * gap;
+  const cx = W / 2;
+
+  containerEl.innerHTML = '';
+  containerEl.classList.add('is-svg-funnel');
+  containerEl.classList.toggle('is-demo', Boolean(useDemoData));
+
+  const head = document.createElement('div');
+  head.className = 'dash-mini-funnel-head';
+  const headLabel = document.createElement('span');
+  headLabel.className = 'dash-subhead-label';
+  headLabel.textContent = 'Funnel Chart';
+  const headMeta = document.createElement('span');
+  headMeta.className = 'dash-subhead-meta';
+  headMeta.textContent = '30-day stage progression';
+  head.appendChild(headLabel);
+  head.appendChild(headMeta);
+  containerEl.appendChild(head);
+
+  const svg = svgEl('svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Pipeline funnel conversion chart');
+  svg.style.display = 'block';
+  svg.style.width = '100%';
+  svg.style.height = 'auto';
+
+  const uid = nextDonutUid('mini-funnel');
+  const matUid = `${uid}-mat`;
+  const realism = addDonutRealismDefs(svg, {
+    uid: matUid,
+    width: W,
+    height: H,
+    cx: W / 2,
+    cy: H / 2,
+    outerR: Math.max(W, H) * 0.46,
+    innerR: Math.max(W, H) * 0.28,
+    seed: 29 + (donutUidCounter % 7)
+  });
+
+  const defs = svg.querySelector('defs');
+  if (!defs) return;
+  const stageGradients = [];
+
+  const makeText = ({
+    x,
+    y,
+    text,
+    size = 12,
+    weight = 820,
+    fill = 'rgba(255,255,255,0.96)',
+    anchor = 'middle',
+    halo = 'rgba(16,25,39,0.22)',
+    haloWidth = '2.1'
+  }) => {
+    const t = svgEl('text');
+    t.setAttribute('x', String(x));
+    t.setAttribute('y', String(y));
+    t.setAttribute('text-anchor', anchor);
+    t.setAttribute('font-size', String(size));
+    t.setAttribute('font-weight', String(weight));
+    t.setAttribute('fill', fill);
+    t.setAttribute('stroke', halo);
+    t.setAttribute('stroke-width', haloWidth);
+    t.setAttribute('paint-order', 'stroke fill');
+    t.style.pointerEvents = 'none';
+    t.textContent = text;
+    return t;
+  };
+
+  const outerX = 22;
+  const outerW = W - outerX * 2;
+  const stackH = stages.length * segH + (stages.length - 1) * gap;
+  const wellY = Math.round((H - stackH) * 0.5);
+  const wellTopW = outerW - 30;
+  const wellBotW = outerW - 70;
+
+  const roundedTrapezoidPath = ({ topW, botW, y0, h, r = 10 }) => {
+    const x0 = cx - topW / 2;
+    const x1 = cx + topW / 2;
+    const x2 = cx + botW / 2;
+    const x3 = cx - botW / 2;
+    const y1 = y0 + h;
+    const rr = clamp(r, 4, Math.min(h * 0.45, topW * 0.22, botW * 0.22));
+    return [
+      `M ${x0 + rr} ${y0}`,
+      `L ${x1 - rr} ${y0}`,
+      `Q ${x1} ${y0} ${x1 + rr * 0.55} ${y0 + rr * 0.55}`,
+      `L ${x2} ${y1 - rr}`,
+      `Q ${x2} ${y1} ${x2 - rr} ${y1}`,
+      `L ${x3 + rr} ${y1}`,
+      `Q ${x3} ${y1} ${x3} ${y1 - rr}`,
+      `L ${x0 - rr * 0.55} ${y0 + rr * 0.55}`,
+      `Q ${x0} ${y0} ${x0 + rr} ${y0}`,
+      'Z'
+    ].join(' ');
+  };
+
+  const trapezoidPath = ({ topW, botW, y0, h }) => {
+    const x0 = cx - topW / 2;
+    const x1 = cx + topW / 2;
+    const x2 = cx + botW / 2;
+    const x3 = cx - botW / 2;
+    const y1 = y0 + h;
+    return `M ${x0} ${y0} L ${x1} ${y0} L ${x2} ${y1} L ${x3} ${y1} Z`;
+  };
+
+  // Inner-shadow stack for the recessed funnel well.
+  const wellInsetFilter = svgEl('filter');
+  wellInsetFilter.setAttribute('id', `${uid}-well-inset`);
+  wellInsetFilter.setAttribute('x', '-30%');
+  wellInsetFilter.setAttribute('y', '-30%');
+  wellInsetFilter.setAttribute('width', '160%');
+  wellInsetFilter.setAttribute('height', '160%');
+  const wisBlur = svgEl('feGaussianBlur');
+  wisBlur.setAttribute('in', 'SourceAlpha');
+  wisBlur.setAttribute('stdDeviation', '2.15');
+  wisBlur.setAttribute('result', 'a');
+  const wisOffDown = svgEl('feOffset');
+  wisOffDown.setAttribute('in', 'a');
+  wisOffDown.setAttribute('dx', '0');
+  wisOffDown.setAttribute('dy', '1.75');
+  wisOffDown.setAttribute('result', 'ao');
+  const wisDownIn = svgEl('feComposite');
+  wisDownIn.setAttribute('in', 'ao');
+  wisDownIn.setAttribute('in2', 'SourceAlpha');
+  wisDownIn.setAttribute('operator', 'in');
+  wisDownIn.setAttribute('result', 'shadowMask');
+  const wisShadowFlood = svgEl('feFlood');
+  wisShadowFlood.setAttribute('flood-color', 'rgba(0,0,0,0.20)');
+  wisShadowFlood.setAttribute('result', 'shadowColor');
+  const wisShadow = svgEl('feComposite');
+  wisShadow.setAttribute('in', 'shadowColor');
+  wisShadow.setAttribute('in2', 'shadowMask');
+  wisShadow.setAttribute('operator', 'in');
+  wisShadow.setAttribute('result', 'shadow');
+  const wisOffUp = svgEl('feOffset');
+  wisOffUp.setAttribute('in', 'a');
+  wisOffUp.setAttribute('dx', '0');
+  wisOffUp.setAttribute('dy', '-1.1');
+  wisOffUp.setAttribute('result', 'ah');
+  const wisUpIn = svgEl('feComposite');
+  wisUpIn.setAttribute('in', 'ah');
+  wisUpIn.setAttribute('in2', 'SourceAlpha');
+  wisUpIn.setAttribute('operator', 'in');
+  wisUpIn.setAttribute('result', 'hiMask');
+  const wisHiFlood = svgEl('feFlood');
+  wisHiFlood.setAttribute('flood-color', 'rgba(255,255,255,0.20)');
+  wisHiFlood.setAttribute('result', 'hiColor');
+  const wisHi = svgEl('feComposite');
+  wisHi.setAttribute('in', 'hiColor');
+  wisHi.setAttribute('in2', 'hiMask');
+  wisHi.setAttribute('operator', 'in');
+  wisHi.setAttribute('result', 'hi');
+  const wisMerge = svgEl('feMerge');
+  const wisM0 = svgEl('feMergeNode');
+  wisM0.setAttribute('in', 'SourceGraphic');
+  const wisM1 = svgEl('feMergeNode');
+  wisM1.setAttribute('in', 'shadow');
+  const wisM2 = svgEl('feMergeNode');
+  wisM2.setAttribute('in', 'hi');
+  wisMerge.appendChild(wisM0);
+  wisMerge.appendChild(wisM1);
+  wisMerge.appendChild(wisM2);
+  wellInsetFilter.appendChild(wisBlur);
+  wellInsetFilter.appendChild(wisOffDown);
+  wellInsetFilter.appendChild(wisDownIn);
+  wellInsetFilter.appendChild(wisShadowFlood);
+  wellInsetFilter.appendChild(wisShadow);
+  wellInsetFilter.appendChild(wisOffUp);
+  wellInsetFilter.appendChild(wisUpIn);
+  wellInsetFilter.appendChild(wisHiFlood);
+  wellInsetFilter.appendChild(wisHi);
+  wellInsetFilter.appendChild(wisMerge);
+  defs.appendChild(wellInsetFilter);
+
+  const wellPath = roundedTrapezoidPath({ topW: wellTopW, botW: wellBotW, y0: wellY, h: stackH, r: 22 });
+
+  const well = svgEl('path');
+  well.setAttribute('d', wellPath);
+  well.setAttribute('fill', 'rgba(0,0,0,0.035)');
+  well.setAttribute('stroke', 'rgba(0,0,0,0)');
+  well.setAttribute('stroke-width', '0');
+  well.setAttribute('opacity', '0.95');
+  well.setAttribute('filter', `url(#${uid}-well-inset)`);
+  well.style.pointerEvents = 'none';
+  svg.appendChild(well);
+
+  const wellRimOuter = svgEl('path');
+  wellRimOuter.setAttribute('d', wellPath);
+  wellRimOuter.setAttribute('fill', 'none');
+  wellRimOuter.setAttribute('stroke', `url(#${realism.outerRimId})`);
+  wellRimOuter.setAttribute('stroke-width', '1.35');
+  wellRimOuter.setAttribute('opacity', '0.34');
+  wellRimOuter.style.pointerEvents = 'none';
+  svg.appendChild(wellRimOuter);
+
+  const wellRimInner = svgEl('path');
+  wellRimInner.setAttribute('d', wellPath);
+  wellRimInner.setAttribute('fill', 'none');
+  wellRimInner.setAttribute('stroke', `url(#${realism.innerRimId})`);
+  wellRimInner.setAttribute('stroke-width', '1.05');
+  wellRimInner.setAttribute('opacity', '0.48');
+  wellRimInner.setAttribute('transform', 'translate(0 0.45)');
+  wellRimInner.style.pointerEvents = 'none';
+  svg.appendChild(wellRimInner);
+
+  const wellSpec = svgEl('path');
+  wellSpec.setAttribute('d', wellPath);
+  wellSpec.setAttribute('fill', 'none');
+  wellSpec.setAttribute('stroke', 'rgba(255,255,255,0.26)');
+  wellSpec.setAttribute('stroke-width', '0.9');
+  wellSpec.setAttribute('opacity', '0.42');
+  wellSpec.setAttribute('transform', 'translate(0 -0.4)');
+  wellSpec.style.pointerEvents = 'none';
+  svg.appendChild(wellSpec);
+
+  const wellClip = svgEl('clipPath');
+  wellClip.setAttribute('id', `${uid}-well-clip`);
+  const wellClipPath = svgEl('path');
+  wellClipPath.setAttribute('d', wellPath);
+  wellClip.appendChild(wellClipPath);
+  defs.appendChild(wellClip);
+
+  // Well-level material detail (AO + sheen + grain), clipped to the recessed funnel.
+  const wellEdgeAO = svgEl('path');
+  wellEdgeAO.setAttribute('d', wellPath);
+  wellEdgeAO.setAttribute('fill', 'none');
+  wellEdgeAO.setAttribute('stroke', 'rgba(0,0,0,0.28)');
+  wellEdgeAO.setAttribute('stroke-width', '8');
+  wellEdgeAO.setAttribute('opacity', '0.10');
+  wellEdgeAO.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+  wellEdgeAO.setAttribute('transform', 'translate(0 1.7)');
+  wellEdgeAO.style.filter = 'blur(2.1px)';
+  wellEdgeAO.style.pointerEvents = 'none';
+  svg.appendChild(wellEdgeAO);
+
+  const wellEdgeHi = svgEl('path');
+  wellEdgeHi.setAttribute('d', wellPath);
+  wellEdgeHi.setAttribute('fill', 'none');
+  wellEdgeHi.setAttribute('stroke', 'rgba(255,255,255,0.33)');
+  wellEdgeHi.setAttribute('stroke-width', '7');
+  wellEdgeHi.setAttribute('opacity', '0.08');
+  wellEdgeHi.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+  wellEdgeHi.setAttribute('transform', 'translate(0 -1.1)');
+  wellEdgeHi.style.filter = 'blur(2.0px)';
+  wellEdgeHi.style.pointerEvents = 'none';
+  svg.appendChild(wellEdgeHi);
+
+  const wellSheenGrad = svgEl('linearGradient');
+  wellSheenGrad.setAttribute('id', `${uid}-well-sheen`);
+  wellSheenGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+  wellSheenGrad.setAttribute('x1', '0');
+  wellSheenGrad.setAttribute('y1', String(H * 0.30));
+  wellSheenGrad.setAttribute('x2', String(W));
+  wellSheenGrad.setAttribute('y2', String(H * 0.30));
+  const wsg0 = svgEl('stop');
+  wsg0.setAttribute('offset', '0%');
+  wsg0.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+  const wsg1 = svgEl('stop');
+  wsg1.setAttribute('offset', '40%');
+  wsg1.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+  const wsg2 = svgEl('stop');
+  wsg2.setAttribute('offset', '52%');
+  wsg2.setAttribute('stop-color', 'rgba(255,255,255,0.22)');
+  const wsg3 = svgEl('stop');
+  wsg3.setAttribute('offset', '64%');
+  wsg3.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+  const wsg4 = svgEl('stop');
+  wsg4.setAttribute('offset', '100%');
+  wsg4.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+  wellSheenGrad.appendChild(wsg0);
+  wellSheenGrad.appendChild(wsg1);
+  wellSheenGrad.appendChild(wsg2);
+  wellSheenGrad.appendChild(wsg3);
+  wellSheenGrad.appendChild(wsg4);
+  defs.appendChild(wellSheenGrad);
+  stageGradients.push(wellSheenGrad);
+
+  const wellSheen = svgEl('rect');
+  wellSheen.setAttribute('x', '0');
+  wellSheen.setAttribute('y', '0');
+  wellSheen.setAttribute('width', String(W));
+  wellSheen.setAttribute('height', String(H));
+  wellSheen.setAttribute('fill', `url(#${uid}-well-sheen)`);
+  wellSheen.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+  wellSheen.setAttribute('opacity', '0.10');
+  wellSheen.style.filter = 'blur(1.2px)';
+  wellSheen.style.pointerEvents = 'none';
+  wellSheen.style.mixBlendMode = 'screen';
+  svg.appendChild(wellSheen);
+
+  const wellShadeGrad = svgEl('linearGradient');
+  wellShadeGrad.setAttribute('id', `${uid}-well-shade`);
+  wellShadeGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+  wellShadeGrad.setAttribute('x1', '0');
+  wellShadeGrad.setAttribute('y1', String(H * 0.62));
+  wellShadeGrad.setAttribute('x2', String(W));
+  wellShadeGrad.setAttribute('y2', String(H * 0.62));
+  const wdg0 = svgEl('stop');
+  wdg0.setAttribute('offset', '0%');
+  wdg0.setAttribute('stop-color', 'rgba(0,0,0,0.0)');
+  const wdg1 = svgEl('stop');
+  wdg1.setAttribute('offset', '47%');
+  wdg1.setAttribute('stop-color', 'rgba(0,0,0,0.0)');
+  const wdg2 = svgEl('stop');
+  wdg2.setAttribute('offset', '70%');
+  wdg2.setAttribute('stop-color', 'rgba(0,0,0,0.17)');
+  const wdg3 = svgEl('stop');
+  wdg3.setAttribute('offset', '100%');
+  wdg3.setAttribute('stop-color', 'rgba(0,0,0,0.0)');
+  wellShadeGrad.appendChild(wdg0);
+  wellShadeGrad.appendChild(wdg1);
+  wellShadeGrad.appendChild(wdg2);
+  wellShadeGrad.appendChild(wdg3);
+  defs.appendChild(wellShadeGrad);
+  stageGradients.push(wellShadeGrad);
+
+  const wellShade = svgEl('rect');
+  wellShade.setAttribute('x', '0');
+  wellShade.setAttribute('y', '0');
+  wellShade.setAttribute('width', String(W));
+  wellShade.setAttribute('height', String(H));
+  wellShade.setAttribute('fill', `url(#${uid}-well-shade)`);
+  wellShade.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+  wellShade.setAttribute('opacity', '0.09');
+  wellShade.style.filter = 'blur(1.35px)';
+  wellShade.style.pointerEvents = 'none';
+  wellShade.style.mixBlendMode = 'multiply';
+  svg.appendChild(wellShade);
+
+  const wellGrain = svgEl('rect');
+  wellGrain.setAttribute('x', '0');
+  wellGrain.setAttribute('y', '0');
+  wellGrain.setAttribute('width', String(W));
+  wellGrain.setAttribute('height', String(H));
+  wellGrain.setAttribute('fill', 'rgba(255,255,255,0.56)');
+  wellGrain.setAttribute('filter', `url(#${realism.grainId})`);
+  wellGrain.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+  wellGrain.setAttribute('opacity', '0.045');
+  wellGrain.style.pointerEvents = 'none';
+  wellGrain.style.mixBlendMode = 'soft-light';
+  svg.appendChild(wellGrain);
+
+  const ratios = stages.map((s, idx) => {
+    if (idx === 0) return 1;
+    return clamp(Number(s?.count || 0) / baseApplied, 0.16, 1);
+  });
+  const maxSliceW = wellTopW - 10;
+  const minSliceW = Math.max(112, wellBotW - 8);
+  const sliceTopW = (idx) => clamp(maxSliceW * ratios[idx], minSliceW, maxSliceW);
+  const sliceBotW = (idx) => {
+    const nextRatio = idx < stages.length - 1 ? ratios[idx + 1] : clamp(ratios[idx] * 0.90, 0.16, 1);
+    return clamp(maxSliceW * nextRatio, minSliceW, maxSliceW);
+  };
+  const sliceY0 = (idx) => wellY + idx * (segH + gap);
+
+  // Connector grooves between stage slices.
+  for (let i = 1; i < stages.length; i += 1) {
+    const y = sliceY0(i);
+    const w = sliceTopW(i);
+    const xL = cx - w / 2;
+    const xR = cx + w / 2;
+
+    const hi = svgEl('path');
+    hi.setAttribute('d', `M ${xL + 10} ${y - 0.55} L ${xR - 10} ${y - 0.55}`);
+    hi.setAttribute('stroke', 'rgba(255,255,255,0.36)');
+    hi.setAttribute('stroke-width', '1.2');
+    hi.setAttribute('opacity', '0.56');
+    hi.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+    hi.style.filter = 'blur(0.24px)';
+    hi.style.pointerEvents = 'none';
+    svg.appendChild(hi);
+
+    const sh = svgEl('path');
+    sh.setAttribute('d', `M ${xL + 10} ${y + 0.75} L ${xR - 10} ${y + 0.75}`);
+    sh.setAttribute('stroke', 'rgba(0,0,0,0.19)');
+    sh.setAttribute('stroke-width', '1.35');
+    sh.setAttribute('opacity', '0.56');
+    sh.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+    sh.style.filter = 'blur(0.33px)';
+    sh.style.pointerEvents = 'none';
+    svg.appendChild(sh);
+  }
+
+  stages.forEach((stage, idx) => {
+    const topW = sliceTopW(idx);
+    const botW = sliceBotW(idx);
+    const y0 = sliceY0(idx);
+    const yMid = y0 + segH / 2;
+    const xL = cx - topW / 2;
+    const xR = cx + topW / 2;
+    const d = trapezoidPath({ topW, botW, y0, h: segH });
+
+    const prev = idx > 0 ? stages[idx - 1] : null;
+    const stepConv = prev?.count ? Math.round((stage.count / Math.max(1, prev.count)) * 100) : 100;
+    const share = Math.round((stage.count / baseApplied) * 100);
+    const drop = prev?.count ? Math.max(0, prev.count - stage.count) : 0;
+
+    const colorHex = resolveCssColorToHex(stageColorMap[stage.key], '#3b82f6');
+    const hi = blendHex(colorHex, '#ffffff', 0.32);
+    const lo = blendHex(colorHex, '#000000', 0.24);
+
+    const grad = svgEl('linearGradient');
+    grad.setAttribute('id', `${uid}-stage-grad-${idx}`);
+    grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    grad.setAttribute('x1', '0');
+    grad.setAttribute('y1', '0');
+    grad.setAttribute('x2', String(W));
+    grad.setAttribute('y2', String(H));
+    const s0 = svgEl('stop');
+    s0.setAttribute('offset', '0%');
+    s0.setAttribute('stop-color', hi);
+    const s1 = svgEl('stop');
+    s1.setAttribute('offset', '56%');
+    s1.setAttribute('stop-color', colorHex);
+    const s2 = svgEl('stop');
+    s2.setAttribute('offset', '100%');
+    s2.setAttribute('stop-color', lo);
+    grad.appendChild(s0);
+    grad.appendChild(s1);
+    grad.appendChild(s2);
+    defs.appendChild(grad);
+    stageGradients.push(grad);
+
+    const specGrad = svgEl('linearGradient');
+    specGrad.setAttribute('id', `${uid}-spec-${idx}`);
+    specGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    specGrad.setAttribute('x1', '0');
+    specGrad.setAttribute('y1', '0');
+    specGrad.setAttribute('x2', String(W));
+    specGrad.setAttribute('y2', String(H));
+    const sp0 = svgEl('stop');
+    sp0.setAttribute('offset', '0%');
+    sp0.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+    const sp1 = svgEl('stop');
+    sp1.setAttribute('offset', '44%');
+    sp1.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+    const sp2 = svgEl('stop');
+    sp2.setAttribute('offset', '52%');
+    sp2.setAttribute('stop-color', 'rgba(255,255,255,0.55)');
+    const sp3 = svgEl('stop');
+    sp3.setAttribute('offset', '60%');
+    sp3.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+    const sp4 = svgEl('stop');
+    sp4.setAttribute('offset', '100%');
+    sp4.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+    specGrad.appendChild(sp0);
+    specGrad.appendChild(sp1);
+    specGrad.appendChild(sp2);
+    specGrad.appendChild(sp3);
+    specGrad.appendChild(sp4);
+    defs.appendChild(specGrad);
+    stageGradients.push(specGrad);
+
+    const stageGroup = svgEl('g');
+    stageGroup.style.transition = 'transform 140ms ease, opacity 140ms ease';
+    stageGroup.style.transformOrigin = `${cx}px ${yMid}px`;
+
+    const shellStroke = bottleneckStageKey === stage.key ? 'rgba(139,92,246,0.46)' : 'rgba(132,148,170,0.30)';
+    const shellStrokeW = bottleneckStageKey === stage.key ? 1.8 : 1.05;
+
+    const shell = svgEl('path');
+    shell.setAttribute('d', d);
+    shell.setAttribute('fill', 'rgba(231,239,250,0.84)');
+    shell.setAttribute('stroke', shellStroke);
+    shell.setAttribute('stroke-width', String(shellStrokeW));
+    shell.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+    stageGroup.appendChild(shell);
+
+    const shellRimOuter = svgEl('path');
+    shellRimOuter.setAttribute('d', d);
+    shellRimOuter.setAttribute('fill', 'none');
+    shellRimOuter.setAttribute('stroke', `url(#${realism.outerRimId})`);
+    shellRimOuter.setAttribute('stroke-width', '1.05');
+    shellRimOuter.setAttribute('opacity', '0.26');
+    shellRimOuter.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+    shellRimOuter.style.pointerEvents = 'none';
+    stageGroup.appendChild(shellRimOuter);
+
+    const shellRimInner = svgEl('path');
+    shellRimInner.setAttribute('d', d);
+    shellRimInner.setAttribute('fill', 'none');
+    shellRimInner.setAttribute('stroke', `url(#${realism.innerRimId})`);
+    shellRimInner.setAttribute('stroke-width', '0.85');
+    shellRimInner.setAttribute('opacity', '0.42');
+    shellRimInner.setAttribute('transform', 'translate(0 0.35)');
+    shellRimInner.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+    shellRimInner.style.pointerEvents = 'none';
+    stageGroup.appendChild(shellRimInner);
+
+    const shellHi = svgEl('path');
+    shellHi.setAttribute('d', `M ${xL + 10} ${y0 + 1.8} L ${xR - 10} ${y0 + 1.8}`);
+    shellHi.setAttribute('stroke', 'rgba(255,255,255,0.30)');
+    shellHi.setAttribute('stroke-width', '1.1');
+    shellHi.setAttribute('opacity', '0.55');
+    shellHi.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+    shellHi.style.filter = 'blur(0.2px)';
+    shellHi.style.pointerEvents = 'none';
+    stageGroup.appendChild(shellHi);
+
+    const shellLo = svgEl('path');
+    shellLo.setAttribute('d', `M ${xL + 10} ${y0 + segH - 1.4} L ${xR - 10} ${y0 + segH - 1.4}`);
+    shellLo.setAttribute('stroke', 'rgba(20,31,47,0.18)');
+    shellLo.setAttribute('stroke-width', '1.0');
+    shellLo.setAttribute('opacity', '0.5');
+    shellLo.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+    shellLo.style.filter = 'blur(0.25px)';
+    shellLo.style.pointerEvents = 'none';
+    stageGroup.appendChild(shellLo);
+
+    const inlay = svgEl('path');
+    inlay.setAttribute('d', d);
+    inlay.setAttribute('fill', `url(#${uid}-stage-grad-${idx})`);
+    inlay.setAttribute('opacity', idx === 0 ? '0.82' : '0.72');
+    inlay.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+    inlay.style.pointerEvents = 'none';
+    stageGroup.appendChild(inlay);
+
+    const inlaySpec = svgEl('path');
+    inlaySpec.setAttribute('d', d);
+    inlaySpec.setAttribute('fill', `url(#${uid}-spec-${idx})`);
+    inlaySpec.setAttribute('opacity', idx === 0 ? '0.14' : '0.10');
+    inlaySpec.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+    inlaySpec.style.filter = 'blur(0.85px)';
+    inlaySpec.style.pointerEvents = 'none';
+    stageGroup.appendChild(inlaySpec);
+
+    const inlayGrain = svgEl('path');
+    inlayGrain.setAttribute('d', d);
+    inlayGrain.setAttribute('fill', 'rgba(255,255,255,0.55)');
+    inlayGrain.setAttribute('filter', `url(#${realism.grainId})`);
+    inlayGrain.setAttribute('opacity', idx === 0 ? '0.06' : '0.05');
+    inlayGrain.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+    inlayGrain.style.pointerEvents = 'none';
+    inlayGrain.style.mixBlendMode = 'soft-light';
+    stageGroup.appendChild(inlayGrain);
+
+    const stageDot = svgEl('circle');
+    stageDot.setAttribute('cx', String(xL + 8.2));
+    stageDot.setAttribute('cy', String(yMid + 0.2));
+    stageDot.setAttribute('r', '2.5');
+    stageDot.setAttribute('fill', colorHex);
+    stageDot.setAttribute('opacity', '0.85');
+    stageDot.style.pointerEvents = 'none';
+    stageGroup.appendChild(stageDot);
+
+    const stageDotRim = svgEl('circle');
+    stageDotRim.setAttribute('cx', String(xL + 8.2));
+    stageDotRim.setAttribute('cy', String(yMid + 0.2));
+    stageDotRim.setAttribute('r', '3.4');
+    stageDotRim.setAttribute('fill', 'none');
+    stageDotRim.setAttribute('stroke', 'rgba(255,255,255,0.45)');
+    stageDotRim.setAttribute('stroke-width', '0.75');
+    stageDotRim.setAttribute('opacity', '0.45');
+    stageDotRim.style.pointerEvents = 'none';
+    stageGroup.appendChild(stageDotRim);
+
+    const countText = makeText({
+      x: xR - 12,
+      y: yMid + 3,
+      text: formatCount(stage.count),
+      size: idx === 0 ? 16 : 15,
+      weight: 900,
+      fill: 'rgba(255,255,255,0.96)',
+      anchor: 'end',
+      halo: 'rgba(11,20,32,0.22)',
+      haloWidth: '2.2'
+    });
+    stageGroup.appendChild(countText);
+
+    const convText = makeText({
+      x: xR - 12,
+      y: yMid + 14,
+      text: idx === 0 ? 'Base' : `${stepConv}%`,
+      size: 9,
+      weight: 760,
+      fill: 'rgba(70,86,108,0.92)',
+      anchor: 'end',
+      halo: 'rgba(255,255,255,0.0)',
+      haloWidth: '0'
+    });
+    convText.textContent = idx === 0 ? 'Base' : `${stepConv}%`;
+    stageGroup.appendChild(convText);
+
+    const label = makeText({
+      x: xL + 15,
+      y: yMid + 4,
+      text: stage.label,
+      size: 11.2,
+      weight: 860,
+      fill: 'rgba(76,92,116,0.95)',
+      anchor: 'start',
+      halo: 'rgba(255,255,255,0.58)',
+      haloWidth: '1.55'
+    });
+    stageGroup.appendChild(label);
+
+    svg.appendChild(stageGroup);
+
+    const gHit = svgEl('path');
+    gHit.setAttribute('d', d);
+    gHit.setAttribute('fill', 'rgba(0,0,0,0.001)');
+    gHit.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+    gHit.setAttribute('tabindex', '0');
+    gHit.style.cursor = 'pointer';
+
+    const tooltipPayload = () => ({
+      flag: 'Pipeline Pulse',
+      title: `${stage.label} · Last 30 days`,
+      color: stageColorMap[stage.key] || '#3b82f6',
+      rows: [
+        { key: 'Count', val: formatCount(stage.count) },
+        { key: 'Share of applied', val: `${share}%` },
+        ...(idx > 0 ? [{ key: `Conversion from ${prev.label}`, val: `${stepConv}%` }] : []),
+        ...(idx > 0 ? [{ key: 'Drop-off', val: formatCount(drop) }] : []),
+        { key: 'Prior 30d count', val: formatCount(stage.prevCount || 0) },
+        { key: 'Dataset', val: useDemoData ? 'Demo profile' : 'Live profile' }
+      ],
+      hint: 'Rendered with the donut material pipeline.'
+    });
+    const anchor = () => svgToScreenPoint(svg, cx, yMid);
+
+    const setEnergized = (on) => {
+      inlay.setAttribute('opacity', on ? (idx === 0 ? '0.92' : '0.82') : (idx === 0 ? '0.82' : '0.72'));
+      inlaySpec.setAttribute('opacity', on ? (idx === 0 ? '0.21' : '0.17') : (idx === 0 ? '0.14' : '0.10'));
+      inlayGrain.setAttribute('opacity', on ? (idx === 0 ? '0.080' : '0.070') : (idx === 0 ? '0.060' : '0.050'));
+      shell.setAttribute('stroke-width', String(on ? shellStrokeW + 0.25 : shellStrokeW));
+      stageGroup.setAttribute('transform', on ? 'translate(0 -0.18)' : 'translate(0 0)');
+    };
+
+    gHit.addEventListener('mouseenter', () => {
+      setEnergized(true);
+      showChartTooltip(tooltipPayload(), anchor());
+    });
+    gHit.addEventListener('mousemove', () => showChartTooltip(tooltipPayload(), anchor()));
+    gHit.addEventListener('mouseleave', () => {
+      setEnergized(false);
+      hideChartTooltip();
+    });
+    gHit.addEventListener('focus', () => {
+      setEnergized(true);
+      showChartTooltip(tooltipPayload(), anchor());
+    });
+    gHit.addEventListener('blur', () => {
+      setEnergized(false);
+      hideChartTooltip({ immediate: true });
+    });
+    gHit.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideChartTooltip({ immediate: true });
+    });
+    svg.appendChild(gHit);
+  });
+
+  registerDonutGIMaterial({
+    hostEl: containerEl,
+    svgEl: svg,
+    width: W,
+    height: H,
+    cx: W / 2,
+    cy: H / 2,
+    r: Math.max(W, H),
+    gradients: stageGradients,
+    centerFillEl: realism.centerFillEl,
+    outerRimEl: realism.outerRimEl,
+    innerRimEl: realism.innerRimEl,
+    specEl: null
+  });
+
+  containerEl.appendChild(svg);
+}
+
+function renderRecommendedFunnel(applications, inference = null) {
+  const apps = Array.isArray(applications) ? applications : [];
+  const statuses = {
+    appliedLike: new Set(['applied', 'interview', 'offer', 'rejected', 'withdrawn']),
+    screenedLike: new Set(['interview', 'offer', 'rejected', 'withdrawn']),
+    interviewLike: new Set(['interview', 'offer'])
+  };
+
+  const rawApplied = apps.filter((a) => statuses.appliedLike.has(getAppStatus(a))).length;
+  const rawScreened = apps.filter((a) => statuses.screenedLike.has(getAppStatus(a))).length;
+  const rawInterview = apps.filter((a) => statuses.interviewLike.has(getAppStatus(a))).length;
+  const rawOffer = apps.filter((a) => getAppStatus(a) === 'offer').length;
+
+  const useDemoData = true;
+  const demo = {
+    applied: 68,
+    screened: 39,
+    interview: 18,
+    offer: 7,
+    prevApplied: 54,
+    prevScreened: 31,
+    prevInterview: 14,
+    prevOffer: 5
+  };
+
+  const applied = useDemoData ? demo.applied : rawApplied;
+  const screened = useDemoData ? demo.screened : rawScreened;
+  const interview = useDemoData ? demo.interview : rawInterview;
+  const offer = useDemoData ? demo.offer : rawOffer;
+
+  const pipelineState = String(inference?.pipeline?.state || '').trim().toLowerCase();
+  const confidence = String(inference?.pipeline?.confidence || 'low');
+  const confidencePctValue = Number(inference?.pipeline?.confidencePct || 0);
+  const outcomesMissing = useDemoData
+    ? false
+    : pipelineState === 'blocked'
+      || (applied > 0 && screened === 0 && interview === 0 && offer === 0);
+
+  const setStage = ({ rowEl, valueEl, statusEl }, value) => {
+    if (!rowEl) return;
+    rowEl.classList.remove('is-known', 'is-unknown');
+    rowEl.dataset.controlState = pipelineState || 'unknown';
+
+    if (value == null) {
+      rowEl.classList.add('is-unknown');
+      if (statusEl) {
+        statusEl.textContent = applied === 0 ? 'No applied records yet' : 'No data tracked yet';
+      }
+      if (valueEl) valueEl.textContent = '--';
+      rowEl.classList.add('tooltip');
+      rowEl.setAttribute(
+        'data-tooltip',
+        [
+          'No outcomes detected yet.',
+          'Log screening/interview outcomes to unlock conversion analytics.',
+          `State: ${(pipelineState || 'blocked').toUpperCase()} (${confidence} confidence ${confidencePctValue}%)`
+        ].join(' ')
+      );
+      return;
+    }
+
+    rowEl.classList.add('is-known');
+    if (statusEl) statusEl.textContent = '';
+    if (valueEl) valueEl.textContent = formatCount(value);
+    rowEl.classList.add('tooltip');
+    rowEl.setAttribute(
+      'data-tooltip',
+      `Tracked stage count: ${formatCount(value)}. State: ${(pipelineState || 'healthy').toUpperCase()} (${confidence} confidence ${confidencePctValue}%).`
+    );
+  };
+
+  setText(refs.funnelApplied, formatCount(applied));
+  setStage(
+    { rowEl: refs.pipeconvRowScreened, valueEl: refs.funnelScreened, statusEl: refs.funnelScreenedStatus },
+    outcomesMissing ? null : screened
+  );
+  setStage(
+    { rowEl: refs.pipeconvRowInterview, valueEl: refs.funnelInterview, statusEl: refs.funnelInterviewStatus },
+    outcomesMissing ? null : interview
+  );
+  setStage(
+    { rowEl: refs.pipeconvRowOffer, valueEl: refs.funnelOffer, statusEl: refs.funnelOfferStatus },
+    outcomesMissing ? null : offer
+  );
+
+  const MS_DAY = 24 * 60 * 60 * 1000;
+  const now = new Date();
+  const currentStart = new Date(now.getTime() - 30 * MS_DAY);
+  const previousStart = new Date(now.getTime() - 60 * MS_DAY);
+
+  const countStageWindow = (stage, start, end) => {
+    if (stage === 'applied') {
+      return countAppsInWindow(apps, {
+        start,
+        end,
+        dateGetter: getAppAcquisitionDate,
+        predicate: (app) => statuses.appliedLike.has(getAppStatus(app))
+      });
+    }
+    if (stage === 'screened') {
+      return countAppsInWindow(apps, {
+        start,
+        end,
+        dateGetter: getAppProgressDate,
+        predicate: (app) => statuses.screenedLike.has(getAppStatus(app))
+      });
+    }
+    if (stage === 'interview') {
+      return countAppsInWindow(apps, {
+        start,
+        end,
+        dateGetter: getAppProgressDate,
+        predicate: (app) => statuses.interviewLike.has(getAppStatus(app))
+      });
+    }
+    return countAppsInWindow(apps, {
+      start,
+      end,
+      dateGetter: getAppProgressDate,
+      predicate: (app) => getAppStatus(app) === 'offer'
+    });
+  };
+
+  const previousCounts = useDemoData
+    ? {
+        applied: demo.prevApplied,
+        screened: demo.prevScreened,
+        interview: demo.prevInterview,
+        offer: demo.prevOffer
+      }
+    : {
+        applied: countStageWindow('applied', previousStart, currentStart),
+        screened: countStageWindow('screened', previousStart, currentStart),
+        interview: countStageWindow('interview', previousStart, currentStart),
+        offer: countStageWindow('offer', previousStart, currentStart)
+      };
+
+  const stageColorMap = {
+    applied: '#3b82f6',
+    screened: '#22d3ee',
+    interview: '#8b5cf6',
+    offer: '#ec4899'
+  };
+
+  const stageRows = [
+    { key: 'applied', label: 'Applied', count: applied, prevCount: previousCounts.applied },
+    { key: 'screened', label: 'Screened', count: screened, prevCount: previousCounts.screened },
+    { key: 'interview', label: 'Interview', count: interview, prevCount: previousCounts.interview },
+    { key: 'offer', label: 'Offer', count: offer, prevCount: previousCounts.offer }
+  ];
+
+  const bottleneckStageMap = {
+    applied_to_screened: 'screened',
+    screened_to_interview: 'interview',
+    interview_to_offer: 'offer'
+  };
+  const bottleneckStageKey = bottleneckStageMap[String(inference?.pipeline?.bottleneck?.key || '')] || '';
+
+  if (refs.miniFunnelChart) {
+    renderMiniFunnelWithDonutMaterial({
+      containerEl: refs.miniFunnelChart,
+      stages: stageRows,
+      stageColorMap,
+      bottleneckStageKey,
+      useDemoData
+    });
+  }
+
+  const lowDenominator = applied < 5;
+  const rateAS = outcomesMissing ? null : toRate(screened, applied);
+  const rateSI = outcomesMissing ? null : toRate(interview, screened);
+  const rateIO = outcomesMissing ? null : toRate(offer, interview);
+
+  if (refs.miniFunnelNote) {
+    if (useDemoData) {
+      refs.miniFunnelNote.textContent = 'Demo funnel profile active (SVG material pipeline).';
+    } else if (applied <= 0) {
+      refs.miniFunnelNote.textContent = 'No applied volume in the last 30 days.';
+    } else if (outcomesMissing) {
+      refs.miniFunnelNote.textContent = `Outcome coverage is incomplete (n=${formatCount(applied)}).`;
+    } else if (lowDenominator) {
+      refs.miniFunnelNote.textContent = `Low denominator (n=${formatCount(applied)}). Conversion confidence is low.`;
+    } else {
+      refs.miniFunnelNote.textContent = `A->S ${rateAS == null ? '--' : `${Math.round(rateAS * 100)}%`} · S->I ${rateSI == null ? '--' : `${Math.round(rateSI * 100)}%`} · I->O ${rateIO == null ? '--' : `${Math.round(rateIO * 100)}%`} (30-day window).`;
+    }
+  }
+
+  if (refs.funnelNote) {
+    if (inference?.beliefs?.primary) {
+      const belief = inference.beliefs.primary;
+      const evidence = Array.isArray(belief.evidence) ? belief.evidence[0] : '';
+      refs.funnelNote.textContent = `${belief.statement} (${belief.confidence} confidence). ${evidence || ''}`.trim();
+    } else {
+      refs.funnelNote.textContent = screened === 0
+        ? 'Log screening and interview outcomes to unlock conversion analytics.'
+        : 'Conversion data available - keep stages up to date.';
+    }
+  }
+}
+
+function renderMatchActionCard({
+  jobs = [],
+  applications = [],
+  events = [],
+  automationStatus = null,
+  automationHistory = [],
+  profileContext = null,
+  resumes = [],
+  inference = null
+}) {
+  const apps = Array.isArray(applications) ? applications : [];
+  const eventList = Array.isArray(events) ? events : [];
+  const runHistory = Array.isArray(automationHistory) ? automationHistory : [];
+  const profileSnapshot = profileContext && typeof profileContext === 'object' ? profileContext : {};
+  const resumeList = Array.isArray(resumes) ? resumes : [];
+  const derived =
+    inference ||
+    computeControlInference({
+      summary: null,
+      applications: apps,
+      jobs,
+      events: eventList,
+      automationStatus
+    });
+
+  const pipeline = derived?.pipeline || {};
+  const primaryBelief = derived?.beliefs?.primary || null;
+  const state = String(pipeline.state || 'blocked');
+  const confidence = String(pipeline.confidence || 'low');
+  const confidencePctValue = Number(pipeline.confidencePct || 0);
+  const coverage = Number.isFinite(pipeline.outcomeCoverage) ? Math.round(pipeline.outcomeCoverage) : 0;
+  const staleDays = Number.isFinite(pipeline.staleDays) ? pipeline.staleDays : null;
+  const bottleneck = pipeline.bottleneck || {};
+  const bottleneckPct = Number.isFinite(Number(bottleneck.rate)) ? Math.round(Number(bottleneck.rate) * 100) : null;
+  const levers = Array.isArray(pipeline.levers) ? pipeline.levers : [];
+  const totalSignals = apps.length + jobs.length;
+  const topSkills = Array.isArray(profileSnapshot.topSkills) ? profileSnapshot.topSkills : [];
+  const topProjects = Array.isArray(profileSnapshot.topProjects) ? profileSnapshot.topProjects : [];
+  const githubRepos = Array.isArray(profileSnapshot.githubRepos) ? profileSnapshot.githubRepos : [];
+  const contextSignalCount = topSkills.length + topProjects.length + githubRepos.length;
+
+  const primaryResume = resumeList[0] || null;
+  const hasResume = resumeList.length > 0;
+  const resumeSummaryLength = String(primaryResume?.summary || '').trim().length;
+  const resumeExperienceCount = Array.isArray(primaryResume?.experience) ? primaryResume.experience.length : 0;
+  const resumeProjectCount = Array.isArray(primaryResume?.projects) ? primaryResume.projects.length : 0;
+  const resumeSkillCount = Array.isArray(primaryResume?.skills) ? primaryResume.skills.length : 0;
+
+  const hasLinkedIn = resumeList.some((resume) => String(resume?.linkedinUrl || '').trim().length > 0);
+  const hasGithub =
+    resumeList.some(
+      (resume) =>
+        String(resume?.githubUrl || '').trim().length > 0 ||
+        (Array.isArray(resume?.githubContext) && resume.githubContext.length > 0)
+    ) || githubRepos.length > 0;
+
+  const hasCompletedEmailIngest = runHistory.some((run) => {
+    const steps = Array.isArray(run?.steps) ? run.steps : [];
+    return steps.some((step) => {
+      const stepName = String(step?.step_name ?? step?.name ?? '').toLowerCase();
+      const stepStatus = String(step?.status || '').toLowerCase();
+      return stepName.includes('email ingest') && stepStatus === 'completed';
+    });
+  });
+  const hasEventSignal = eventList.length > 0;
+
+  const agentReady = totalSignals >= 6 || confidencePctValue >= 35 || contextSignalCount >= 8;
+  const projectsReady = agentReady && (topProjects.length >= 4 || githubRepos.length >= 2 || jobs.length >= 8);
+  const resumeReady =
+    projectsReady &&
+    hasResume &&
+    (resumeSummaryLength >= 40 || resumeExperienceCount >= 1 || resumeProjectCount >= 1 || resumeSkillCount >= 4);
+  const linkedinReady = resumeReady && hasLinkedIn;
+  const githubReady = linkedinReady && hasGithub;
+  const imapReady = githubReady && (hasCompletedEmailIngest || hasEventSignal);
+
+  const onboardingChecks = [
+    {
+      key: 'agent',
+      done: agentReady,
+      label: 'Enable career agent context and workspace access'
+    },
+    {
+      key: 'projects',
+      done: projectsReady,
+      label: 'Build project intelligence graph from skills and repositories'
+    },
+    {
+      key: 'resume',
+      done: resumeReady,
+      label: 'Ingest resume profile with summary, skills, and project evidence'
+    },
+    {
+      key: 'linkedin',
+      done: linkedinReady,
+      label: 'Connect LinkedIn profile identity'
+    },
+    {
+      key: 'github',
+      done: githubReady,
+      label: 'Connect GitHub identity and context'
+    },
+    {
+      key: 'imap',
+      done: imapReady,
+      label: 'Activate IMAP email ingest integration'
+    }
+  ];
+  const onboardingDoneCount = onboardingChecks.filter((step) => step.done).length;
+  const onboardingPercent = Math.round((onboardingDoneCount / onboardingChecks.length) * 100);
+
+  if (refs.onboardingPct) {
+    refs.onboardingPct.textContent = `${onboardingPercent}%`;
+  }
+  if (refs.onboardingFill) {
+    refs.onboardingFill.style.width = `${onboardingPercent}%`;
+  }
+  if (refs.onboardingTrack) {
+    refs.onboardingTrack.dataset.state = state;
+  }
+  if (Array.isArray(refs.onboardingSteps) && refs.onboardingSteps.length) {
+    refs.onboardingSteps.forEach((stepEl) => {
+      const stepKey = String(stepEl.dataset.step || '').trim();
+      const stepData = onboardingChecks.find((step) => step.key === stepKey);
+      const isDone = Boolean(stepData?.done);
+      stepEl.classList.toggle('is-done', isDone);
+      stepEl.classList.toggle('is-next', !isDone && onboardingChecks.find((step) => !step.done)?.key === stepKey);
+    });
+  }
+  if (refs.onboardingStatus) {
+    if (onboardingDoneCount >= onboardingChecks.length) {
+      refs.onboardingStatus.textContent = 'Onboarding complete. Contextualization and IMAP integrations are active.';
+    } else {
+      const nextStep = onboardingChecks.find((step) => !step.done);
+      refs.onboardingStatus.textContent = nextStep
+        ? `Next checkpoint: ${nextStep.label}.`
+        : 'Next checkpoint pending.';
+    }
+  }
+
+  if (refs.pipeconvCard) {
+    refs.pipeconvCard.dataset.controlState = state;
+  }
+
+  if (refs.matchActionKpi) {
+    refs.matchActionKpi.textContent = `${pipeline.stateLabel || state.toUpperCase()} · ${confidence.toUpperCase()} confidence`;
+    refs.matchActionKpi.title = `Inference confidence ${confidencePctValue}%`;
+  }
+
+  if (refs.matchActionPct) {
+    const freshnessText =
+      staleDays == null
+        ? 'Freshness unknown'
+        : staleDays <= 3
+          ? 'Fresh data'
+          : `${staleDays}d since last strong signal`;
+    refs.matchActionPct.textContent = `${coverage}% coverage · ${freshnessText}`;
+  }
+
+  if (refs.matchActionBottleneck) {
+    const limiter = bottleneck.limiter || 'Outcome coverage';
+    const stage = bottleneck.stage || 'Insufficient data';
+    const pctText = bottleneckPct == null ? '--' : `${bottleneckPct}%`;
+    refs.matchActionBottleneck.textContent = `${stage} (${pctText}) · Constraint: ${limiter}`;
+  }
+
+  if (refs.pipeconvCadence) {
+    const evidence = Array.isArray(primaryBelief?.evidence) ? primaryBelief.evidence : [];
+    refs.pipeconvCadence.textContent = evidence[0] || 'Awaiting enough signal to rank leverage confidently.';
+    refs.pipeconvCadence.title = [
+      `Belief: ${primaryBelief?.statement || 'No dominant belief'}`,
+      `Confidence: ${primaryBelief?.confidence || confidence} (${primaryBelief?.confidencePct ?? confidencePctValue}%)`,
+      ...evidence
+    ].join('\n');
+  }
+
+  if (refs.pipelineSuggested) {
+    refs.pipelineSuggested.textContent = levers[0] || 'No ranked lever available yet.';
+    refs.pipelineSuggested.title = levers.length > 1 ? `Next options: ${levers.slice(1).join(' | ')}` : '';
+  }
+
+  if (refs.funnelNote) {
+    const evidence = Array.isArray(primaryBelief?.evidence) ? primaryBelief.evidence : [];
+    const proof = evidence.length ? evidence.join(' | ') : 'Evidence pending.';
+    refs.funnelNote.textContent = `Operational read: ${primaryBelief?.statement || 'Not established.'} ${proof}`.trim();
+  }
+
+  if (refs.pipeconvActions) {
+    const activity = [];
+    const statusText = (value) =>
+      String(value || 'updated')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+    runHistory.slice(0, 10).forEach((run) => {
+      const at = safeDate(run?.completed_at || run?.started_at);
+      if (!at) return;
+      const profile = getAutomationProfileLabel(run?.profile || 'quick');
+      const status = statusText(run?.status || 'completed').toLowerCase();
+      activity.push({
+        at,
+        text: `${profile} automation run #${run?.id ?? '?'} ${status}`
+      });
+    });
+
+    eventList.slice(0, 24).forEach((event) => {
+      const at = safeDate(
+        event?.scheduled_at
+        || event?.start_at
+        || event?.starts_at
+        || event?.event_at
+        || event?.created_at
+        || event?.updated_at
+      );
+      if (!at) return;
+      const type = statusText(event?.event_type || event?.type || 'event');
+      const title = String(event?.title || event?.company_name || event?.company || '').trim();
+      activity.push({
+        at,
+        text: title ? `${type}: ${title}` : `${type} logged`
+      });
+    });
+
+    apps.slice(0, 24).forEach((app) => {
+      const at = safeDate(app?.updated_at || app?.applied_at || app?.created_at);
+      if (!at) return;
+      const company = String(app?.company_name || app?.company || '').trim();
+      const role = String(app?.role || app?.title || '').trim();
+      const status = statusText(app?.status || 'updated');
+      const entity = [company, role].filter(Boolean).join(' - ');
+      activity.push({
+        at,
+        text: entity ? `${entity}: ${status}` : `Application ${status.toLowerCase()}`
+      });
+    });
+
+    activity.sort((a, b) => b.at - a.at);
+    refs.pipeconvActions.innerHTML = '';
+    if (!activity.length) {
+      const li = document.createElement('li');
+      li.textContent = 'No activity captured yet.';
+      refs.pipeconvActions.appendChild(li);
+      return;
+    }
+
+    activity.slice(0, 6).forEach((entry) => {
+      const li = document.createElement('li');
+      li.textContent = `${formatRelativeAgo(entry.at)} - ${entry.text}`;
+      refs.pipeconvActions.appendChild(li);
+    });
+  }
+
+  let primaryActionLabel = 'Open action queue';
+  let primaryActionHref = '/pipeline.html';
+
+  if (state === 'blocked') {
+    primaryActionLabel = 'Repair outcome log';
+    primaryActionHref = '/pipeline.html';
+  } else if (state === 'partial') {
+    primaryActionLabel = 'Raise data coverage';
+    primaryActionHref = '/pipeline.html';
+  } else if (state === 'stale') {
+    primaryActionLabel = 'Refresh signal data';
+    primaryActionHref = '/automation.html';
+  }
+
+  if (refs.matchActionCta) {
+    setNavButton(refs.matchActionCta, primaryActionLabel, primaryActionHref);
+  }
+
+  if (refs.matchActionSecondary) {
+    if (state === 'stale') {
+      setNavButton(refs.matchActionSecondary, 'Run refresh', '/automation.html');
+    } else {
+      setNavButton(refs.matchActionSecondary, 'Open automations', '/automation.html');
+    }
+  }
+
+  if (refs.quickActionPrimary) {
+    setNavButton(refs.quickActionPrimary, primaryActionLabel, primaryActionHref);
+  }
+  if (refs.quickActionPipeline) {
+    setNavButton(refs.quickActionPipeline, 'Review records', '/pipeline.html');
+  }
+  if (refs.quickActionAutomation) {
+    setNavButton(refs.quickActionAutomation, state === 'stale' ? 'Run refresh' : 'Open automations', '/automation.html');
+  }
+}
+
+function renderPipelineTable({ jobs = [] }) {
+  if (!refs.pipelineTableBody) return;
+  refs.pipelineTableBody.innerHTML = '';
+
+  const rows = Array.isArray(jobs) ? jobs : [];
+  const total = rows.length || 1;
+  const bySource = new Map();
+  for (const job of rows) {
+    const key = String(job?.source || 'other').trim() || 'other';
+    if (!bySource.has(key)) bySource.set(key, []);
+    bySource.get(key).push(job);
+  }
+
+  const sorted = Array.from(bySource.entries())
+    .map(([source, items]) => ({ source, items, count: items.length }))
+    .sort((a, b) => b.count - a.count);
+
+  const top = sorted.slice(0, 4);
+  const rest = sorted.slice(4);
+  if (rest.length) {
+    const restItems = rest.flatMap((r) => r.items);
+    top.push({ source: 'Other', items: restItems, count: restItems.length });
+  }
+
+  for (const row of top) {
+    const scored = row.items.filter((j) => Number.isFinite(Number(j?.match_score)));
+    const avgMatch = scored.length
+      ? Math.round(scored.reduce((sum, j) => sum + Number(j.match_score), 0) / scored.length)
+      : null;
+    const tr = document.createElement('tr');
+    const tdSource = document.createElement('td');
+    tdSource.textContent = row.source;
+    const tdVol = document.createElement('td');
+    tdVol.className = 'num';
+    tdVol.textContent = String(row.count);
+    const tdMatch = document.createElement('td');
+    tdMatch.className = 'num';
+    tdMatch.textContent = avgMatch == null ? '--' : `${avgMatch}%`;
+    const tdResp = document.createElement('td');
+    tdResp.className = 'num';
+    tdResp.textContent = '--';
+    const tdTime = document.createElement('td');
+    tdTime.className = 'num';
+    tdTime.textContent = '--';
+    tr.appendChild(tdSource);
+    tr.appendChild(tdVol);
+    tr.appendChild(tdMatch);
+    tr.appendChild(tdResp);
+    tr.appendChild(tdTime);
+    refs.pipelineTableBody.appendChild(tr);
+  }
+
+  // Score dial: use match coverage proxy
+  const score = Math.round(computeMatchScoringCoverage(jobs));
+  setText(refs.pipelineScore, Number.isFinite(score) ? score : 99);
+}
+
+function renderSourcePerformance(jobs) {
+  if (!refs.sourcePerformance) return;
+  const rows = Array.isArray(jobs) ? jobs : [];
+  refs.sourcePerformance.innerHTML = '';
+  if (!rows.length) {
+    refs.sourcePerformance.textContent = 'No job sources yet.';
+    return;
+  }
+
+  const total = rows.length || 1;
+  const bySource = new Map();
+  for (const job of rows) {
+    const key = String(job?.source || 'Other').trim() || 'Other';
+    bySource.set(key, (bySource.get(key) || 0) + 1);
+  }
+
+  const sorted = Array.from(bySource.entries())
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  for (const { label, count } of sorted) {
+    const pct = Math.round((count / total) * 100);
+    const rowEl = document.createElement('div');
+    rowEl.className = 'dash-bar-row';
+    rowEl.innerHTML = `
+      <div class="dash-bar-label">${escapeHtml(label)}</div>
+      <div class="dash-bar-track"><div class="dash-bar-fill" style="width:${clamp(pct, 0, 100)}%"></div></div>
+      <div class="dash-bar-val">${pct}%</div>
+    `;
+    refs.sourcePerformance.appendChild(rowEl);
+  }
+}
+
 function setCellLink(td, { href, text }) {
   if (!td) return;
   const safeHref = href ? String(href) : '';
@@ -141,6 +2111,220 @@ function setCellLink(td, { href, text }) {
   }
   td.textContent = '';
   td.appendChild(a);
+}
+
+function initHoverPopovers() {
+  const SHOW_DELAY_MS = 220;
+  const HIDE_DELAY_MS = 160;
+
+  let popEl = null;
+  let showTimer = null;
+  let hideTimer = null;
+  let activeTarget = null;
+
+  const ensurePopover = () => {
+    if (popEl) return popEl;
+    const el = document.createElement('div');
+    el.className = 'uca-popover';
+    el.setAttribute('role', 'tooltip');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.position = 'fixed';
+    el.style.left = '0px';
+    el.style.top = '0px';
+    el.style.transform = 'translate(-9999px, -9999px)';
+    el.style.pointerEvents = 'auto';
+    el.addEventListener('mouseenter', () => {
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+    });
+    el.addEventListener('mouseleave', () => scheduleHide());
+    document.body.appendChild(el);
+    popEl = el;
+    return el;
+  };
+
+  const scheduleHide = () => {
+    if (showTimer) {
+      clearTimeout(showTimer);
+      showTimer = null;
+    }
+    if (hideTimer) clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => hide({ immediate: true }), HIDE_DELAY_MS);
+  };
+
+  const clampToViewport = (x, y, w, h, pad = 10) => {
+    const maxX = Math.max(pad, window.innerWidth - w - pad);
+    const maxY = Math.max(pad, window.innerHeight - h - pad);
+    return {
+      x: Math.max(pad, Math.min(x, maxX)),
+      y: Math.max(pad, Math.min(y, maxY))
+    };
+  };
+
+  const positionPopover = (targetEl, popoverEl) => {
+    const rect = targetEl.getBoundingClientRect();
+    // First render at an offscreen position so we can measure.
+    popoverEl.style.transform = 'translate(-9999px, -9999px)';
+    popoverEl.style.maxWidth = 'min(360px, calc(100vw - 20px))';
+    popoverEl.style.maxHeight = 'min(420px, calc(100vh - 20px))';
+
+    const popRect = popoverEl.getBoundingClientRect();
+    const w = Math.max(1, popRect.width);
+    const h = Math.max(1, popRect.height);
+
+    const preferAbove = rect.top > window.innerHeight * 0.55;
+    const baseX = rect.left;
+    const baseY = preferAbove ? rect.top - h - 10 : rect.bottom + 10;
+    const pos = clampToViewport(baseX, baseY, w, h);
+    popoverEl.style.transform = `translate(${Math.round(pos.x)}px, ${Math.round(pos.y)}px)`;
+  };
+
+  const hide = ({ immediate = false } = {}) => {
+    if (!popEl) return;
+    if (showTimer) {
+      clearTimeout(showTimer);
+      showTimer = null;
+    }
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+
+    activeTarget = null;
+    popEl.setAttribute('aria-hidden', 'true');
+    if (immediate) {
+      popEl.style.transform = 'translate(-9999px, -9999px)';
+      popEl.innerHTML = '';
+    }
+  };
+
+  const showFor = (targetEl) => {
+    if (!(targetEl instanceof Element)) return;
+    const payloadRaw = targetEl.getAttribute('data-popover');
+    if (!payloadRaw) return;
+
+    let payload;
+    try {
+      payload = JSON.parse(payloadRaw);
+    } catch {
+      return;
+    }
+
+    const el = ensurePopover();
+    const title = escapeHtml(String(payload?.title || 'Details'));
+    const lines = Array.isArray(payload?.lines) ? payload.lines : [];
+    const safeLines = lines
+      .map((l) => String(l || '').trim())
+      .filter(Boolean)
+      .slice(0, 10)
+      .map((l) => `<div class="uca-popover-line">${escapeHtml(l)}</div>`)
+      .join('');
+
+    el.innerHTML = `
+      <div class="uca-popover-title">${title}</div>
+      <div class="uca-popover-body">${safeLines}</div>
+    `;
+    el.setAttribute('aria-hidden', 'false');
+    positionPopover(targetEl, el);
+    activeTarget = targetEl;
+  };
+
+  const scheduleShow = (targetEl) => {
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+    if (showTimer) clearTimeout(showTimer);
+    showTimer = setTimeout(() => showFor(targetEl), SHOW_DELAY_MS);
+  };
+
+  const attach = (targetEl, payload) => {
+    if (!(targetEl instanceof Element)) return;
+    if (targetEl.hasAttribute('data-popover')) return;
+    if (payload && typeof payload === 'object') {
+      try {
+        targetEl.setAttribute('data-popover', JSON.stringify(payload));
+      } catch {
+        return;
+      }
+    }
+    if (!targetEl.hasAttribute('tabindex')) targetEl.setAttribute('tabindex', '0');
+    targetEl.classList.add('uca-popover-target');
+    targetEl.addEventListener('mouseenter', () => scheduleShow(targetEl));
+    targetEl.addEventListener('mouseleave', () => scheduleHide());
+    targetEl.addEventListener('focusin', () => showFor(targetEl));
+    targetEl.addEventListener('focusout', () => scheduleHide());
+    targetEl.addEventListener('pointerdown', () => {
+      // On touch/pen, treat as toggle.
+      if (activeTarget === targetEl) hide({ immediate: true });
+      else showFor(targetEl);
+    });
+  };
+
+  const defs = {
+    Applications: ['Count of applications in the selected window.'],
+    Interviews: ['Count of interview events detected in the selected window.'],
+    'Response rate': ['Responses / applied-like applications.', 'Depends on outcome tracking coverage.'],
+    Offers: ['Count of applications at offer stage.'],
+    'Time to response': ['Median time from applied → first response signal.'],
+    'Active applications in pipeline': ['Applications in lead/applied/interview/offer stages.']
+  };
+
+  document.querySelectorAll('.dash-kpi').forEach((kpiEl) => {
+    const label = kpiEl.querySelector('.dash-kpi-label')?.textContent?.trim() || 'Metric';
+    const value = kpiEl.querySelector('.dash-kpi-value')?.textContent?.trim() || '--';
+    const delta = kpiEl.querySelector('.dash-kpi-delta')?.textContent?.trim() || '--';
+    attach(kpiEl, {
+      title: label,
+      lines: [`Value: ${value}`, `Change: ${delta}`, ...(defs[label] || [])]
+    });
+  });
+
+  document.querySelectorAll('.dash-health-row').forEach((rowEl) => {
+    if (rowEl.classList.contains('dash-health-row--action')) return;
+    const label = rowEl.querySelector('span:nth-of-type(2)')?.textContent?.trim() || 'Coverage';
+    const val = rowEl.querySelector('.dash-health-val')?.textContent?.trim() || '--';
+    attach(rowEl, {
+      title: label,
+      lines: [`Coverage: ${val}`, 'Higher coverage increases dashboard confidence.']
+    });
+  });
+
+  document.querySelectorAll('.dash-funnel-step').forEach((stepEl) => {
+    const label = stepEl.querySelector('.dash-funnel-label')?.textContent?.trim() || 'Stage';
+    const val = stepEl.querySelector('.dash-funnel-value')?.textContent?.trim() || '--';
+    attach(stepEl, {
+      title: `Pipeline stage: ${label}`,
+      lines: [`Count: ${val}`, 'Tip: log outcomes to unlock conversion analytics.']
+    });
+  });
+
+  const attachSourceRowPopovers = () => {
+    document.querySelectorAll('.dash-bar-row').forEach((rowEl) => {
+      if (rowEl.hasAttribute('data-popover')) return;
+      const label = rowEl.querySelector('.dash-bar-label')?.textContent?.trim() || 'Source';
+      const val = rowEl.querySelector('.dash-bar-val')?.textContent?.trim() || '--';
+      attach(rowEl, {
+        title: `Source: ${label}`,
+        lines: [`Share: ${val}`, 'Hover details are explanatory (not required).']
+      });
+    });
+  };
+
+  attachSourceRowPopovers();
+  const mo = new MutationObserver(() => attachSourceRowPopovers());
+  if (refs.sourcePerformance) {
+    mo.observe(refs.sourcePerformance, { childList: true, subtree: true });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hide({ immediate: true });
+  });
+  window.addEventListener('resize', () => {
+    if (activeTarget && popEl) positionPopover(activeTarget, popEl);
+  });
 }
 
 activateNav('dashboard');
@@ -1879,6 +4063,11 @@ function renderNextSteps(payload) {
   refs.nextStepsList.innerHTML = '';
   const actions = buildActionQueue(payload);
 
+  if (refs.pipelineSuggested) {
+    const top = actions[0];
+    refs.pipelineSuggested.textContent = top ? String(top.title || '--') : '--';
+  }
+
   if (!actions.length) {
     // Show actionable suggestions when no urgent blockers
     const suggestions = [
@@ -2075,24 +4264,68 @@ function renderAutomationHistory(historyPayload) {
 
 async function refresh() {
   try {
-    const [summary, applications, jobs, events, drafts, automationStatus, automationHistory] = await Promise.all([
+    const [
+      summary,
+      applications,
+      jobs,
+      events,
+      drafts,
+      automationStatus,
+      automationHistory,
+      profileContext,
+      resumes
+    ] = await Promise.all([
       fetchJson('/api/summary'),
       fetchJson('/api/applications?limit=180'),
       fetchJson('/api/jobs?limit=140'),
       fetchJson('/api/events?limit=140'),
       fetchJson('/api/capture/drafts?limit=40'),
       fetchJson('/api/automation/status'),
-      fetchJson('/api/automation/history?limit=12')
+      fetchJson('/api/automation/history?limit=12'),
+      fetchJson('/api/profile/context').catch(() => null),
+      fetchJson('/api/resumes').catch(() => [])
     ]);
 
+    const controlInference = computeControlInference({
+      summary,
+      applications,
+      jobs,
+      events,
+      automationStatus
+    });
+
     renderSystemStatus(summary, automationStatus);
+    renderPerformanceOverview({ summary, applications, events });
+    renderDataHealth({ summary, applications, jobs, automationStatus, automationHistory });
+    renderRecommendedFunnel(applications, controlInference);
+    renderMatchActionCard({
+      jobs,
+      applications,
+      events,
+      automationStatus,
+      automationHistory,
+      profileContext,
+      resumes,
+      inference: controlInference
+    });
+
+    // Optional/removed panels: only render if their anchors exist.
+    if (refs.pipelineTableBody) renderPipelineTable({ jobs });
+    if (refs.sourcePerformance) renderSourcePerformance(jobs);
+
     renderSummary(summary);
     renderNextSteps({ applications, jobs, events, drafts, automationStatus });
     renderAlerts({ applications, jobs, drafts, automationStatus });
     renderRuns(automationHistory);
-    renderAnalytics({ applications, jobs, events, drafts, automationStatus });
-    renderAutomationStatus(automationStatus);
-    renderAutomationHistory(automationHistory);
+
+    // Analytics + automation panels may not exist in a trimmed dashboard.
+    if (refs.analyticsMatch || refs.analyticsTimeline || refs.analyticsVelocity || refs.analyticsProfile || refs.analyticsSources || refs.analyticsResponses) {
+      renderAnalytics({ applications, jobs, events, drafts, automationStatus });
+    }
+    renderControlBeliefs(controlInference);
+    if (refs.automationStatus) renderAutomationStatus(automationStatus);
+    if (refs.automationHistory) renderAutomationHistory(automationHistory);
+
     renderStatusBar({ applications, jobs, events, automationStatus });
   } catch (error) {
     refs.status.className = 'hero-subtitle status-danger';
@@ -3132,33 +5365,86 @@ function renderAnalytics(data) {
   if (refs.analyticsTimeline) {
     refs.analyticsTimeline.innerHTML = '';
 
-    // Generate 30-day trend data
+    // Real 30-day activity series based on application timestamps.
+    const now = new Date();
+    const MS_DAY = 24 * 60 * 60 * 1000;
+    const start = new Date(now.getTime() - 29 * MS_DAY);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(now);
+    end.setHours(23, 59, 59, 999);
+
+    const appBuckets = new Array(30).fill(0);
+    const responseBuckets = new Array(30).fill(0);
+    const interviewBuckets = new Array(30).fill(0);
+    const responseLikeStatuses = new Set(['screened', 'interview', 'offer', 'rejected', 'withdrawn']);
+
+    for (const app of applications) {
+      const d = safeDate(app?.applied_at || app?.updated_at || app?.created_at);
+      if (!d) continue;
+      if (d < start || d > end) continue;
+      const idx = Math.floor((d.getTime() - start.getTime()) / MS_DAY);
+      if (idx >= 0 && idx < appBuckets.length) {
+        appBuckets[idx] += 1;
+        const status = String(app?.status || '').toLowerCase().trim();
+        if (responseLikeStatuses.has(status)) responseBuckets[idx] += 1;
+      }
+    }
+
+    for (const ev of events) {
+      const type = String(ev?.event_type || '').toLowerCase();
+      if (!type.includes('interview')) continue;
+      const d = safeDate(ev?.event_date || ev?.scheduled_for || ev?.updated_at || ev?.created_at);
+      if (!d) continue;
+      if (d < start || d > end) continue;
+      const idx = Math.floor((d.getTime() - start.getTime()) / MS_DAY);
+      if (idx >= 0 && idx < interviewBuckets.length) interviewBuckets[idx] += 1;
+    }
+
     const days = [];
-    for (let i = 29; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
+    for (let i = 0; i < 30; i++) {
+      const date = new Date(start.getTime() + i * MS_DAY);
+      const appCount = appBuckets[i] || 0;
+      const responseCount = responseBuckets[i] || 0;
+      const interviewCount = interviewBuckets[i] || 0;
+      const blended = Number((appCount + responseCount * 0.8 + interviewCount * 1.2).toFixed(2));
       days.push({
         date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        count: Math.floor(Math.random() * 8) + 2,
+        appCount,
+        responseCount,
+        interviewCount,
+        blended,
         day: i
       });
     }
 
-    const maxApps = Math.max(...days.map(d => d.count), 10);
-    const totalInMonth = days.reduce((sum, d) => sum + d.count, 0);
+    const maxSeries = Math.max(
+      ...days.map((d) => Math.max(d.appCount, d.responseCount, d.interviewCount, d.blended)),
+      10
+    );
+    const totalInMonth = days.reduce((sum, d) => sum + d.appCount, 0);
     const avgPerDay = Math.round(totalInMonth / days.length);
 
-    // ---- Premium SVG area chart with depth, splines, grain & GI ----
-    const W = 340;
-    const H = 170;
-    const padL = 32;
+    // ---- Native OS timeline chart — recessed grid well ----
+    const W = 600;
+    const H = 180;
+    const padL = 36;
     const padR = 14;
-    const padT = 18;
+    const padT = 12;
     const padB = 28;
     const chartW = W - padL - padR;
     const chartH = H - padT - padB;
     const stepX = chartW / Math.max(1, days.length - 1);
-    const uid = nextDonutUid('timeline');
+    const uid = nextDonutUid('timeline-native');
+
+    // Native OS colour palette
+    const accent       = '#0a84ff';   // systemBlue
+    const accentSoft   = '#5fa8ff';
+    const responseAccent  = '#32ade6'; // systemTeal
+    const interviewAccent = '#30d158'; // systemGreen
+    const blendedAccent   = '#8e8e93'; // systemGray
+
+    // System font stack (matches macOS / iOS UI chrome)
+    const sysFontStack = "system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif";
 
     const svg = svgEl('svg');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -3167,14 +5453,29 @@ function renderAnalytics(data) {
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
     // Compute data-point coordinates
-    const pts = days.map((d, i) => ({
+    const toPoints = (field) => days.map((d, i) => ({
       x: padL + i * stepX,
-      y: padT + chartH - (d.count / maxApps) * chartH,
+      y: padT + chartH - (d[field] / maxSeries) * chartH,
       ...d
     }));
+    const appPts       = toPoints('appCount');
+    const responsePts  = toPoints('responseCount');
+    const interviewPts = toPoints('interviewCount');
+    const blendedPts   = toPoints('blended');
+    const pts          = appPts;
 
-    // --- Catmull-Rom → cubic-Bézier spline builder ---
-    const catmullRomToBezier = (points, tension = 0.35) => {
+    // Flow insight
+    const thisWeekCount = days.slice(-7).reduce((sum, d) => sum + d.appCount, 0);
+    const lastWeekCount = days.slice(-14, -7).reduce((sum, d) => sum + d.appCount, 0);
+    const flowDelta = thisWeekCount - lastWeekCount;
+    if (refs.timelineInsight) {
+      if (flowDelta < 0) refs.timelineInsight.textContent = `Slowing down — ${Math.abs(flowDelta)} fewer applications this week`;
+      else if (flowDelta > 0) refs.timelineInsight.textContent = `Speeding up — ${flowDelta} more applications this week`;
+      else refs.timelineInsight.textContent = 'Steady — no change this week';
+    }
+
+    // --- Catmull-Rom → cubic-Bézier spline ---
+    const catmullRomToBezier = (points, tension = 0.22) => {
       if (points.length < 2) return `M ${points[0].x} ${points[0].y}`;
       let d = `M ${points[0].x} ${points[0].y}`;
       for (let i = 0; i < points.length - 1; i++) {
@@ -3191,329 +5492,316 @@ function renderAnalytics(data) {
       return d;
     };
 
-    const splineD = catmullRomToBezier(pts, 0.28);
-    const areaD = `${splineD} L ${pts[pts.length - 1].x} ${padT + chartH} L ${pts[0].x} ${padT + chartH} Z`;
+    const appSplineD      = catmullRomToBezier(appPts);
+    const responseSplineD = catmullRomToBezier(responsePts);
+    const interviewSplineD = catmullRomToBezier(interviewPts);
+    const blendedSplineD  = catmullRomToBezier(blendedPts);
+    // Area closes along the bottom of the chart plot area
+    const appAreaD = `${appSplineD} L ${appPts[appPts.length - 1].x} ${padT + chartH} L ${appPts[0].x} ${padT + chartH} Z`;
     const baselineY = padT + chartH;
 
     // =================== SVG DEFS ===================
     const defs = svgEl('defs');
 
-    // -- Soft shadow filter (matches donut) --
-    const shadowFilter = svgEl('filter');
-    shadowFilter.setAttribute('id', `${uid}-shadow`);
-    shadowFilter.setAttribute('x', '-20%');
-    shadowFilter.setAttribute('y', '-20%');
-    shadowFilter.setAttribute('width', '140%');
-    shadowFilter.setAttribute('height', '160%');
-    const sd1 = svgEl('feDropShadow');
-    sd1.setAttribute('dx', '0');
-    sd1.setAttribute('dy', '3');
-    sd1.setAttribute('stdDeviation', '4');
-    sd1.setAttribute('flood-color', 'rgba(14,165,233,0.22)');
-    const sd2 = svgEl('feDropShadow');
-    sd2.setAttribute('dx', '0');
-    sd2.setAttribute('dy', '8');
-    sd2.setAttribute('stdDeviation', '12');
-    sd2.setAttribute('flood-color', 'rgba(14,165,233,0.10)');
-    shadowFilter.appendChild(sd1);
-    shadowFilter.appendChild(sd2);
-    defs.appendChild(shadowFilter);
+    // -- Clip to chart plot area (prevents overdraw) --
+    const plotClip = svgEl('clipPath');
+    plotClip.setAttribute('id', `${uid}-plot-clip`);
+    const plotClipRect = svgEl('rect');
+    plotClipRect.setAttribute('x', String(padL));
+    plotClipRect.setAttribute('y', String(padT));
+    plotClipRect.setAttribute('width', String(chartW));
+    plotClipRect.setAttribute('height', String(chartH));
+    plotClip.appendChild(plotClipRect);
+    defs.appendChild(plotClip);
 
-    // -- Line glow filter --
-    const glowFilter = svgEl('filter');
-    glowFilter.setAttribute('id', `${uid}-glow`);
-    glowFilter.setAttribute('x', '-10%');
-    glowFilter.setAttribute('y', '-40%');
-    glowFilter.setAttribute('width', '120%');
-    glowFilter.setAttribute('height', '200%');
-    const gBlur = svgEl('feGaussianBlur');
-    gBlur.setAttribute('in', 'SourceGraphic');
-    gBlur.setAttribute('stdDeviation', '3');
-    gBlur.setAttribute('result', 'blur');
-    const gMerge = svgEl('feMerge');
-    const gm0 = svgEl('feMergeNode');
-    gm0.setAttribute('in', 'blur');
-    const gm1 = svgEl('feMergeNode');
-    gm1.setAttribute('in', 'SourceGraphic');
-    gMerge.appendChild(gm0);
-    gMerge.appendChild(gm1);
-    glowFilter.appendChild(gBlur);
-    glowFilter.appendChild(gMerge);
-    defs.appendChild(glowFilter);
+    // -- Recessed well: top inner-shadow gradient --
+    const insetTopGrad = svgEl('linearGradient');
+    insetTopGrad.setAttribute('id', `${uid}-inset-top`);
+    insetTopGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    insetTopGrad.setAttribute('x1', '0'); insetTopGrad.setAttribute('y1', String(padT));
+    insetTopGrad.setAttribute('x2', '0'); insetTopGrad.setAttribute('y2', String(padT + 18));
+    const it0 = svgEl('stop'); it0.setAttribute('offset', '0%');   it0.setAttribute('stop-color', 'rgba(0,0,0,0.14)');
+    const it1 = svgEl('stop'); it1.setAttribute('offset', '100%'); it1.setAttribute('stop-color', 'rgba(0,0,0,0)');
+    insetTopGrad.appendChild(it0); insetTopGrad.appendChild(it1);
+    defs.appendChild(insetTopGrad);
 
-    // -- Point halo filter --
-    const haloFilter = svgEl('filter');
-    haloFilter.setAttribute('id', `${uid}-halo`);
-    haloFilter.setAttribute('x', '-100%');
-    haloFilter.setAttribute('y', '-100%');
-    haloFilter.setAttribute('width', '300%');
-    haloFilter.setAttribute('height', '300%');
-    const hBlur = svgEl('feGaussianBlur');
-    hBlur.setAttribute('in', 'SourceGraphic');
-    hBlur.setAttribute('stdDeviation', '4');
-    haloFilter.appendChild(hBlur);
-    defs.appendChild(haloFilter);
+    // -- Recessed well: left inner-shadow gradient --
+    const insetLeftGrad = svgEl('linearGradient');
+    insetLeftGrad.setAttribute('id', `${uid}-inset-left`);
+    insetLeftGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    insetLeftGrad.setAttribute('x1', String(padL));     insetLeftGrad.setAttribute('y1', '0');
+    insetLeftGrad.setAttribute('x2', String(padL + 20)); insetLeftGrad.setAttribute('y2', '0');
+    const il0 = svgEl('stop'); il0.setAttribute('offset', '0%');   il0.setAttribute('stop-color', 'rgba(0,0,0,0.08)');
+    const il1 = svgEl('stop'); il1.setAttribute('offset', '100%'); il1.setAttribute('stop-color', 'rgba(0,0,0,0)');
+    insetLeftGrad.appendChild(il0); insetLeftGrad.appendChild(il1);
+    defs.appendChild(insetLeftGrad);
 
-    // -- Grain texture (matches donut) --
-    const grain = svgEl('filter');
-    grain.setAttribute('id', `${uid}-grain`);
-    grain.setAttribute('x', '0');
-    grain.setAttribute('y', '0');
-    grain.setAttribute('width', '100%');
-    grain.setAttribute('height', '100%');
-    const turb = svgEl('feTurbulence');
-    turb.setAttribute('type', 'fractalNoise');
-    turb.setAttribute('baseFrequency', '0.85');
-    turb.setAttribute('numOctaves', '2');
-    turb.setAttribute('seed', '7');
-    turb.setAttribute('result', 'noise');
-    const cm = svgEl('feColorMatrix');
-    cm.setAttribute('in', 'noise');
-    cm.setAttribute('type', 'matrix');
-    cm.setAttribute('values', '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.28 0');
-    cm.setAttribute('result', 'noiseA');
-    const grComp = svgEl('feComposite');
-    grComp.setAttribute('in', 'noiseA');
-    grComp.setAttribute('in2', 'SourceGraphic');
-    grComp.setAttribute('operator', 'in');
-    grain.appendChild(turb);
-    grain.appendChild(cm);
-    grain.appendChild(grComp);
-    defs.appendChild(grain);
-
-    // -- Area fill gradient (vertical, GI-tracked) --
+    // -- Area fill gradient (vertical, apps series) --
     const areaGrad = svgEl('linearGradient');
     areaGrad.setAttribute('id', `${uid}-area-grad`);
     areaGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
-    areaGrad.setAttribute('x1', String(W / 2));
-    areaGrad.setAttribute('y1', String(padT));
-    areaGrad.setAttribute('x2', String(W / 2));
-    areaGrad.setAttribute('y2', String(padT + chartH));
-    const ag0 = svgEl('stop');
-    ag0.setAttribute('offset', '0%');
-    ag0.setAttribute('stop-color', '#0ea5e9');
-    ag0.setAttribute('stop-opacity', '0.38');
-    const ag1 = svgEl('stop');
-    ag1.setAttribute('offset', '50%');
-    ag1.setAttribute('stop-color', '#38bdf8');
-    ag1.setAttribute('stop-opacity', '0.18');
-    const ag2 = svgEl('stop');
-    ag2.setAttribute('offset', '100%');
-    ag2.setAttribute('stop-color', '#0ea5e9');
-    ag2.setAttribute('stop-opacity', '0.03');
-    areaGrad.appendChild(ag0);
-    areaGrad.appendChild(ag1);
-    areaGrad.appendChild(ag2);
+    areaGrad.setAttribute('x1', String(W / 2)); areaGrad.setAttribute('y1', String(padT));
+    areaGrad.setAttribute('x2', String(W / 2)); areaGrad.setAttribute('y2', String(padT + chartH));
+    const ag0 = svgEl('stop'); ag0.setAttribute('offset', '0%');   ag0.setAttribute('stop-color', accent);     ag0.setAttribute('stop-opacity', '0.20');
+    const ag1 = svgEl('stop'); ag1.setAttribute('offset', '55%');  ag1.setAttribute('stop-color', accentSoft); ag1.setAttribute('stop-opacity', '0.07');
+    const ag2 = svgEl('stop'); ag2.setAttribute('offset', '100%'); ag2.setAttribute('stop-color', accent);     ag2.setAttribute('stop-opacity', '0.00');
+    areaGrad.appendChild(ag0); areaGrad.appendChild(ag1); areaGrad.appendChild(ag2);
     defs.appendChild(areaGrad);
 
-    // -- Shadow area gradient (darker shadow beneath area) --
-    const shadowAreaGrad = svgEl('linearGradient');
-    shadowAreaGrad.setAttribute('id', `${uid}-shadow-area`);
-    shadowAreaGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
-    shadowAreaGrad.setAttribute('x1', String(W / 2));
-    shadowAreaGrad.setAttribute('y1', String(padT));
-    shadowAreaGrad.setAttribute('x2', String(W / 2));
-    shadowAreaGrad.setAttribute('y2', String(padT + chartH));
-    const sa0 = svgEl('stop');
-    sa0.setAttribute('offset', '0%');
-    sa0.setAttribute('stop-color', '#0369a1');
-    sa0.setAttribute('stop-opacity', '0.18');
-    const sa1 = svgEl('stop');
-    sa1.setAttribute('offset', '100%');
-    sa1.setAttribute('stop-color', '#0369a1');
-    sa1.setAttribute('stop-opacity', '0.02');
-    shadowAreaGrad.appendChild(sa0);
-    shadowAreaGrad.appendChild(sa1);
-    defs.appendChild(shadowAreaGrad);
-
-    // -- Specular highlight gradient for line --
-    const specGrad = svgEl('linearGradient');
-    specGrad.setAttribute('id', `${uid}-spec-grad`);
-    specGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
-    specGrad.setAttribute('x1', String(padL));
-    specGrad.setAttribute('y1', '0');
-    specGrad.setAttribute('x2', String(W - padR));
-    specGrad.setAttribute('y2', '0');
-    const sp0 = svgEl('stop');
-    sp0.setAttribute('offset', '0%');
-    sp0.setAttribute('stop-color', 'rgba(255,255,255,0.85)');
-    const sp1 = svgEl('stop');
-    sp1.setAttribute('offset', '35%');
-    sp1.setAttribute('stop-color', 'rgba(255,255,255,0.35)');
-    const sp2 = svgEl('stop');
-    sp2.setAttribute('offset', '100%');
-    sp2.setAttribute('stop-color', 'rgba(255,255,255,0.08)');
-    specGrad.appendChild(sp0);
-    specGrad.appendChild(sp1);
-    specGrad.appendChild(sp2);
-    defs.appendChild(specGrad);
-
-    // -- Main line stroke gradient (GI-tracked) --
+    // -- Main line gradient (left-to-right, GI-tracked) --
     const lineGrad = svgEl('linearGradient');
     lineGrad.setAttribute('id', `${uid}-line-grad`);
     lineGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
-    lineGrad.setAttribute('x1', String(padL));
-    lineGrad.setAttribute('y1', '0');
-    lineGrad.setAttribute('x2', String(W - padR));
-    lineGrad.setAttribute('y2', String(H));
-    const lg0 = svgEl('stop');
-    lg0.setAttribute('offset', '0%');
-    lg0.setAttribute('stop-color', '#7dd3fc');
-    const lg1 = svgEl('stop');
-    lg1.setAttribute('offset', '45%');
-    lg1.setAttribute('stop-color', '#0ea5e9');
-    const lg2 = svgEl('stop');
-    lg2.setAttribute('offset', '100%');
-    lg2.setAttribute('stop-color', '#0369a1');
-    lineGrad.appendChild(lg0);
-    lineGrad.appendChild(lg1);
-    lineGrad.appendChild(lg2);
+    lineGrad.setAttribute('x1', String(padL)); lineGrad.setAttribute('y1', '0');
+    lineGrad.setAttribute('x2', String(W - padR)); lineGrad.setAttribute('y2', '0');
+    const lg0 = svgEl('stop'); lg0.setAttribute('offset', '0%');   lg0.setAttribute('stop-color', accentSoft);
+    const lg1 = svgEl('stop'); lg1.setAttribute('offset', '50%');  lg1.setAttribute('stop-color', accent);
+    const lg2 = svgEl('stop'); lg2.setAttribute('offset', '100%'); lg2.setAttribute('stop-color', '#0766d1');
+    lineGrad.appendChild(lg0); lineGrad.appendChild(lg1); lineGrad.appendChild(lg2);
     defs.appendChild(lineGrad);
+
+    // -- Subtle line glow filter --
+    const glowFilter = svgEl('filter');
+    glowFilter.setAttribute('id', `${uid}-glow`);
+    glowFilter.setAttribute('x', '-8%'); glowFilter.setAttribute('y', '-50%');
+    glowFilter.setAttribute('width', '116%'); glowFilter.setAttribute('height', '200%');
+    const gBlur = svgEl('feGaussianBlur'); gBlur.setAttribute('in', 'SourceGraphic'); gBlur.setAttribute('stdDeviation', '1'); gBlur.setAttribute('result', 'blur');
+    const gMerge = svgEl('feMerge');
+    const gm0 = svgEl('feMergeNode'); gm0.setAttribute('in', 'blur');
+    const gm1 = svgEl('feMergeNode'); gm1.setAttribute('in', 'SourceGraphic');
+    gMerge.appendChild(gm0); gMerge.appendChild(gm1);
+    glowFilter.appendChild(gBlur); glowFilter.appendChild(gMerge);
+    defs.appendChild(glowFilter);
 
     // -- Point radial glow --
     const ptGlow = svgEl('radialGradient');
     ptGlow.setAttribute('id', `${uid}-pt-glow`);
-    ptGlow.setAttribute('cx', '50%');
-    ptGlow.setAttribute('cy', '50%');
-    ptGlow.setAttribute('r', '50%');
-    const pg0 = svgEl('stop');
-    pg0.setAttribute('offset', '0%');
-    pg0.setAttribute('stop-color', '#0ea5e9');
-    pg0.setAttribute('stop-opacity', '0.5');
-    const pg1 = svgEl('stop');
-    pg1.setAttribute('offset', '100%');
-    pg1.setAttribute('stop-color', '#0ea5e9');
-    pg1.setAttribute('stop-opacity', '0');
-    ptGlow.appendChild(pg0);
-    ptGlow.appendChild(pg1);
+    ptGlow.setAttribute('cx', '50%'); ptGlow.setAttribute('cy', '50%'); ptGlow.setAttribute('r', '50%');
+    const pg0 = svgEl('stop'); pg0.setAttribute('offset', '0%');   pg0.setAttribute('stop-color', accent); pg0.setAttribute('stop-opacity', '0.32');
+    const pg1 = svgEl('stop'); pg1.setAttribute('offset', '100%'); pg1.setAttribute('stop-color', accent); pg1.setAttribute('stop-opacity', '0');
+    ptGlow.appendChild(pg0); ptGlow.appendChild(pg1);
     defs.appendChild(ptGlow);
 
-    // -- Clip path for area grain overlay --
-    const areaClip = svgEl('clipPath');
-    areaClip.setAttribute('id', `${uid}-area-clip`);
-    const clipArea = svgEl('path');
-    clipArea.setAttribute('d', areaD);
-    areaClip.appendChild(clipArea);
-    defs.appendChild(areaClip);
+    // -- GI outer rim: highlight top-left → shadow bottom-right --
+    const outerRim = svgEl('linearGradient');
+    outerRim.setAttribute('id', `${uid}-outer-rim`);
+    outerRim.setAttribute('gradientUnits', 'userSpaceOnUse');
+    outerRim.setAttribute('x1', String(W / 2)); outerRim.setAttribute('y1', String(padT));
+    outerRim.setAttribute('x2', String(W / 2)); outerRim.setAttribute('y2', String(padT + chartH));
+    const or0 = svgEl('stop'); or0.setAttribute('offset', '0%');   or0.setAttribute('stop-color', 'rgba(255,255,255,0.72)');
+    const or1 = svgEl('stop'); or1.setAttribute('offset', '45%');  or1.setAttribute('stop-color', 'rgba(255,255,255,0.10)');
+    const or2 = svgEl('stop'); or2.setAttribute('offset', '100%'); or2.setAttribute('stop-color', 'rgba(0,0,0,0.26)');
+    outerRim.appendChild(or0); outerRim.appendChild(or1); outerRim.appendChild(or2);
+    defs.appendChild(outerRim);
+
+    // -- GI inner rim: shadow top-left → highlight bottom-right (inverted) --
+    const innerRim = svgEl('linearGradient');
+    innerRim.setAttribute('id', `${uid}-inner-rim`);
+    innerRim.setAttribute('gradientUnits', 'userSpaceOnUse');
+    innerRim.setAttribute('x1', String(W / 2)); innerRim.setAttribute('y1', String(padT));
+    innerRim.setAttribute('x2', String(W / 2)); innerRim.setAttribute('y2', String(padT + chartH));
+    const ir0 = svgEl('stop'); ir0.setAttribute('offset', '0%');   ir0.setAttribute('stop-color', 'rgba(0,0,0,0.22)');
+    const ir1 = svgEl('stop'); ir1.setAttribute('offset', '50%');  ir1.setAttribute('stop-color', 'rgba(255,255,255,0.05)');
+    const ir2 = svgEl('stop'); ir2.setAttribute('offset', '100%'); ir2.setAttribute('stop-color', 'rgba(255,255,255,0.60)');
+    innerRim.appendChild(ir0); innerRim.appendChild(ir1); innerRim.appendChild(ir2);
+    defs.appendChild(innerRim);
 
     svg.appendChild(defs);
 
-    // =================== GRID & AXES ===================
+    // =================== RECESSED WELL BACKGROUND ===================
+    // Step 1: dark fill gives the "pressed-in" base
+    const wellBg = svgEl('rect');
+    wellBg.setAttribute('x', String(padL));
+    wellBg.setAttribute('y', String(padT));
+    wellBg.setAttribute('width', String(chartW));
+    wellBg.setAttribute('height', String(chartH));
+    wellBg.setAttribute('fill', 'rgba(0,0,0,0.052)');
+    wellBg.setAttribute('rx', '2');
+    wellBg.style.pointerEvents = 'none';
+    svg.appendChild(wellBg);
+
+    // Step 2: top inner-shadow overlay
+    const wellTopShadow = svgEl('rect');
+    wellTopShadow.setAttribute('x', String(padL));
+    wellTopShadow.setAttribute('y', String(padT));
+    wellTopShadow.setAttribute('width', String(chartW));
+    wellTopShadow.setAttribute('height', '18');
+    wellTopShadow.setAttribute('fill', `url(#${uid}-inset-top)`);
+    wellTopShadow.setAttribute('clip-path', `url(#${uid}-plot-clip)`);
+    wellTopShadow.style.pointerEvents = 'none';
+    svg.appendChild(wellTopShadow);
+
+    // Step 3: left inner-shadow overlay
+    const wellLeftShadow = svgEl('rect');
+    wellLeftShadow.setAttribute('x', String(padL));
+    wellLeftShadow.setAttribute('y', String(padT));
+    wellLeftShadow.setAttribute('width', '20');
+    wellLeftShadow.setAttribute('height', String(chartH));
+    wellLeftShadow.setAttribute('fill', `url(#${uid}-inset-left)`);
+    wellLeftShadow.setAttribute('clip-path', `url(#${uid}-plot-clip)`);
+    wellLeftShadow.style.pointerEvents = 'none';
+    svg.appendChild(wellLeftShadow);
+
+    // Step 4: bottom highlight edge (light catches the rim)
+    const wellBottomHighlight = svgEl('line');
+    wellBottomHighlight.setAttribute('x1', String(padL));
+    wellBottomHighlight.setAttribute('y1', String(padT + chartH));
+    wellBottomHighlight.setAttribute('x2', String(padL + chartW));
+    wellBottomHighlight.setAttribute('y2', String(padT + chartH));
+    wellBottomHighlight.setAttribute('stroke', 'rgba(255,255,255,0.20)');
+    wellBottomHighlight.setAttribute('stroke-width', '1');
+    wellBottomHighlight.style.pointerEvents = 'none';
+    svg.appendChild(wellBottomHighlight);
+
+    // =================== GRID ===================
     const gridGroup = svgEl('g');
     gridGroup.setAttribute('aria-hidden', 'true');
     gridGroup.style.pointerEvents = 'none';
 
-    // Horizontal grid lines (4 ticks)
     const gridTicks = 4;
     for (let t = 0; t <= gridTicks; t++) {
       const gy = padT + (t / gridTicks) * chartH;
+
+      // Alternating band fills between rows (even bands)
+      if (t < gridTicks && t % 2 === 0) {
+        const bandH = chartH / gridTicks;
+        const band = svgEl('rect');
+        band.setAttribute('x', String(padL));
+        band.setAttribute('y', gy.toFixed(1));
+        band.setAttribute('width', String(chartW));
+        band.setAttribute('height', bandH.toFixed(1));
+        band.setAttribute('fill', 'rgba(0,0,0,0.016)');
+        band.setAttribute('clip-path', `url(#${uid}-plot-clip)`);
+        gridGroup.appendChild(band);
+      }
+
+      // Horizontal grid line
       const gl = svgEl('line');
-      gl.setAttribute('x1', padL);
+      gl.setAttribute('x1', String(padL));
       gl.setAttribute('y1', gy.toFixed(1));
-      gl.setAttribute('x2', W - padR);
+      gl.setAttribute('x2', String(W - padR));
       gl.setAttribute('y2', gy.toFixed(1));
-      gl.setAttribute('stroke', 'rgba(148,163,184,0.12)');
-      gl.setAttribute('stroke-width', '0.8');
-      gl.setAttribute('stroke-dasharray', '3 3');
+      gl.setAttribute('stroke', t === 0 ? 'rgba(0,0,0,0.0)' : 'rgba(120,130,145,0.18)');
+      gl.setAttribute('stroke-width', '0.75');
       gridGroup.appendChild(gl);
 
-      // Y-axis label
-      const val = Math.round(maxApps - (t / gridTicks) * maxApps);
-      const yLabel = svgEl('text');
-      yLabel.setAttribute('x', String(padL - 5));
-      yLabel.setAttribute('y', String(gy + 3));
-      yLabel.setAttribute('text-anchor', 'end');
-      yLabel.setAttribute('font-size', '8');
-      yLabel.setAttribute('font-weight', '500');
-      yLabel.setAttribute('fill', 'rgba(148,163,184,0.65)');
-      yLabel.textContent = String(val);
-      gridGroup.appendChild(yLabel);
+      // Y-axis label (skip zero line label for cleanliness)
+      if (t < gridTicks) {
+        const val = Math.round(maxSeries - (t / gridTicks) * maxSeries);
+        const yLabel = svgEl('text');
+        yLabel.setAttribute('x', String(padL - 6));
+        yLabel.setAttribute('y', String(gy + 4));
+        yLabel.setAttribute('text-anchor', 'end');
+        yLabel.setAttribute('font-size', '9');
+        yLabel.setAttribute('font-family', sysFontStack);
+        yLabel.setAttribute('font-weight', '500');
+        yLabel.setAttribute('fill', 'rgba(100,110,125,0.70)');
+        yLabel.textContent = String(val);
+        gridGroup.appendChild(yLabel);
+      }
     }
 
-    // X-axis date labels (show every ~5th day)
-    const labelStep = Math.max(1, Math.round(days.length / 6));
-    days.forEach((day, i) => {
-      if (i % labelStep !== 0 && i !== days.length - 1) return;
+    // X-axis date labels — 5 anchors, no vertical guides (cleaner)
+    const labelIndices = (() => {
+      const total = days.length;
+      const raw = [0, Math.round(total * 0.25), Math.round(total * 0.5), Math.round(total * 0.75), total - 1];
+      return raw.filter((v, i, a) => v >= 0 && v < total && a.indexOf(v) === i);
+    })();
+    labelIndices.forEach((i) => {
+      const day = days[i];
+      const pt  = pts[i];
+      if (!day || !pt) return;
+      const isFirst = i === labelIndices[0];
+      const isLast  = i === labelIndices[labelIndices.length - 1];
+      const xText   = isFirst ? padL : isLast ? W - padR : pt.x;
       const xl = svgEl('text');
-      xl.setAttribute('x', String(pts[i].x));
-      xl.setAttribute('y', String(padT + chartH + 14));
-      xl.setAttribute('text-anchor', 'middle');
-      xl.setAttribute('font-size', '7.5');
+      xl.setAttribute('x', String(xText));
+      xl.setAttribute('y', String(padT + chartH + 16));
+      xl.setAttribute('text-anchor', isFirst ? 'start' : isLast ? 'end' : 'middle');
+      xl.setAttribute('font-size', '8.5');
+      xl.setAttribute('font-family', sysFontStack);
       xl.setAttribute('font-weight', '500');
-      xl.setAttribute('fill', 'rgba(148,163,184,0.6)');
+      xl.setAttribute('fill', 'rgba(100,110,125,0.68)');
       xl.textContent = day.date;
       gridGroup.appendChild(xl);
     });
 
     svg.appendChild(gridGroup);
 
-    // =================== SHADOW LAYER ===================
-    // Offset + blurred shadow area beneath the main fill for depth
-    const shadowArea = svgEl('path');
-    shadowArea.setAttribute('d', areaD);
-    shadowArea.setAttribute('fill', `url(#${uid}-shadow-area)`);
-    shadowArea.setAttribute('transform', 'translate(0 2)');
-    shadowArea.style.filter = 'blur(2px)';
-    shadowArea.style.pointerEvents = 'none';
-    svg.appendChild(shadowArea);
+    // =================== SECONDARY SERIES LINES ===================
+    // Drawn below the main line; clipped to plot area
+    const secondaryGroup = svgEl('g');
+    secondaryGroup.setAttribute('clip-path', `url(#${uid}-plot-clip)`);
+    secondaryGroup.style.pointerEvents = 'none';
 
-    // =================== MAIN AREA FILL ===================
+    const blendedLine = svgEl('path');
+    blendedLine.setAttribute('d', blendedSplineD);
+    blendedLine.setAttribute('fill', 'none');
+    blendedLine.setAttribute('stroke', blendedAccent);
+    blendedLine.setAttribute('stroke-width', '1.4');
+    blendedLine.setAttribute('stroke-dasharray', '5 2.5');
+    blendedLine.setAttribute('stroke-linecap', 'round');
+    blendedLine.setAttribute('opacity', '0.72');
+    secondaryGroup.appendChild(blendedLine);
+
+    const responseLine = svgEl('path');
+    responseLine.setAttribute('d', responseSplineD);
+    responseLine.setAttribute('fill', 'none');
+    responseLine.setAttribute('stroke', responseAccent);
+    responseLine.setAttribute('stroke-width', '1.3');
+    responseLine.setAttribute('stroke-linecap', 'round');
+    responseLine.setAttribute('opacity', '0.78');
+    secondaryGroup.appendChild(responseLine);
+
+    const interviewLine = svgEl('path');
+    interviewLine.setAttribute('d', interviewSplineD);
+    interviewLine.setAttribute('fill', 'none');
+    interviewLine.setAttribute('stroke', interviewAccent);
+    interviewLine.setAttribute('stroke-width', '1.3');
+    interviewLine.setAttribute('stroke-linecap', 'round');
+    interviewLine.setAttribute('opacity', '0.78');
+    secondaryGroup.appendChild(interviewLine);
+
+    svg.appendChild(secondaryGroup);
+
+    // =================== APPS AREA FILL ===================
+    const areaGroup = svgEl('g');
+    areaGroup.setAttribute('clip-path', `url(#${uid}-plot-clip)`);
+    areaGroup.style.pointerEvents = 'none';
+
     const area = svgEl('path');
-    area.setAttribute('d', areaD);
+    area.setAttribute('d', appAreaD);
     area.setAttribute('fill', `url(#${uid}-area-grad)`);
     area.setAttribute('stroke', 'none');
-    area.style.pointerEvents = 'none';
-    svg.appendChild(area);
+    areaGroup.appendChild(area);
+    svg.appendChild(areaGroup);
 
-    // =================== GRAIN OVERLAY (masked to area) ===================
-    const grainRect = svgEl('rect');
-    grainRect.setAttribute('x', '0');
-    grainRect.setAttribute('y', '0');
-    grainRect.setAttribute('width', String(W));
-    grainRect.setAttribute('height', String(H));
-    grainRect.setAttribute('filter', `url(#${uid}-grain)`);
-    grainRect.setAttribute('opacity', '0.08');
-    grainRect.setAttribute('clip-path', `url(#${uid}-area-clip)`);
-    grainRect.style.pointerEvents = 'none';
-    svg.appendChild(grainRect);
+    // =================== MAIN APPS LINE ===================
+    const mainGroup = svgEl('g');
+    mainGroup.setAttribute('clip-path', `url(#${uid}-plot-clip)`);
+    mainGroup.style.pointerEvents = 'none';
 
-    // =================== SHADOW LINE (depth underlay) ===================
-    const shadowLine = svgEl('path');
-    shadowLine.setAttribute('d', splineD);
-    shadowLine.setAttribute('fill', 'none');
-    shadowLine.setAttribute('stroke', 'rgba(3,105,161,0.30)');
-    shadowLine.setAttribute('stroke-width', '4');
-    shadowLine.setAttribute('stroke-linecap', 'round');
-    shadowLine.setAttribute('stroke-linejoin', 'round');
-    shadowLine.setAttribute('transform', 'translate(0 2)');
-    shadowLine.style.filter = 'blur(2.5px)';
-    shadowLine.style.pointerEvents = 'none';
-    svg.appendChild(shadowLine);
-
-    // =================== MAIN LINE ===================
     const mainLine = svgEl('path');
-    mainLine.setAttribute('d', splineD);
+    mainLine.setAttribute('d', appSplineD);
     mainLine.setAttribute('fill', 'none');
     mainLine.setAttribute('stroke', `url(#${uid}-line-grad)`);
-    mainLine.setAttribute('stroke-width', '2.5');
+    mainLine.setAttribute('stroke-width', '2.2');
     mainLine.setAttribute('stroke-linecap', 'round');
     mainLine.setAttribute('stroke-linejoin', 'round');
     mainLine.setAttribute('filter', `url(#${uid}-glow)`);
-    mainLine.style.pointerEvents = 'none';
-    svg.appendChild(mainLine);
+    mainGroup.appendChild(mainLine);
 
-    // =================== SPECULAR HIGHLIGHT LINE ===================
+    // Fine specular highlight along the top edge of the main line
     const specLine = svgEl('path');
-    specLine.setAttribute('d', splineD);
+    specLine.setAttribute('d', appSplineD);
     specLine.setAttribute('fill', 'none');
-    specLine.setAttribute('stroke', `url(#${uid}-spec-grad)`);
-    specLine.setAttribute('stroke-width', '1.2');
+    specLine.setAttribute('stroke', 'rgba(255,255,255,0.36)');
+    specLine.setAttribute('stroke-width', '0.8');
     specLine.setAttribute('stroke-linecap', 'round');
-    specLine.setAttribute('stroke-linejoin', 'round');
-    specLine.setAttribute('opacity', '0.35');
-    specLine.setAttribute('transform', 'translate(0 -1)');
-    specLine.style.pointerEvents = 'none';
-    svg.appendChild(specLine);
+    specLine.setAttribute('transform', 'translate(0 -0.7)');
+    mainGroup.appendChild(specLine);
+
+    svg.appendChild(mainGroup);
 
     // =================== VERTICAL HOVER CROSSHAIR ===================
     const crosshair = svgEl('line');
@@ -3521,16 +5809,15 @@ function renderAnalytics(data) {
     crosshair.setAttribute('y1', String(padT));
     crosshair.setAttribute('x2', '0');
     crosshair.setAttribute('y2', String(padT + chartH));
-    crosshair.setAttribute('stroke', 'rgba(14,165,233,0.25)');
+    crosshair.setAttribute('stroke', 'rgba(10,132,255,0.30)');
     crosshair.setAttribute('stroke-width', '1');
     crosshair.setAttribute('stroke-dasharray', '3 2');
     crosshair.setAttribute('opacity', '0');
-    crosshair.style.transition = 'opacity 120ms ease';
+    crosshair.style.transition = 'opacity 100ms ease';
     crosshair.style.pointerEvents = 'none';
     svg.appendChild(crosshair);
 
-    // =================== DATA POINTS (premium) ===================
-    // Invisible wide hit-areas first, then visible dots on top
+    // =================== DATA POINTS ===================
     const hitGroup = svgEl('g');
     hitGroup.style.cursor = 'pointer';
     const dotGroup = svgEl('g');
@@ -3539,51 +5826,50 @@ function renderAnalytics(data) {
     let activeIdx = -1;
 
     pts.forEach((pt, idx) => {
-      // Halo glow (hidden by default)
+      // Radial glow (hidden by default)
       const halo = svgEl('circle');
       halo.setAttribute('cx', pt.x);
       halo.setAttribute('cy', pt.y);
-      halo.setAttribute('r', '10');
+      halo.setAttribute('r', '11');
       halo.setAttribute('fill', `url(#${uid}-pt-glow)`);
       halo.setAttribute('opacity', '0');
-      halo.style.transition = 'opacity 180ms ease';
+      halo.style.transition = 'opacity 160ms ease';
       halo.style.pointerEvents = 'none';
       dotGroup.appendChild(halo);
 
-      // Outer ring (depth edge)
+      // White border ring
       const outer = svgEl('circle');
       outer.setAttribute('cx', pt.x);
       outer.setAttribute('cy', pt.y);
-      outer.setAttribute('r', '4.5');
+      outer.setAttribute('r', '3.2');
       outer.setAttribute('fill', 'none');
-      outer.setAttribute('stroke', 'rgba(255,255,255,0.85)');
-      outer.setAttribute('stroke-width', '2');
-      outer.style.filter = `drop-shadow(0 1px 2px rgba(0,0,0,0.18))`;
-      outer.style.transition = 'r 180ms ease, stroke-width 180ms ease, filter 180ms ease';
+      outer.setAttribute('stroke', 'rgba(255,255,255,0.94)');
+      outer.setAttribute('stroke-width', '1.4');
+      outer.style.filter = 'drop-shadow(0 1px 2px rgba(0,0,0,0.12))';
+      outer.style.transition = 'r 160ms ease, stroke-width 160ms ease';
       outer.style.pointerEvents = 'none';
       dotGroup.appendChild(outer);
 
-      // Inner fill dot
+      // Filled dot
       const dot = svgEl('circle');
       dot.setAttribute('cx', pt.x);
       dot.setAttribute('cy', pt.y);
-      dot.setAttribute('r', '3');
-      dot.setAttribute('fill', '#0ea5e9');
-      dot.setAttribute('stroke', 'none');
-      dot.style.transition = 'r 180ms ease, fill 180ms ease, filter 180ms ease';
+      dot.setAttribute('r', '2.0');
+      dot.setAttribute('fill', accent);
+      dot.style.transition = 'r 160ms ease, fill 160ms ease';
       dot.style.pointerEvents = 'none';
       dotGroup.appendChild(dot);
 
-      // Specular dot (tiny bright highlight)
+      // Specular highlight (tiny)
       const specDot = svgEl('circle');
-      specDot.setAttribute('cx', pt.x - 0.8);
-      specDot.setAttribute('cy', pt.y - 1);
-      specDot.setAttribute('r', '1.2');
-      specDot.setAttribute('fill', 'rgba(255,255,255,0.65)');
+      specDot.setAttribute('cx', pt.x - 0.5);
+      specDot.setAttribute('cy', pt.y - 0.7);
+      specDot.setAttribute('r', '0.7');
+      specDot.setAttribute('fill', 'rgba(255,255,255,0.52)');
       specDot.style.pointerEvents = 'none';
       dotGroup.appendChild(specDot);
 
-      // Hit area (wide invisible target)
+      // Wide invisible hit target
       const hit = svgEl('rect');
       hit.setAttribute('x', pt.x - stepX / 2);
       hit.setAttribute('y', padT);
@@ -3593,57 +5879,43 @@ function renderAnalytics(data) {
       hit.style.cursor = 'pointer';
 
       const anchorFn = () => svgToScreenPoint(svg, pt.x, pt.y);
+      const tooltipData = {
+        flag: 'Trendline',
+        title: pt.date,
+        color: accent,
+        rows: [
+          { key: 'Applications',     val: formatCount(pt.appCount) },
+          { key: 'Responses',        val: formatCount(pt.responseCount) },
+          { key: 'Interviews',       val: formatCount(pt.interviewCount) },
+          { key: 'Blended velocity', val: pt.blended.toFixed(1) },
+          { key: 'Daily avg',        val: formatCount(avgPerDay) },
+          { key: 'Window day',       val: `${pt.day + 1} / 30` }
+        ],
+        hint: pt.appCount > avgPerDay ? 'Above average' : pt.appCount < avgPerDay ? 'Below average' : 'At average'
+      };
 
       hit.addEventListener('mouseenter', () => {
         activeIdx = idx;
         halo.setAttribute('opacity', '1');
-        outer.setAttribute('r', '6');
-        outer.setAttribute('stroke-width', '2.5');
-        outer.style.filter = 'drop-shadow(0 3px 8px rgba(14,165,233,0.35))';
-        dot.setAttribute('r', '4');
-        dot.setAttribute('fill', '#38bdf8');
+        outer.setAttribute('r', '4.6');
+        outer.setAttribute('stroke-width', '1.6');
+        outer.style.filter = 'drop-shadow(0 2px 6px rgba(10,132,255,0.24))';
+        dot.setAttribute('r', '2.7');
+        dot.setAttribute('fill', accentSoft);
         crosshair.setAttribute('x1', pt.x);
         crosshair.setAttribute('x2', pt.x);
         crosshair.setAttribute('opacity', '1');
-        showChartTooltip(
-          {
-            flag: 'Timeline',
-            title: pt.date,
-            color: '#0ea5e9',
-            rows: [
-              { key: 'Applications', val: formatCount(pt.count) },
-              { key: 'Daily avg', val: formatCount(avgPerDay) },
-              { key: 'Day', val: `${30 - pt.day} of 30` }
-            ],
-            hint: pt.count > avgPerDay ? '↑ Above average' : pt.count < avgPerDay ? '↓ Below average' : '— At average'
-          },
-          anchorFn()
-        );
+        showChartTooltip(tooltipData, anchorFn());
       });
-      hit.addEventListener('mousemove', () => {
-        showChartTooltip(
-          {
-            flag: 'Timeline',
-            title: pt.date,
-            color: '#0ea5e9',
-            rows: [
-              { key: 'Applications', val: formatCount(pt.count) },
-              { key: 'Daily avg', val: formatCount(avgPerDay) },
-              { key: 'Day', val: `${30 - pt.day} of 30` }
-            ],
-            hint: pt.count > avgPerDay ? '↑ Above average' : pt.count < avgPerDay ? '↓ Below average' : '— At average'
-          },
-          anchorFn()
-        );
-      });
+      hit.addEventListener('mousemove', () => { showChartTooltip(tooltipData, anchorFn()); });
       hit.addEventListener('mouseleave', () => {
         activeIdx = -1;
         halo.setAttribute('opacity', '0');
-        outer.setAttribute('r', '4.5');
-        outer.setAttribute('stroke-width', '2');
-        outer.style.filter = 'drop-shadow(0 1px 2px rgba(0,0,0,0.18))';
-        dot.setAttribute('r', '3');
-        dot.setAttribute('fill', '#0ea5e9');
+        outer.setAttribute('r', '3.2');
+        outer.setAttribute('stroke-width', '1.4');
+        outer.style.filter = 'drop-shadow(0 1px 2px rgba(0,0,0,0.12))';
+        dot.setAttribute('r', '2.0');
+        dot.setAttribute('fill', accent);
         crosshair.setAttribute('opacity', '0');
         hideChartTooltip();
       });
@@ -3654,16 +5926,48 @@ function renderAnalytics(data) {
     svg.appendChild(hitGroup);
     svg.appendChild(dotGroup);
 
-    // =================== BASELINE ACCENT ===================
-    const baseline = svgEl('line');
-    baseline.setAttribute('x1', padL);
-    baseline.setAttribute('y1', baselineY);
-    baseline.setAttribute('x2', W - padR);
-    baseline.setAttribute('y2', baselineY);
-    baseline.setAttribute('stroke', 'rgba(148,163,184,0.22)');
-    baseline.setAttribute('stroke-width', '1');
-    baseline.style.pointerEvents = 'none';
-    svg.appendChild(baseline);
+    // =================== METAL BORDER — DOUBLE RIM (GI-tracked) ===================
+    // Outer rim: primary bevel catch — light highlight → dark shadow
+    const outerRimRect = svgEl('rect');
+    outerRimRect.setAttribute('x',      String(padL - 0.5));
+    outerRimRect.setAttribute('y',      String(padT - 0.5));
+    outerRimRect.setAttribute('width',  String(chartW + 1));
+    outerRimRect.setAttribute('height', String(chartH + 1));
+    outerRimRect.setAttribute('rx', '2.5');
+    outerRimRect.setAttribute('fill', 'none');
+    outerRimRect.setAttribute('stroke', `url(#${uid}-outer-rim)`);
+    outerRimRect.setAttribute('stroke-width', '2.0');
+    outerRimRect.setAttribute('opacity', '0.84');
+    outerRimRect.style.pointerEvents = 'none';
+    svg.appendChild(outerRimRect);
+
+    // Inner rim: counter-bevel — shadow → highlight (creates the neumorphic pressed-in edge)
+    const innerRimRect = svgEl('rect');
+    innerRimRect.setAttribute('x',      String(padL + 0.8));
+    innerRimRect.setAttribute('y',      String(padT + 0.8));
+    innerRimRect.setAttribute('width',  String(chartW - 1.6));
+    innerRimRect.setAttribute('height', String(chartH - 1.6));
+    innerRimRect.setAttribute('rx', '2');
+    innerRimRect.setAttribute('fill', 'none');
+    innerRimRect.setAttribute('stroke', `url(#${uid}-inner-rim)`);
+    innerRimRect.setAttribute('stroke-width', '1.5');
+    innerRimRect.setAttribute('opacity', '0.68');
+    innerRimRect.style.pointerEvents = 'none';
+    svg.appendChild(innerRimRect);
+
+    // Micro-bevel: ultra-thin white shimmer just inside the inner rim
+    const microBevelRect = svgEl('rect');
+    microBevelRect.setAttribute('x',      String(padL + 2.0));
+    microBevelRect.setAttribute('y',      String(padT + 2.0));
+    microBevelRect.setAttribute('width',  String(chartW - 4.0));
+    microBevelRect.setAttribute('height', String(chartH - 4.0));
+    microBevelRect.setAttribute('rx', '1.5');
+    microBevelRect.setAttribute('fill', 'none');
+    microBevelRect.setAttribute('stroke', 'rgba(255,255,255,0.20)');
+    microBevelRect.setAttribute('stroke-width', '0.85');
+    microBevelRect.setAttribute('opacity', '0.52');
+    microBevelRect.style.pointerEvents = 'none';
+    svg.appendChild(microBevelRect);
 
     refs.analyticsTimeline.appendChild(svg);
 
@@ -3676,29 +5980,29 @@ function renderAnalytics(data) {
       cx: W / 2,
       cy: H / 2,
       r: Math.max(W, H),
-      gradients: [areaGrad, lineGrad, specGrad]
+      innerR: Math.round(Math.max(W, H) * 0.68),
+      gradients: [areaGrad, lineGrad],
+      outerRimEl: outerRim,
+      innerRimEl: innerRim
     });
 
-    // Update KPI text
+    // Update KPI / insight text
     if (refs.timelineKpi) {
       refs.timelineKpi.textContent = `${formatCount(totalInMonth)} apps · ${formatCount(avgPerDay)}/day`;
     }
     if (refs.timelineInsight) {
-      const lastWeek = days.slice(-7).reduce((s, d) => s + d.count, 0);
-      const prevWeek = days.slice(-14, -7).reduce((s, d) => s + d.count, 0);
-      const delta = lastWeek - prevWeek;
-      refs.timelineInsight.textContent = delta > 0
-        ? `Trending up — ${delta} more apps this week vs last.`
-        : delta < 0
-          ? `Slowing down — ${Math.abs(delta)} fewer apps this week.`
+      const lastWeek = days.slice(-7).reduce((s, d) => s + d.appCount, 0);
+      const prevWeek = days.slice(-14, -7).reduce((s, d) => s + d.appCount, 0);
+      const weekDelta = lastWeek - prevWeek;
+      refs.timelineInsight.textContent = weekDelta > 0
+        ? `Trending up — ${weekDelta} more apps this week vs last.`
+        : weekDelta < 0
+          ? `Slowing down — ${Math.abs(weekDelta)} fewer apps this week.`
           : 'Holding steady week-over-week.';
     }
-
-    // Update timeline metric
     if (refs.timelineMetric) {
       refs.timelineMetric.textContent = totalInMonth;
     }
-
     if (refs.timelineLegend) {
       refs.timelineLegend.innerHTML = '';
     }
@@ -4959,6 +7263,8 @@ function renderJobSourceDistribution(jobs) {
 
 function initDashboard() {
   initPremiumNavbar();
+  initHoverPopovers();
+  initQuickActionTiles();
   bindGlobalRefresh(refresh);
 
   document.addEventListener(
@@ -4983,6 +7289,72 @@ function initDashboard() {
 
   refresh();
   startAutoRefresh(refresh, 15000);
+}
+
+function setNavButton(el, label, href) {
+  if (!el) return;
+  const labelEl = el.querySelector('.qa-label');
+  el.setAttribute('title', label);
+  if (labelEl) {
+    labelEl.textContent = label;
+    el.setAttribute('aria-label', label);
+  } else {
+    el.textContent = label;
+  }
+  el.onclick = () => {
+    window.location.href = href;
+  };
+}
+
+function initQuickActionTiles() {
+  const tiles = [
+    refs.quickActionPrimary,
+    refs.quickActionPipeline,
+    refs.quickActionAutomation
+  ].filter(Boolean);
+  if (!tiles.length) return;
+
+  const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const isCoarsePointer = window.matchMedia?.('(pointer: coarse)').matches;
+  const disableReactiveTilt = prefersReducedMotion || isCoarsePointer;
+
+  const setRestState = (tile) => {
+    tile.style.setProperty('--qa-x', '50%');
+    tile.style.setProperty('--qa-y', '48%');
+    tile.style.setProperty('--qa-glow', '0.42');
+    tile.classList.remove('is-active');
+  };
+
+  tiles.forEach((tile) => {
+    setRestState(tile);
+
+    tile.addEventListener('pointermove', (event) => {
+      if (disableReactiveTilt) return;
+      const rect = tile.getBoundingClientRect();
+      const px = clamp((event.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+      const py = clamp((event.clientY - rect.top) / Math.max(1, rect.height), 0, 1);
+      const edgeDistance = Math.hypot(px - 0.5, py - 0.5);
+      const glow = clamp(0.52 - edgeDistance * 0.36, 0.20, 0.60);
+
+      tile.style.setProperty('--qa-x', `${Math.round(px * 100)}%`);
+      tile.style.setProperty('--qa-y', `${Math.round(py * 100)}%`);
+      tile.style.setProperty('--qa-glow', glow.toFixed(3));
+      tile.classList.add('is-active');
+    });
+
+    tile.addEventListener('pointerdown', () => tile.classList.add('is-active'));
+    tile.addEventListener('pointerup', () => setRestState(tile));
+    tile.addEventListener('pointercancel', () => setRestState(tile));
+    tile.addEventListener('pointerleave', () => setRestState(tile));
+    tile.addEventListener('blur', () => setRestState(tile));
+
+    tile.addEventListener('focus', () => {
+      tile.classList.add('is-active');
+      tile.style.setProperty('--qa-x', '50%');
+      tile.style.setProperty('--qa-y', '45%');
+      tile.style.setProperty('--qa-glow', '0.56');
+    });
+  });
 }
 
 initDashboard();
