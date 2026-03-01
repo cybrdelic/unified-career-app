@@ -855,10 +855,10 @@ function renderMiniFunnelWithDonutMaterial({
   head.className = 'dash-mini-funnel-head';
   const headLabel = document.createElement('span');
   headLabel.className = 'dash-subhead-label';
-  headLabel.textContent = 'Funnel Chart';
+  headLabel.textContent = 'Pipeline';
   const headMeta = document.createElement('span');
   headMeta.className = 'dash-subhead-meta';
-  headMeta.textContent = '30-day stage progression';
+  headMeta.textContent = '30d';
   head.appendChild(headLabel);
   head.appendChild(headMeta);
   containerEl.appendChild(head);
@@ -2626,6 +2626,12 @@ function parseCssPercent(value, fallback) {
   return clamp(n, 0, 100);
 }
 
+function parseCssPercentOrNull(value) {
+  const n = parseFloat(String(value || '').trim());
+  if (!Number.isFinite(n)) return null;
+  return clamp(n, 0, 100);
+}
+
 function registerDonutGIMaterial(material) {
   if (!material || !material.hostEl) return;
 
@@ -2664,6 +2670,11 @@ function initDonutGIMaterialsUpdater() {
 
 function updateDonutGIMaterials() {
   if (!giDonutMaterials.length) return;
+  const rootStyle = getComputedStyle(document.documentElement);
+  const rootGx = parseCssPercentOrNull(rootStyle.getPropertyValue('--gi-root-x'))
+    ?? parseCssPercentOrNull(rootStyle.getPropertyValue('--gi-x'));
+  const rootGy = parseCssPercentOrNull(rootStyle.getPropertyValue('--gi-root-y'))
+    ?? parseCssPercentOrNull(rootStyle.getPropertyValue('--gi-y'));
 
   for (let i = giDonutMaterials.length - 1; i >= 0; i -= 1) {
     const m = giDonutMaterials[i];
@@ -2673,8 +2684,12 @@ function updateDonutGIMaterials() {
     }
 
     const style = getComputedStyle(m.hostEl);
-    const gx = parseCssPercent(style.getPropertyValue('--gi-x'), 50);
-    const gy = parseCssPercent(style.getPropertyValue('--gi-y'), 35);
+    const gx = rootGx
+      ?? parseCssPercentOrNull(style.getPropertyValue('--gi-root-x'))
+      ?? parseCssPercent(style.getPropertyValue('--gi-x'), 50);
+    const gy = rootGy
+      ?? parseCssPercentOrNull(style.getPropertyValue('--gi-root-y'))
+      ?? parseCssPercent(style.getPropertyValue('--gi-y'), 35);
 
     const dxRaw = (gx / 100) * m.width - m.cx;
     const dyRaw = (gy / 100) * m.height - m.cy;
@@ -3452,6 +3467,8 @@ function renderSummary(summary) {
 }
 
 function renderSystemStatus(summary, automationStatus) {
+  if (!refs.status) return;
+
   const latestRun = automationStatus?.latestRun;
   let automationText = 'No automation run yet';
 
@@ -7301,7 +7318,23 @@ function setNavButton(el, label, href) {
   } else {
     el.textContent = label;
   }
-  el.onclick = () => {
+  el.onclick = (event) => {
+    const isPrimary = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+    const isQATile = el.classList.contains('qa-tile');
+    if (isQATile && isPrimary) {
+      event.preventDefault();
+      el.classList.remove('is-pressed');
+      el.classList.add('is-active', 'is-latched');
+      el.setAttribute('aria-pressed', 'true');
+      const existingTimer = Number(el.dataset.qaNavTimer || 0);
+      if (existingTimer) window.clearTimeout(existingTimer);
+      const timerId = window.setTimeout(() => {
+        if (el?.dataset) delete el.dataset.qaNavTimer;
+        window.location.href = href;
+      }, 92);
+      el.dataset.qaNavTimer = String(timerId);
+      return;
+    }
     window.location.href = href;
   };
 }
@@ -7318,15 +7351,50 @@ function initQuickActionTiles() {
   const isCoarsePointer = window.matchMedia?.('(pointer: coarse)').matches;
   const disableReactiveTilt = prefersReducedMotion || isCoarsePointer;
 
+  const clearLatch = (tile) => {
+    const timerId = Number(tile?.dataset?.qaLatchTimer || 0);
+    if (timerId) window.clearTimeout(timerId);
+    const navTimerId = Number(tile?.dataset?.qaNavTimer || 0);
+    if (navTimerId) window.clearTimeout(navTimerId);
+    if (tile?.dataset) delete tile.dataset.qaNavTimer;
+    if (tile?.dataset) delete tile.dataset.qaLatchTimer;
+    if (tile?.dataset) tile.dataset.qaState = 'rest';
+    tile?.classList?.remove('is-latched');
+    tile?.setAttribute?.('aria-pressed', 'false');
+  };
+
+  const pulseLatch = (tile, duration = 180) => {
+    clearLatch(tile);
+    tile.classList.add('is-latched');
+    if (tile?.dataset) tile.dataset.qaState = 'latched';
+    tile.setAttribute('aria-pressed', 'true');
+    const timerId = window.setTimeout(() => {
+      if (!tile?.isConnected) return;
+      tile.classList.remove('is-latched');
+      if (tile?.dataset) delete tile.dataset.qaLatchTimer;
+      if (tile?.dataset) tile.dataset.qaState = tile.matches(':hover') ? 'hover' : 'rest';
+      tile.setAttribute('aria-pressed', 'false');
+    }, duration);
+    tile.dataset.qaLatchTimer = String(timerId);
+  };
+
   const setRestState = (tile) => {
     tile.style.setProperty('--qa-x', '50%');
     tile.style.setProperty('--qa-y', '48%');
     tile.style.setProperty('--qa-glow', '0.42');
-    tile.classList.remove('is-active');
+    tile.classList.remove('is-active', 'is-pressed');
+    if (tile?.dataset) tile.dataset.qaState = 'rest';
+    clearLatch(tile);
   };
 
   tiles.forEach((tile) => {
     setRestState(tile);
+    tile.setAttribute('aria-pressed', 'false');
+
+    tile.addEventListener('pointerenter', () => {
+      tile.classList.add('is-active');
+      if (tile?.dataset) tile.dataset.qaState = 'hover';
+    });
 
     tile.addEventListener('pointermove', (event) => {
       if (disableReactiveTilt) return;
@@ -7342,8 +7410,23 @@ function initQuickActionTiles() {
       tile.classList.add('is-active');
     });
 
-    tile.addEventListener('pointerdown', () => tile.classList.add('is-active'));
-    tile.addEventListener('pointerup', () => setRestState(tile));
+    tile.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      tile.classList.add('is-active', 'is-pressed');
+      tile.style.setProperty('--qa-glow', '0.62');
+      if (tile?.dataset) tile.dataset.qaState = 'pressed';
+      tile.setAttribute('aria-pressed', 'true');
+    });
+    tile.addEventListener('pointerup', () => {
+      tile.classList.remove('is-pressed');
+      pulseLatch(tile);
+      if (disableReactiveTilt) {
+        window.setTimeout(() => {
+          if (!tile?.isConnected || tile.matches(':hover') || tile === document.activeElement) return;
+          setRestState(tile);
+        }, 220);
+      }
+    });
     tile.addEventListener('pointercancel', () => setRestState(tile));
     tile.addEventListener('pointerleave', () => setRestState(tile));
     tile.addEventListener('blur', () => setRestState(tile));
@@ -7353,6 +7436,21 @@ function initQuickActionTiles() {
       tile.style.setProperty('--qa-x', '50%');
       tile.style.setProperty('--qa-y', '45%');
       tile.style.setProperty('--qa-glow', '0.56');
+      if (tile?.dataset) tile.dataset.qaState = 'hover';
+    });
+
+    tile.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      tile.classList.add('is-active', 'is-pressed');
+      tile.style.setProperty('--qa-glow', '0.60');
+      if (tile?.dataset) tile.dataset.qaState = 'pressed';
+      tile.setAttribute('aria-pressed', 'true');
+    });
+
+    tile.addEventListener('keyup', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      tile.classList.remove('is-pressed');
+      pulseLatch(tile, 220);
     });
   });
 }

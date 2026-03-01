@@ -181,7 +181,7 @@ a:hover {
 /* Dashboard: one-screen mode works best when the status bar is part of the grid
    (no overlay + no wasted padding). */
 body.page-dashboard.app-shell {
-  grid-template-rows: var(--topbar-h) auto minmax(0, 1fr) var(--statusbar-h);
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr) var(--statusbar-h);
 }
 
 .topbar {
@@ -13126,4 +13126,1628 @@ body.page-dashboard .qa-label.qa-sr-only {
   clip: rect(0, 0, 0, 0) !important;
   white-space: nowrap !important;
   border: 0 !important;
+}
+
+/* GI coherence pass: unify dashboard materials under one key-light vector. */
+body.page-dashboard {
+  --dash-key-x: var(--gi-root-x, var(--gi-x, 50%));
+  --dash-key-y: var(--gi-root-y, var(--gi-y, 35%));
+  --dash-key-xi: var(--gi-root-xi, var(--gi-xi, 50%));
+  --dash-key-yi: var(--gi-root-yi, var(--gi-yi, 65%));
+  --etch-outer: radial-gradient(
+    220px 220px at var(--dash-key-x, 50%) var(--dash-key-y, 35%),
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.05) 52%,
+    rgba(0, 0, 0, 0.13) 100%
+  );
+  --etch-inner: radial-gradient(
+    200px 200px at var(--dash-key-xi, 50%) var(--dash-key-yi, 65%),
+    rgba(0, 0, 0, 0.11) 0%,
+    rgba(255, 255, 255, 0.03) 48%,
+    rgba(255, 255, 255, 0.34) 100%
+  );
+}
+
+body.page-dashboard .dashboard-workspace .dash-card.dash-perf,
+body.page-dashboard .dashboard-workspace .dash-card.dash-pipeconv,
+body.page-dashboard .dashboard-workspace .ux-recess,
+body.page-dashboard .dashboard-workspace .ux-well,
+body.page-dashboard .dashboard-workspace .ux-grid-connector,
+body.page-dashboard .dash-perf-mini .dash-mini-head,
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel,
+body.page-dashboard .dash-perf-mini .dash-mini-source {
+  --gi-x: var(--dash-key-x) !important;
+  --gi-y: var(--dash-key-y) !important;
+  --gi-xi: var(--dash-key-xi) !important;
+  --gi-yi: var(--dash-key-yi) !important;
+}
+
+/* Hard lock for dashboard content: all workspace descendants use one light model. */
+body.page-dashboard .dashboard-workspace,
+body.page-dashboard .dashboard-workspace * {
+  --gi-x: var(--dash-key-x) !important;
+  --gi-y: var(--dash-key-y) !important;
+  --gi-xi: var(--dash-key-xi) !important;
+  --gi-yi: var(--dash-key-yi) !important;
+}
+
+/* ============================================================
+   Photoreal Material Pass (Control Actions mini column)
+   1) Formal depth ladder
+   2) Etched groove geometry (not hard border strokes)
+   3) Contact shadow / AO reinforcement
+   ============================================================ */
+body.page-dashboard .dash-perf-mini {
+  --ctl-depth-base: #e1e8f2;
+  --ctl-depth-l1: #dbe4ef;
+  --ctl-depth-l2: #d4deea;
+  --ctl-depth-l3: #ccd8e6;
+  --ctl-hi-rgb: 255, 255, 255;
+  --ctl-lo-rgb: 22, 34, 49;
+  --ctl-etch-hi: rgba(var(--ctl-hi-rgb), 0.66);
+  --ctl-etch-mid: rgba(186, 199, 217, 0.34);
+  --ctl-etch-lo: rgba(var(--ctl-lo-rgb), 0.28);
+  --ctl-contact-soft: rgba(var(--ctl-lo-rgb), 0.09);
+  --ctl-contact-tight: rgba(var(--ctl-lo-rgb), 0.15);
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-body {
+  border-radius: 13px;
+  background:
+    radial-gradient(
+      280px 176px at var(--dash-key-x, 50%) var(--dash-key-y, 34%),
+      rgba(var(--ctl-hi-rgb), 0.21) 0%,
+      rgba(var(--ctl-hi-rgb), 0) 74%
+    ),
+    linear-gradient(
+      158deg,
+      rgba(var(--ctl-hi-rgb), 0.22) 0%,
+      rgba(var(--ctl-hi-rgb), 0.07) 38%,
+      rgba(var(--ctl-lo-rgb), 0.08) 100%
+    ),
+    var(--ctl-depth-base);
+  box-shadow:
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.34),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.08),
+    inset 10px 12px 18px rgba(var(--ctl-lo-rgb), 0.06),
+    inset -8px -9px 16px rgba(var(--ctl-hi-rgb), 0.25);
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head,
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel,
+body.page-dashboard .dash-perf-mini .dash-mini-source,
+body.page-dashboard .dash-perf-mini .dash-mini-sources-chart,
+body.page-dashboard .dash-perf-mini .qa-tile,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-stage,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-metrics {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head {
+  border: 0 !important;
+  background:
+    linear-gradient(
+      152deg,
+      rgba(var(--ctl-hi-rgb), 0.30) 0%,
+      rgba(var(--ctl-hi-rgb), 0.10) 36%,
+      rgba(var(--ctl-lo-rgb), 0.09) 100%
+    ),
+    var(--ctl-depth-l1) !important;
+  box-shadow:
+    0 1px 0 rgba(var(--ctl-hi-rgb), 0.42),
+    0 8px 12px rgba(var(--ctl-lo-rgb), 0.05),
+    0 2px 4px var(--ctl-contact-soft),
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.38),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.10) !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions {
+  border: 0 !important;
+  background:
+    linear-gradient(
+      150deg,
+      rgba(var(--ctl-hi-rgb), 0.22) 0%,
+      rgba(var(--ctl-hi-rgb), 0.08) 34%,
+      rgba(var(--ctl-lo-rgb), 0.10) 100%
+    ),
+    var(--ctl-depth-l2) !important;
+  box-shadow:
+    inset 7px 7px 12px rgba(var(--ctl-lo-rgb), 0.08),
+    inset -6px -6px 11px rgba(var(--ctl-hi-rgb), 0.23),
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.25),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.10),
+    0 2px 5px rgba(var(--ctl-lo-rgb), 0.05);
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel,
+body.page-dashboard .dash-perf-mini .dash-mini-source {
+  border: 0 !important;
+  background:
+    radial-gradient(
+      250px 140px at var(--dash-key-x, 50%) calc(var(--dash-key-y, 35%) - 4%),
+      rgba(var(--ctl-hi-rgb), 0.20) 0%,
+      rgba(var(--ctl-hi-rgb), 0) 76%
+    ),
+    linear-gradient(
+      160deg,
+      rgba(var(--ctl-hi-rgb), 0.20) 0%,
+      rgba(var(--ctl-hi-rgb), 0.05) 34%,
+      rgba(var(--ctl-lo-rgb), 0.11) 100%
+    ),
+    var(--ctl-depth-l2) !important;
+  box-shadow:
+    0 1px 0 rgba(var(--ctl-hi-rgb), 0.30),
+    0 3px 6px var(--ctl-contact-soft),
+    0 10px 16px rgba(var(--ctl-lo-rgb), 0.05),
+    inset 9px 9px 15px rgba(var(--ctl-lo-rgb), 0.08),
+    inset -8px -8px 13px rgba(var(--ctl-hi-rgb), 0.24),
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.22),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.10) !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-sources-chart {
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      154deg,
+      rgba(var(--ctl-hi-rgb), 0.16) 0%,
+      rgba(var(--ctl-hi-rgb), 0.04) 35%,
+      rgba(var(--ctl-lo-rgb), 0.10) 100%
+    ),
+    var(--ctl-depth-l3);
+  box-shadow:
+    inset 7px 7px 12px rgba(var(--ctl-lo-rgb), 0.08),
+    inset -6px -6px 10px rgba(var(--ctl-hi-rgb), 0.20),
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.22),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.11),
+    0 2px 5px rgba(var(--ctl-lo-rgb), 0.06);
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head::before,
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions::before,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel::before,
+body.page-dashboard .dash-perf-mini .dash-mini-source::before,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-stage::before,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-metrics::before,
+body.page-dashboard .dash-perf-mini .qa-tile::before {
+  content: '' !important;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      142deg,
+      var(--ctl-etch-hi) 0%,
+      var(--ctl-etch-mid) 42%,
+      var(--ctl-etch-lo) 100%
+    );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head::after,
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions::after,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel::after,
+body.page-dashboard .dash-perf-mini .dash-mini-source::after,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-stage::after,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-metrics::after,
+body.page-dashboard .dash-perf-mini .qa-tile::after {
+  content: '' !important;
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.19),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.12);
+  opacity: 0.9;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head > *,
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions > *,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel > *,
+body.page-dashboard .dash-perf-mini .dash-mini-source > *,
+body.page-dashboard .dash-perf-mini .qa-tile > *,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-stage > *,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-metrics > * {
+  position: relative;
+  z-index: 1;
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile {
+  border: 0 !important;
+  background:
+    linear-gradient(
+      154deg,
+      rgba(var(--ctl-hi-rgb), 0.24) 0%,
+      rgba(var(--ctl-hi-rgb), 0.08) 34%,
+      rgba(var(--ctl-lo-rgb), 0.12) 100%
+    ),
+    var(--ctl-depth-l2) !important;
+  box-shadow:
+    0 1px 0 rgba(var(--ctl-hi-rgb), 0.34),
+    0 2px 3px var(--ctl-contact-tight),
+    0 6px 10px rgba(var(--ctl-lo-rgb), 0.08),
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.30),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.12) !important;
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile:hover,
+body.page-dashboard .dash-perf-mini .qa-tile:focus-visible,
+body.page-dashboard .dash-perf-mini .qa-tile.is-active {
+  background:
+    linear-gradient(
+      154deg,
+      rgba(var(--ctl-hi-rgb), 0.28) 0%,
+      rgba(var(--ctl-hi-rgb), 0.11) 34%,
+      rgba(var(--ctl-lo-rgb), 0.13) 100%
+    ),
+    var(--ctl-depth-l2) !important;
+  box-shadow:
+    0 1px 0 rgba(var(--ctl-hi-rgb), 0.40),
+    0 3px 4px var(--ctl-contact-tight),
+    0 8px 12px rgba(var(--ctl-lo-rgb), 0.10),
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.34),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.14) !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-stage {
+  border: 0 !important;
+  background:
+    linear-gradient(
+      156deg,
+      rgba(var(--ctl-hi-rgb), 0.54) 0%,
+      rgba(var(--ctl-hi-rgb), 0.18) 32%,
+      rgba(var(--stage-rgb), 0.10) 68%,
+      rgba(var(--ctl-lo-rgb), 0.10) 100%
+    ),
+    var(--ctl-depth-l2) !important;
+  box-shadow:
+    0 1px 0 rgba(var(--ctl-hi-rgb), 0.34),
+    0 2px 3px var(--ctl-contact-tight),
+    0 8px 10px rgba(var(--ctl-lo-rgb), 0.06),
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.34),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.12) !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-track {
+  border: 0 !important;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(var(--ctl-hi-rgb), 0.24) 0%,
+      rgba(var(--ctl-hi-rgb), 0.08) 42%,
+      rgba(var(--ctl-lo-rgb), 0.12) 100%
+    ),
+    var(--ctl-depth-l3);
+  box-shadow:
+    inset 5px 5px 9px rgba(var(--ctl-lo-rgb), 0.12),
+    inset -4px -4px 8px rgba(var(--ctl-hi-rgb), 0.22),
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.20),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.16);
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-metrics {
+  border: 0 !important;
+  background:
+    linear-gradient(
+      154deg,
+      rgba(var(--ctl-hi-rgb), 0.34) 0%,
+      rgba(var(--ctl-hi-rgb), 0.10) 34%,
+      rgba(var(--ctl-lo-rgb), 0.12) 100%
+    ),
+    var(--ctl-depth-l3) !important;
+  box-shadow:
+    0 1px 2px rgba(var(--ctl-lo-rgb), 0.09),
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.28),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.14) !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-source .dash-mini-section-head {
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  position: relative;
+  padding-bottom: 7px;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-source .dash-mini-section-head::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(var(--ctl-hi-rgb), 0.56) 0%,
+      rgba(190, 201, 217, 0.36) 48%,
+      rgba(var(--ctl-lo-rgb), 0.24) 100%
+    );
+  box-shadow:
+    0 1px 0 rgba(var(--ctl-hi-rgb), 0.28),
+    0 2px 3px rgba(var(--ctl-lo-rgb), 0.08);
+}
+
+/* ============================================================
+   Photoreal Material Pass II
+   4) Micro-surface detail (ultra subtle)
+   5) GI-consistent rim specular + restrained Fresnel
+   7) Mechanical quick-action states (rest/hover/pressed/latched)
+   8) Scale/rhythm token cleanup
+   ============================================================ */
+body.page-dashboard .dash-perf-mini {
+  --ctl-rad-shell: 13px;
+  --ctl-rad-module: 11px;
+  --ctl-rad-control: 8px;
+  --ctl-rad-pill: 999px;
+  --ctl-pad-shell: 10px;
+  --ctl-pad-module: 8px;
+  --ctl-gap-shell: 10px;
+  --ctl-gap-stack: 7px;
+  --ctl-stroke-soft: 1px;
+  --ctl-rim-inset: 2px;
+  --ctl-grain-opacity: 0.17;
+  --ctl-grain-a: repeating-linear-gradient(
+    11deg,
+    rgba(255, 255, 255, 0.018) 0 1px,
+    rgba(255, 255, 255, 0) 1px 3px
+  );
+  --ctl-grain-b: repeating-linear-gradient(
+    101deg,
+    rgba(9, 20, 35, 0.014) 0 1px,
+    rgba(9, 20, 35, 0) 1px 4px
+  );
+  --ctl-spec-rim: radial-gradient(
+    220px 140px at var(--dash-key-x, 50%) var(--dash-key-y, 35%),
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.20) 34%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  --ctl-spec-rim-inv: radial-gradient(
+    250px 160px at var(--dash-key-xi, 50%) var(--dash-key-yi, 65%),
+    rgba(20, 34, 52, 0.24) 0%,
+    rgba(20, 34, 52, 0.08) 36%,
+    rgba(20, 34, 52, 0) 78%
+  );
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-body {
+  position: relative;
+  border-radius: var(--ctl-rad-shell);
+  gap: var(--ctl-gap-shell);
+  padding: var(--ctl-pad-shell) 9px 9px;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--ctl-grain-a), var(--ctl-grain-b);
+  mix-blend-mode: soft-light;
+  opacity: var(--ctl-grain-opacity);
+  z-index: 0;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-body > * {
+  position: relative;
+  z-index: 1;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section {
+  gap: var(--ctl-gap-stack);
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head {
+  border-radius: var(--ctl-rad-module) !important;
+  padding: var(--ctl-pad-module) 10px;
+  background:
+    var(--ctl-grain-a),
+    var(--ctl-grain-b),
+    linear-gradient(
+      152deg,
+      rgba(var(--ctl-hi-rgb), 0.30) 0%,
+      rgba(var(--ctl-hi-rgb), 0.10) 36%,
+      rgba(var(--ctl-lo-rgb), 0.09) 100%
+    ),
+    var(--ctl-depth-l1) !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions {
+  border-radius: calc(var(--ctl-rad-module) - 1px);
+  padding: 2px;
+  gap: 6px;
+  background:
+    var(--ctl-grain-a),
+    var(--ctl-grain-b),
+    linear-gradient(
+      150deg,
+      rgba(var(--ctl-hi-rgb), 0.22) 0%,
+      rgba(var(--ctl-hi-rgb), 0.08) 34%,
+      rgba(var(--ctl-lo-rgb), 0.10) 100%
+    ),
+    var(--ctl-depth-l2) !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel,
+body.page-dashboard .dash-perf-mini .dash-mini-source {
+  border-radius: var(--ctl-rad-module) !important;
+  padding: var(--ctl-pad-module) !important;
+  background:
+    var(--ctl-grain-a),
+    var(--ctl-grain-b),
+    linear-gradient(
+      160deg,
+      rgba(var(--ctl-hi-rgb), 0.20) 0%,
+      rgba(var(--ctl-hi-rgb), 0.05) 34%,
+      rgba(var(--ctl-lo-rgb), 0.11) 100%
+    ),
+    var(--ctl-depth-l2) !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-sources-chart {
+  border-radius: calc(var(--ctl-rad-module) - 1px);
+  background:
+    var(--ctl-grain-a),
+    var(--ctl-grain-b),
+    linear-gradient(
+      154deg,
+      rgba(var(--ctl-hi-rgb), 0.16) 0%,
+      rgba(var(--ctl-hi-rgb), 0.04) 35%,
+      rgba(var(--ctl-lo-rgb), 0.10) 100%
+    ),
+    var(--ctl-depth-l3);
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-stage {
+  border-radius: var(--ctl-rad-pill) !important;
+  min-height: 34px;
+  padding: 5px 8px !important;
+  background:
+    var(--ctl-grain-a),
+    var(--ctl-grain-b),
+    linear-gradient(
+      156deg,
+      rgba(var(--ctl-hi-rgb), 0.52) 0%,
+      rgba(var(--ctl-hi-rgb), 0.18) 32%,
+      rgba(var(--stage-rgb), 0.10) 68%,
+      rgba(var(--ctl-lo-rgb), 0.10) 100%
+    ),
+    var(--ctl-depth-l2) !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-track {
+  border-radius: var(--ctl-rad-pill);
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-metrics,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-conv {
+  border-radius: var(--ctl-rad-pill) !important;
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile {
+  border-radius: var(--ctl-rad-control) !important;
+  min-height: 34px;
+  --qa-lift: 0px;
+  transform: translateY(var(--qa-lift));
+  transition:
+    transform 120ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease,
+    border-color 140ms ease,
+    filter 120ms ease;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head::before,
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions::before,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel::before,
+body.page-dashboard .dash-perf-mini .dash-mini-source::before,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-stage::before,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-metrics::before,
+body.page-dashboard .dash-perf-mini .qa-tile::before {
+  padding: var(--ctl-stroke-soft);
+  background:
+    var(--ctl-spec-rim),
+    var(--ctl-spec-rim-inv),
+    linear-gradient(
+      142deg,
+      var(--ctl-etch-hi) 0%,
+      var(--ctl-etch-mid) 42%,
+      var(--ctl-etch-lo) 100%
+    ) !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head::after,
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions::after,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel::after,
+body.page-dashboard .dash-perf-mini .dash-mini-source::after,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-stage::after,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-metrics::after,
+body.page-dashboard .dash-perf-mini .qa-tile::after {
+  inset: var(--ctl-rim-inset);
+  background:
+    var(--ctl-grain-a),
+    var(--ctl-grain-b),
+    linear-gradient(
+      180deg,
+      rgba(var(--ctl-hi-rgb), 0.14) 0%,
+      rgba(var(--ctl-hi-rgb), 0) 42%
+    ),
+    linear-gradient(
+      0deg,
+      rgba(var(--ctl-lo-rgb), 0.12) 0%,
+      rgba(var(--ctl-lo-rgb), 0) 48%
+    );
+  mix-blend-mode: soft-light;
+  opacity: 0.72;
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile:hover,
+body.page-dashboard .dash-perf-mini .qa-tile:focus-visible {
+  --qa-lift: -1px;
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile.is-active,
+body.page-dashboard .dash-perf-mini .qa-tile.is-latched {
+  --qa-lift: -0.5px;
+  box-shadow:
+    0 1px 0 rgba(var(--ctl-hi-rgb), 0.40),
+    0 3px 5px rgba(var(--ctl-lo-rgb), 0.16),
+    0 8px 12px rgba(var(--ctl-lo-rgb), 0.10),
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.34),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.14) !important;
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile.is-pressed,
+body.page-dashboard .dash-perf-mini .qa-tile:active {
+  --qa-lift: 1px;
+  box-shadow:
+    0 1px 0 rgba(var(--ctl-hi-rgb), 0.20),
+    0 1px 2px rgba(var(--ctl-lo-rgb), 0.12),
+    inset 0 2px 3px rgba(var(--ctl-lo-rgb), 0.16),
+    inset 0 -1px 0 rgba(var(--ctl-hi-rgb), 0.18) !important;
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile.is-pressed::before,
+body.page-dashboard .dash-perf-mini .qa-tile:active::before {
+  background:
+    var(--ctl-spec-rim-inv),
+    var(--ctl-spec-rim),
+    linear-gradient(
+      142deg,
+      rgba(var(--ctl-lo-rgb), 0.26) 0%,
+      rgba(176, 190, 210, 0.30) 44%,
+      rgba(var(--ctl-hi-rgb), 0.48) 100%
+    ) !important;
+}
+
+body.page-dashboard .dash-perf-mini .qa-icon-wrap {
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile:hover .qa-icon-wrap,
+body.page-dashboard .dash-perf-mini .qa-tile:focus-visible .qa-icon-wrap,
+body.page-dashboard .dash-perf-mini .qa-tile.is-active .qa-icon-wrap,
+body.page-dashboard .dash-perf-mini .qa-tile.is-latched .qa-icon-wrap {
+  transform: translateY(-0.5px);
+  box-shadow:
+    0 1px 2px rgba(var(--ctl-lo-rgb), 0.10),
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.24);
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile.is-pressed .qa-icon-wrap,
+body.page-dashboard .dash-perf-mini .qa-tile:active .qa-icon-wrap {
+  transform: translateY(1px) scale(0.985);
+  box-shadow:
+    inset 0 1px 2px rgba(var(--ctl-lo-rgb), 0.18),
+    inset 0 -1px 0 rgba(var(--ctl-hi-rgb), 0.16);
+}
+
+/* ============================================================
+   Photoreal Material Pass III (coverage + quality hardening)
+   - Extends 4/5/7/8 to remaining sub-surfaces in the whole block
+   ============================================================ */
+body.page-dashboard .dash-perf-mini {
+  --ctl-qa-size: 34px;
+  --ctl-rim-fresnel-soft: radial-gradient(
+    180px 120px at var(--dash-key-x, 50%) var(--dash-key-y, 34%),
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0.12) 38%,
+    rgba(255, 255, 255, 0) 78%
+  );
+  --ctl-rim-fresnel-dark: radial-gradient(
+    220px 150px at var(--dash-key-xi, 50%) var(--dash-key-yi, 66%),
+    rgba(17, 29, 45, 0.20) 0%,
+    rgba(17, 29, 45, 0.08) 36%,
+    rgba(17, 29, 45, 0) 80%
+  );
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions {
+  grid-template-columns: repeat(3, var(--ctl-qa-size)) !important;
+  align-items: center;
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile {
+  width: var(--ctl-qa-size);
+  min-width: var(--ctl-qa-size);
+  min-height: var(--ctl-qa-size);
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-titleblock,
+body.page-dashboard .dash-perf-mini .dash-mini-section-head,
+body.page-dashboard .dash-perf-mini .dash-mini-funnel-head,
+body.page-dashboard .dash-perf-mini .dash-mini-source-foot {
+  position: relative;
+  z-index: 1;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-head,
+body.page-dashboard .dash-perf-mini .dash-mini-funnel-head {
+  min-height: 20px;
+  padding: 0 3px 6px !important;
+  gap: 8px;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-head::before,
+body.page-dashboard .dash-perf-mini .dash-mini-funnel-head::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 0;
+  height: 2px;
+  border-radius: var(--ctl-rad-pill);
+  pointer-events: none;
+  background:
+    var(--ctl-rim-fresnel-soft),
+    var(--ctl-rim-fresnel-dark),
+    linear-gradient(
+      90deg,
+      rgba(var(--ctl-hi-rgb), 0.52) 0%,
+      rgba(190, 202, 218, 0.30) 50%,
+      rgba(var(--ctl-lo-rgb), 0.22) 100%
+    );
+  box-shadow:
+    0 1px 0 rgba(var(--ctl-hi-rgb), 0.22),
+    0 2px 3px rgba(var(--ctl-lo-rgb), 0.07);
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-source-foot {
+  position: relative;
+  padding: 0 3px;
+  min-height: 17px;
+  letter-spacing: 0.01em;
+  color: rgba(81, 97, 121, 0.95);
+  text-shadow: 0 1px 0 rgba(var(--ctl-hi-rgb), 0.24);
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-source-foot::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 -2px;
+  border-radius: 6px;
+  pointer-events: none;
+  background:
+    var(--ctl-grain-a),
+    linear-gradient(
+      180deg,
+      rgba(var(--ctl-hi-rgb), 0.10) 0%,
+      rgba(var(--ctl-hi-rgb), 0) 58%
+    );
+  mix-blend-mode: soft-light;
+  opacity: 0.55;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-track {
+  position: relative;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    var(--ctl-rim-fresnel-soft),
+    var(--ctl-rim-fresnel-dark),
+    var(--ctl-grain-a);
+  mix-blend-mode: soft-light;
+  opacity: 0.58;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-track > * {
+  position: relative;
+  z-index: 1;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-fill {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(16, 28, 44, 0.14),
+    0 0 0 0.5px rgba(255, 255, 255, 0.14);
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-sources-chart {
+  position: relative;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-sources-chart::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    var(--ctl-rim-fresnel-soft),
+    var(--ctl-rim-fresnel-dark),
+    var(--ctl-grain-a),
+    var(--ctl-grain-b);
+  mix-blend-mode: soft-light;
+  opacity: 0.62;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-sources-chart > * {
+  position: relative;
+  z-index: 1;
+}
+
+body.page-dashboard .dash-perf-mini .qa-icon-wrap {
+  position: relative;
+  overflow: hidden;
+  border-width: 1px;
+  background:
+    linear-gradient(
+      158deg,
+      rgba(var(--ctl-hi-rgb), 0.26) 0%,
+      rgba(var(--ctl-hi-rgb), 0.08) 34%,
+      rgba(var(--ctl-lo-rgb), 0.10) 100%
+    ),
+    rgba(214, 225, 241, 0.32);
+}
+
+body.page-dashboard .dash-perf-mini .qa-icon-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    var(--ctl-rim-fresnel-soft),
+    var(--ctl-rim-fresnel-dark),
+    var(--ctl-grain-a);
+  mix-blend-mode: soft-light;
+  opacity: 0.64;
+}
+
+body.page-dashboard .dash-perf-mini .qa-icon-wrap > * {
+  position: relative;
+  z-index: 1;
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile[data-qa-state='rest'] {
+  filter: saturate(0.96);
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile[data-qa-state='hover'],
+body.page-dashboard .dash-perf-mini .qa-tile[data-qa-state='latched'] {
+  filter: saturate(1.02);
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile[data-qa-state='pressed'] {
+  filter: saturate(0.90) contrast(0.98);
+}
+
+body.page-dashboard .dash-perf-mini .qa-tile.is-latched::after {
+  animation: qa-latch-pulse 240ms ease-out;
+}
+
+@keyframes qa-latch-pulse {
+  0% {
+    opacity: 0.82;
+    box-shadow:
+      inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.26),
+      inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.18),
+      0 0 0 0 rgba(112, 145, 190, 0.22);
+  }
+  60% {
+    opacity: 1;
+    box-shadow:
+      inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.30),
+      inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.20),
+      0 0 0 4px rgba(112, 145, 190, 0.0);
+  }
+  100% {
+    opacity: 0.72;
+    box-shadow:
+      inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.19),
+      inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.12),
+      0 0 0 0 rgba(112, 145, 190, 0);
+  }
+}
+
+/* Requested adjustment:
+   - Remove shared outer shell around Funnel + Application Sources
+   - Remove recessed treatment on Quick Actions holder
+   - Top-align Quick Actions holder */
+body.page-dashboard .dash-perf-mini .dash-mini-body {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 10px 8px 8px !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-body::before {
+  content: none !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head {
+  align-items: flex-start !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions {
+  align-self: flex-start !important;
+  margin-top: -1px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions::before,
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions::after {
+  content: none !important;
+}
+
+/* Container parity pass:
+   Funnel + Application Sources must render with identical shell material. */
+body.page-dashboard .dash-perf-mini {
+  --mini-pair-radius: 11px;
+  --mini-pair-pad: 8px;
+  --mini-pair-fill: linear-gradient(
+      160deg,
+      rgba(var(--ctl-hi-rgb), 0.20) 0%,
+      rgba(var(--ctl-hi-rgb), 0.05) 34%,
+      rgba(var(--ctl-lo-rgb), 0.11) 100%
+    ),
+    var(--ctl-depth-l2);
+  --mini-pair-shadow:
+    0 1px 0 rgba(var(--ctl-hi-rgb), 0.30),
+    0 3px 6px var(--ctl-contact-soft),
+    0 10px 16px rgba(var(--ctl-lo-rgb), 0.05),
+    inset 9px 9px 15px rgba(var(--ctl-lo-rgb), 0.08),
+    inset -8px -8px 13px rgba(var(--ctl-hi-rgb), 0.24),
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.22),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.10);
+  --mini-pair-rim:
+    var(--ctl-spec-rim),
+    var(--ctl-spec-rim-inv),
+    linear-gradient(
+      142deg,
+      var(--ctl-etch-hi) 0%,
+      var(--ctl-etch-mid) 42%,
+      var(--ctl-etch-lo) 100%
+    );
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel,
+body.page-dashboard .dash-perf-mini .dash-mini-source {
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: var(--mini-pair-radius) !important;
+  padding: var(--mini-pair-pad) !important;
+  background: var(--mini-pair-fill) !important;
+  box-shadow: var(--mini-pair-shadow) !important;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel::before,
+body.page-dashboard .dash-perf-mini .dash-mini-source::before {
+  content: '' !important;
+  position: absolute;
+  inset: 0 !important;
+  border-radius: inherit !important;
+  padding: 1px !important;
+  pointer-events: none;
+  background: var(--mini-pair-rim) !important;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  mix-blend-mode: normal !important;
+  opacity: 1 !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel::after,
+body.page-dashboard .dash-perf-mini .dash-mini-source::after {
+  content: '' !important;
+  position: absolute;
+  inset: 2px !important;
+  border-radius: inherit !important;
+  pointer-events: none;
+  background:
+    var(--ctl-grain-a),
+    var(--ctl-grain-b),
+    linear-gradient(180deg, rgba(var(--ctl-hi-rgb), 0.14) 0%, rgba(var(--ctl-hi-rgb), 0) 42%),
+    linear-gradient(0deg, rgba(var(--ctl-lo-rgb), 0.12) 0%, rgba(var(--ctl-lo-rgb), 0) 48%) !important;
+  mix-blend-mode: soft-light !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--ctl-hi-rgb), 0.19),
+    inset 0 -1px 0 rgba(var(--ctl-lo-rgb), 0.12) !important;
+  opacity: 0.72 !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-head,
+body.page-dashboard .dash-perf-mini .dash-mini-source .dash-mini-section-head {
+  min-height: 20px;
+  padding: 0 3px 6px !important;
+  gap: 8px;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  position: relative;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-head::before,
+body.page-dashboard .dash-perf-mini .dash-mini-source .dash-mini-section-head::before {
+  content: '' !important;
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 0;
+  height: 2px;
+  border-radius: var(--ctl-rad-pill);
+  pointer-events: none;
+  background:
+    var(--ctl-rim-fresnel-soft),
+    var(--ctl-rim-fresnel-dark),
+    linear-gradient(
+      90deg,
+      rgba(var(--ctl-hi-rgb), 0.52) 0%,
+      rgba(190, 202, 218, 0.30) 50%,
+      rgba(var(--ctl-lo-rgb), 0.22) 100%
+    ) !important;
+  box-shadow:
+    0 1px 0 rgba(var(--ctl-hi-rgb), 0.22),
+    0 2px 3px rgba(var(--ctl-lo-rgb), 0.07) !important;
+}
+
+/* Requested: remove funnel/donut outer containers (containerless charts). */
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel,
+body.page-dashboard .dash-perf-mini .dash-mini-source {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel::before,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel::after,
+body.page-dashboard .dash-perf-mini .dash-mini-source::before,
+body.page-dashboard .dash-perf-mini .dash-mini-source::after {
+  content: none !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-sources-chart {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-sources-chart::before,
+body.page-dashboard .dash-perf-mini .dash-mini-sources-chart::after {
+  content: none !important;
+}
+
+/* Top hero redesign: command deck header */
+body.page-dashboard .page-headline {
+  padding: 10px 0 8px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.page-dashboard .page-headline-line {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--content-pad);
+  min-height: 0;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.46fr);
+  gap: 10px;
+  border: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  align-items: stretch;
+}
+
+body.page-dashboard .dash-hero-main,
+body.page-dashboard .dash-hero-status {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 12px;
+  background:
+    linear-gradient(
+      156deg,
+      rgba(255, 255, 255, 0.20) 0%,
+      rgba(255, 255, 255, 0.06) 36%,
+      rgba(16, 28, 44, 0.10) 100%
+    ),
+    #dbe4f0;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.38),
+    0 5px 12px rgba(16, 28, 44, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(16, 28, 44, 0.10);
+}
+
+body.page-dashboard .dash-hero-main::before,
+body.page-dashboard .dash-hero-status::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      220px 140px at var(--dash-key-x, 50%) var(--dash-key-y, 35%),
+      rgba(255, 255, 255, 0.50) 0%,
+      rgba(255, 255, 255, 0.16) 38%,
+      rgba(255, 255, 255, 0) 78%
+    ),
+    radial-gradient(
+      260px 160px at var(--dash-key-xi, 50%) var(--dash-key-yi, 65%),
+      rgba(16, 28, 44, 0.24) 0%,
+      rgba(16, 28, 44, 0.08) 36%,
+      rgba(16, 28, 44, 0) 82%
+    ),
+    linear-gradient(
+      142deg,
+      rgba(255, 255, 255, 0.54) 0%,
+      rgba(195, 207, 224, 0.34) 42%,
+      rgba(35, 48, 67, 0.28) 100%
+    );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+body.page-dashboard .dash-hero-main::after,
+body.page-dashboard .dash-hero-status::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      11deg,
+      rgba(255, 255, 255, 0.015) 0 1px,
+      rgba(255, 255, 255, 0) 1px 3px
+    ),
+    repeating-linear-gradient(
+      101deg,
+      rgba(10, 20, 34, 0.014) 0 1px,
+      rgba(10, 20, 34, 0) 1px 4px
+    );
+  mix-blend-mode: soft-light;
+  opacity: 0.55;
+}
+
+body.page-dashboard .dash-hero-main {
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+  align-content: center;
+}
+
+body.page-dashboard .dash-hero-status {
+  padding: 9px 10px;
+  display: grid;
+  gap: 5px;
+  align-content: center;
+}
+
+body.page-dashboard .dash-hero-main > *,
+body.page-dashboard .dash-hero-status > * {
+  position: relative;
+  z-index: 1;
+}
+
+body.page-dashboard .dash-hero-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+body.page-dashboard .dash-hero-main .dash-head-kicker {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(117, 134, 157, 0.28) !important;
+  background:
+    linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.20) 0%,
+      rgba(255, 255, 255, 0.08) 36%,
+      rgba(16, 28, 44, 0.10) 100%
+    ),
+    rgba(222, 231, 243, 0.64) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(16, 28, 44, 0.08),
+    0 1px 2px rgba(16, 28, 44, 0.06) !important;
+}
+
+body.page-dashboard .dash-hero-node {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(119, 136, 160, 0.24);
+  background: rgba(226, 235, 246, 0.52);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 760;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(74, 91, 114, 0.92);
+}
+
+body.page-dashboard .page-headline-title {
+  margin: 0;
+  font-size: 1.02rem !important;
+  font-weight: 820;
+  letter-spacing: 0.01em;
+  color: rgba(27, 44, 67, 0.96);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.30);
+}
+
+body.page-dashboard .page-headline-copy {
+  display: block !important;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.69rem !important;
+  line-height: 1.4;
+  color: rgba(77, 95, 120, 0.96);
+  max-width: none;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+body.page-dashboard .dash-hero-status-label {
+  font-family: var(--font-mono);
+  font-size: 0.60rem;
+  font-weight: 760;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(87, 103, 128, 0.92);
+}
+
+body.page-dashboard .dash-hero-status #dashboard-status {
+  height: auto;
+  min-height: 28px;
+  border-radius: 9px;
+  padding: 6px 9px;
+  border: 1px solid rgba(120, 137, 161, 0.26);
+  background:
+    linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.08) 36%,
+      rgba(16, 28, 44, 0.10) 100%
+    ),
+    rgba(221, 232, 246, 0.66);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 -1px 0 rgba(16, 28, 44, 0.10),
+    0 2px 4px rgba(16, 28, 44, 0.08);
+  font-size: 0.66rem;
+  line-height: 1.35;
+  white-space: normal;
+  text-overflow: clip;
+  overflow: visible;
+}
+
+body.page-dashboard .dash-hero-status #dashboard-status::before {
+  width: 7px;
+  height: 7px;
+  margin-top: 1px;
+}
+
+@media (max-width: 980px) {
+  body.page-dashboard .page-headline-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.page-dashboard .dash-hero-status {
+    padding: 8px 10px;
+  }
+}
+
+/* ============================================================
+   Micro-Precision Correction Pass  |  25-point audit
+   Surgical overrides — applied last, lowest cascade footprint.
+   ============================================================ */
+
+/* ── 1 & 7  Vertical Rhythm: put dash-perf-main on 8px grid ── */
+/* Section gap was 10px (off-grid). 16px = 2×8px base unit.    */
+body.page-dashboard .dash-perf-main {
+  gap: 16px !important;
+}
+
+/* Subheader: 4px top breathing room — prevents flush-to-KPI   */
+body.page-dashboard .dash-subhead {
+  padding-top: 4px;
+}
+
+/* ── 2  Metal Divider: more room, ~18% lower contrast ───────── */
+body.page-dashboard .dashboard-workspace .dash-metal-divider {
+  margin: 8px 0 10px !important;
+  background:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.60) 0%,
+      rgba(196, 208, 224, 0.40) 42%,
+      rgba(92, 108, 130, 0.34) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(10, 18, 30, 0.10),
+    0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+/* ── 3 & 4 & 15  Card Head: +4px top + center controls ──────── */
+/* Top was 8px — visually tighter than 10px lateral pad.        */
+/* align-items center aligns Mode badge with title baseline.    */
+body.page-dashboard .dash-card .dash-card-head {
+  padding: 12px var(--dash-space-4) var(--dash-space-3) !important;
+  align-items: center !important;
+}
+
+/* ── 5 & 25  KPI Connector: reduce metal divider visual weight ─ */
+body.page-dashboard .ux-grid-connector::before {
+  opacity: 0.50;
+}
+
+/* ── 6  KPI Spacing: differentiated label / value / delta gaps ─ */
+/* Was uniform 2px. Now: 4px label→value, 6px value→delta.      */
+body.page-dashboard .dash-kpi {
+  gap: 0 !important;
+}
+
+body.page-dashboard .dash-kpi-label {
+  margin-bottom: 4px;
+}
+
+body.page-dashboard .dash-kpi-value {
+  margin-bottom: 6px;
+}
+
+/* ── 9  Funnel Container: trim top 4px, add 3px to bottom ────── */
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel {
+  padding: 4px 8px 10px !important;
+}
+
+/* ── 10  Funnel Labels: right-align into track for balance ───── */
+/* Label is in a fixed 62px column; right-align creates visual   */
+/* tension with the metric chip on the opposite end.             */
+body.page-dashboard .dash-mini-funnel-label {
+  text-align: right;
+}
+
+/* ── 11  Application Sources Head: center-align metadata ─────── */
+body.page-dashboard .dash-perf-mini .dash-mini-source .dash-mini-section-head {
+  align-items: center !important;
+}
+
+/* ── 12  Donut Shadow: soften to match funnel sibling depth ───── */
+body.page-dashboard .dash-perf-mini .dash-mini-source {
+  box-shadow:
+    inset 4px 4px 10px rgba(22, 34, 49, 0.07),
+    inset -4px -4px 9px rgba(255, 255, 255, 0.13),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.20),
+    inset -1px -1px 0 rgba(22, 34, 49, 0.07) !important;
+}
+
+/* ── 13  Source Caption: 6px breathing room above footer text ── */
+body.page-dashboard .dash-mini-source-foot {
+  padding-top: 6px !important;
+}
+
+/* Also increase gap so donut doesn't crowd the caption         */
+body.page-dashboard .dash-mini-source {
+  gap: 8px !important;
+}
+
+/* ── 14  Right Pane Top: match left panel's internal rhythm ───── */
+body.page-dashboard .dash-pipeconv-right {
+  padding: 8px 10px 10px !important;
+}
+
+/* ── 16  Progress Bar: on-grid gap + equal top/bottom pad ─────── */
+body.page-dashboard .dash-card.dash-pipeconv .dash-onboarding {
+  gap: 8px !important;
+  padding: 6px 2px 6px !important;
+}
+
+/* ── 17  Onboard Steps: tighter, uniform button padding ──────── */
+body.page-dashboard .dash-card.dash-pipeconv .dash-onboarding-steps {
+  gap: 5px !important;
+}
+
+body.page-dashboard .dash-card.dash-pipeconv .dash-onboard-step {
+  padding: 3px 4px !important;
+}
+
+/* ── 18  Activity List: 4px dots, softer, on-grid line gap ────── */
+body.page-dashboard .dash-card.dash-pipeconv .dash-action-list {
+  gap: 8px !important;
+}
+
+body.page-dashboard .dash-card.dash-pipeconv .dash-action-list li {
+  padding: 1px 0 1px 12px !important;
+  line-height: 1.42 !important;
+}
+
+body.page-dashboard .dash-card.dash-pipeconv .dash-action-list li::before {
+  width: 4px !important;
+  height: 4px !important;
+  top: 7px !important;
+  left: 2px !important;
+  background: rgba(93, 115, 145, 0.46) !important;
+  box-shadow: none !important;
+}
+
+/* ── 19  Status Bar: uniform 8px internal gap ────────────────── */
+.status-bar-segment.sb-data {
+  gap: 8px !important;
+}
+
+.status-bar-segment.sb-alerts {
+  gap: 8px !important;
+}
+
+/* ── 20  Refresh Segment: 1px bottom nudge ───────────────────── */
+.status-bar-segment#sb-refresh {
+  padding-bottom: 1px !important;
+}
+
+/* ── 21  Border Radius: unify funnel + donut to 10px ─────────── */
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel {
+  border-radius: 10px !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-source {
+  border-radius: 10px !important;
+}
+
+/* ── 22  Shadow Softness: pull card elevation down slightly ───── */
+body.page-dashboard .dash-card.surface {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 2px 6px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* ── 23  Contrast: unify secondary text to one opacity level ─── */
+body.page-dashboard .dash-subhead-meta,
+body.page-dashboard .dash-card-subtitle,
+body.page-dashboard .dash-kpi-delta {
+  color: rgba(78, 94, 116, 0.88) !important;
+}
+
+/* ============================================================
+   Module Elevation Unification Pass
+   Philosophy: Chassis → Module → Instrument
+   - .dash-mini-body  = chassis (recessed, dark)
+   - funnel + donut   = instrument modules (raised, lighter)
+   - chart content    = flat instrument face
+
+   Both containers share one exact elevation token.
+   No heavy inset bevel. Clean outer drop. Same border.
+   Same radius. Same padding. Same background.
+   ============================================================ */
+
+body.page-dashboard .dash-perf-mini {
+  --mod-border:       rgba(148, 168, 196, 0.30);
+  --mod-radius:       10px;
+  --mod-pad:          8px;
+  --mod-hi:           255, 255, 255;
+  --mod-lo:           18, 30, 46;
+  /* Transparent module: structure from spacing + border, not fill */
+  --mod-shadow:
+    inset 0 1px 0 rgba(var(--mod-hi), 0.26);
+}
+
+/* ── Shared module surface — transparent, framed ──────────── */
+/* Panel → Chassis → Module. No nested fills.                   */
+/* The border defines the instrument bay. The top-edge inset    */
+/* highlight says "surface boundary." Nothing more.             */
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel,
+body.page-dashboard .dash-perf-mini .dash-mini-source {
+  padding:       var(--mod-pad) !important;
+  border:        none !important;
+  border-radius: var(--mod-radius) !important;
+  background:    transparent !important;
+  box-shadow:    none !important;
+}
+
+/* ── Suppress all pseudo-element overlays on both modules ──── */
+/* The explicit border replaces the etch-border ::before.       */
+/* The ::after overlays add confusion on a raised surface.      */
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel::before,
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel::after,
+body.page-dashboard .dash-perf-mini .dash-mini-source::before,
+body.page-dashboard .dash-perf-mini .dash-mini-source::after {
+  content: none !important;
+}
+
+/* ── Donut section head: flat divider only, no inset chrome ── */
+body.page-dashboard .dash-perf-mini .dash-mini-source .dash-mini-section-head {
+  padding:       0 2px 6px !important;
+  border-bottom: 1px solid rgba(var(--mod-lo), 0.09) !important;
+  box-shadow:    none !important;
+}
+
+/* ── Funnel gap: match donut's 6px → 8px source gap ─────────  */
+body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel {
+  gap: 8px !important;
+}
+
+/* ── Funnel metrics chip: flatten drop shadow (instrument face) */
+body.page-dashboard .dash-perf-mini .dash-mini-funnel-metrics {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.14) !important;
+}
+
+/* ── Quick Actions head + button group: no fill, no border ──── */
+body.page-dashboard .dash-perf-mini .dash-mini-head {
+  background: transparent !important;
+  border:     none !important;
+  box-shadow: none !important;
+  margin:     0 !important;
+}
+
+/* Kill etch-border pseudo-elements — they use content:''!important */
+/* so they must be explicitly suppressed with content:none!important */
+body.page-dashboard .dash-perf-mini .dash-mini-head::before,
+body.page-dashboard .dash-perf-mini .dash-mini-head::after {
+  content: none !important;
+}
+
+body.page-dashboard .dash-perf-mini .dash-mini-head-actions {
+  background: transparent !important;
+  border:     none !important;
+  box-shadow: none !important;
+  padding:    0 !important;
+}
+
+/* ── Donut chart area: remove internal background gradient ──── */
+body.page-dashboard .dash-perf-mini .dash-mini-sources-chart {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* ── Chassis differentiation: ghost gradient so transparent    */
+/* modules don't visually merge into an undifferentiated mass.  */
+body.page-dashboard .dash-perf-mini .dash-mini-body {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(var(--ctl-hi-rgb), 0.14) 0%,
+      rgba(var(--ctl-hi-rgb), 0.04) 40%,
+      rgba(var(--ctl-lo-rgb), 0.05) 100%
+    ),
+    var(--ctl-depth-base) !important;
+}
+
+/* ============================================================
+   Instrument Header System
+   Two types only:
+   A. Instrument Label  — uppercase, tight track, left-aligned
+   B. Instrument Meta   — right-aligned, lower opacity, same size
+
+   Sentence-style descriptions are suppressed.
+   Headers are waypoints, not explanations.
+   ============================================================ */
+
+/* ── A. Instrument Label — universal spec ─────────────────── */
+body.page-dashboard .dash-subhead-label,
+body.page-dashboard .dash-chart-head .dash-subhead-label,
+body.page-dashboard .dash-mini-section-head .dash-subhead-label,
+body.page-dashboard .dash-mini-funnel-head .dash-subhead-label {
+  font-family:     var(--font-mono) !important;
+  font-size:       0.60rem !important;
+  font-weight:     780 !important;
+  text-transform:  uppercase !important;
+  letter-spacing:  0.11em !important;
+  color:           rgba(54, 72, 96, 0.80) !important;
+  text-align:      left;
+}
+
+/* ── B. Instrument Meta — universal spec ──────────────────── */
+body.page-dashboard .dash-subhead-meta,
+body.page-dashboard .dash-chart-head .dash-subhead-meta,
+body.page-dashboard .dash-mini-section-head .dash-subhead-meta,
+body.page-dashboard .dash-mini-funnel-head .dash-subhead-meta {
+  font-family:     var(--font-mono) !important;
+  font-size:       0.60rem !important;
+  font-weight:     600 !important;
+  text-transform:  none !important;
+  letter-spacing:  0.04em !important;
+  color:           rgba(54, 72, 96, 0.52) !important;
+  text-align:      right;
+  white-space:     nowrap;
+  overflow:        hidden;
+  text-overflow:   ellipsis;
+}
+
+/* ── Suppress sentence-style subtitles ────────────────────── */
+/* "Core pipeline outcomes for the selected period"            */
+/* "Applications, responses, interviews, and blended velocity" */
+/* These are copy, not console metadata. Removed from view.    */
+body.page-dashboard .dash-subhead > .dash-subhead-meta,
+body.page-dashboard .dash-chart-head > .dash-subhead-meta {
+  display: none !important;
+}
+
+/* ── Instrument header row structure ──────────────────────── */
+/* Ensure label + meta sit on a clean baseline row.            */
+body.page-dashboard .dash-subhead,
+body.page-dashboard .dash-chart-head,
+body.page-dashboard .dash-mini-section-head,
+body.page-dashboard .dash-mini-funnel-head {
+  display:         flex !important;
+  align-items:     baseline !important;
+  justify-content: space-between !important;
+  gap:             8px !important;
+}
+
+/* ── Chart head: remove background, keep only bottom rule ──── */
+body.page-dashboard .dash-chart-head {
+  padding:       6px 8px !important;
+  border-bottom: 1px solid rgba(54, 72, 96, 0.10) !important;
+  background:    transparent !important;
+  box-shadow:    none !important;
+}
+
+/* ── Funnel head: match chart head spec exactly ───────────── */
+body.page-dashboard .dash-mini-funnel-head {
+  padding:       0 2px 6px !important;
+  border-bottom: 1px solid rgba(54, 72, 96, 0.10) !important;
+  box-shadow:    none !important;
+}
+
+/* ── Card-level kicker: align with instrument label spec ───── */
+body.page-dashboard .dash-card-kicker,
+body.page-dashboard .dash-mini-kicker {
+  font-size:      0.60rem !important;
+  font-weight:    780 !important;
+  letter-spacing: 0.11em !important;
+  color:          rgba(54, 72, 96, 0.60) !important;
 }
