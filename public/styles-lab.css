@@ -13051,16 +13051,16 @@ body.page-dashboard .dash-perf-mini .dash-mini-head {
   border-radius: var(--mini-rail-radius);
   background:
     linear-gradient(145deg,
-      rgba(var(--recess-rgb-hi), 0.18) 0%,
-      rgba(var(--recess-rgb-hi), 0.05) 30%,
-      rgba(var(--recess-rgb-lo), 0.08) 68%,
-      rgba(var(--recess-rgb-lo), 0.18) 100%),
-    var(--recess-bg-l2);
+      rgba(var(--recess-rgb-hi), 0.16) 0%,
+      rgba(var(--recess-rgb-hi), 0.06) 34%,
+      rgba(var(--recess-rgb-lo), 0.05) 70%,
+      rgba(var(--recess-rgb-lo), 0.12) 100%),
+    var(--recess-bg-l1);
   box-shadow:
-    inset 6px 6px 14px rgba(var(--recess-rgb-lo), 0.12),
-    inset -6px -6px 12px rgba(var(--recess-rgb-hi), 0.18),
-    inset 1px 1px 0 rgba(var(--recess-rgb-hi), 0.30),
-    inset -1px -1px 0 rgba(var(--recess-rgb-lo), 0.16);
+    inset 4px 4px 10px rgba(var(--recess-rgb-lo), 0.09),
+    inset -4px -4px 9px rgba(var(--recess-rgb-hi), 0.16),
+    inset 1px 1px 0 rgba(var(--recess-rgb-hi), 0.24),
+    inset -1px -1px 0 rgba(var(--recess-rgb-lo), 0.11);
 }
 
 body.page-dashboard .dash-perf-mini .dash-mini-head-actions {
@@ -13069,15 +13069,15 @@ body.page-dashboard .dash-perf-mini .dash-mini-head-actions {
   border-radius: calc(var(--mini-rail-radius) - 1px);
   background:
     linear-gradient(145deg,
-      rgba(var(--recess-rgb-hi), 0.14) 0%,
-      rgba(var(--recess-rgb-hi), 0.03) 34%,
-      rgba(var(--recess-rgb-lo), 0.09) 100%),
-    var(--recess-bg-l3);
+      rgba(var(--recess-rgb-hi), 0.12) 0%,
+      rgba(var(--recess-rgb-hi), 0.04) 36%,
+      rgba(var(--recess-rgb-lo), 0.06) 100%),
+    var(--recess-bg-l1);
   box-shadow:
-    inset 4px 4px 10px rgba(var(--recess-rgb-lo), 0.10),
-    inset -4px -4px 10px rgba(var(--recess-rgb-hi), 0.14),
-    inset 1px 1px 0 rgba(var(--recess-rgb-hi), 0.24),
-    inset -1px -1px 0 rgba(var(--recess-rgb-lo), 0.14);
+    inset 3px 3px 8px rgba(var(--recess-rgb-lo), 0.08),
+    inset -3px -3px 8px rgba(var(--recess-rgb-hi), 0.13),
+    inset 1px 1px 0 rgba(var(--recess-rgb-hi), 0.21),
+    inset -1px -1px 0 rgba(var(--recess-rgb-lo), 0.10);
 }
 
 body.page-dashboard .dash-perf-mini .dash-mini-body {
@@ -13091,24 +13091,24 @@ body.page-dashboard .dash-perf-mini .dash-mini-source {
   border-radius: 11px !important;
   background:
     linear-gradient(145deg,
-      rgba(var(--recess-rgb-hi), 0.18) 0%,
-      rgba(var(--recess-rgb-hi), 0.05) 30%,
-      rgba(var(--recess-rgb-lo), 0.08) 68%,
-      rgba(var(--recess-rgb-lo), 0.18) 100%),
-    var(--recess-bg-l2) !important;
+      rgba(var(--recess-rgb-hi), 0.17) 0%,
+      rgba(var(--recess-rgb-hi), 0.06) 34%,
+      rgba(var(--recess-rgb-lo), 0.05) 70%,
+      rgba(var(--recess-rgb-lo), 0.12) 100%),
+    var(--recess-bg-l1) !important;
   box-shadow:
-    inset 8px 8px 18px rgba(var(--recess-rgb-lo), 0.14),
-    inset -8px -8px 16px rgba(var(--recess-rgb-hi), 0.20),
-    inset 1px 1px 0 rgba(var(--recess-rgb-hi), 0.30),
-    inset -1px -1px 0 rgba(var(--recess-rgb-lo), 0.16) !important;
+    inset 5px 5px 12px rgba(var(--recess-rgb-lo), 0.10),
+    inset -5px -5px 11px rgba(var(--recess-rgb-hi), 0.17),
+    inset 1px 1px 0 rgba(var(--recess-rgb-hi), 0.24),
+    inset -1px -1px 0 rgba(var(--recess-rgb-lo), 0.11) !important;
 }
 
 body.page-dashboard .dash-perf-mini .dash-mini-source .dash-mini-section-head {
   padding: 0 2px 5px;
-  border-bottom: 1px solid rgba(var(--recess-rgb-lo), 0.16);
+  border-bottom: 1px solid rgba(var(--recess-rgb-lo), 0.10);
   box-shadow:
-    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.22),
-    inset 0 -1px 0 rgba(var(--recess-rgb-hi), 0.10);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.18),
+    inset 0 -1px 0 rgba(var(--recess-rgb-hi), 0.07);
 }
 
 body.page-dashboard .dash-perf-mini .dash-mini-sources-chart {
