@@ -292,13 +292,19 @@ HSL lightness is non-perceptual: changing hue at the same HSL-L produces wildly 
 
 This is the architectural fix for "red channel clipping" and "luminance collapse" that plagues HSL-based or CSS-filter-based theming.
 
-### Controls (3 parameters)
+### Controls
 
 | Parameter | Range | What it does |
 |---|---|---|
-| **Base Color** (color picker) | Any hex | Sets the hue and lightness anchor for the entire neutral ramp. |
-| **Neutral Chroma** (slider) | 0–100 | How much the neutrals are tinted by the base hue. 0 = pure achromatic gray (default look). 100 = maximum tint (~0.025 OKLCH C). |
-| **Accent Hue** (slider) | 0–360° | The hue for `--blue-*` accent tokens (buttons, links, active states). Default 220° (blue). |
+| **Base Color** (color picker) | Any hex | Sets the hue and lightness anchor for the neutral ramp. |
+| **Accent** (color picker) | Any hex | Sets the primary interactive accent ramp (`--blue-*`). |
+| **Secondary** (color picker) | Any hex | Sets the secondary accent ramp (`--cyan-*`). |
+| **Tertiary** (color picker) | Any hex | Sets the tertiary accent ramp (`--purple-*`). |
+| **Neutral Chroma** (slider) | 50–180 | How much the neutrals are tinted by the base hue. |
+| **Warmth** (slider) | -50–50 | Biases the base hue warmer/cooler for neutral tinting. |
+| **Hue** (slider) | -180–180 | Rotates the base hue for neutral tinting. |
+| **Contrast** (slider) | 70–140 | Changes key-to-fill ratio; impacts shadow depth and separation. |
+| **Brightness** (slider) | 70–130 | Acts like an environment dimmer switch; enables near-black themes. |
 
 These are **design-level** controls, not photo-editing controls.
 
@@ -310,7 +316,7 @@ The system generates these token groups from `deriveBaseTokens()`:
 - **Surfaces** (`--surface-800/850/900`): Lighter than bg, chroma tapers toward white.
 - **Lines** (`--line-300/600/650/700`): Darker than bg, half chroma.
 - **Ink** (`--ink-100..600`): Fixed low L for maximum contrast. Minimal tint.
-- **Accent** (`--blue-400/450/500/600`): At the chosen accent hue, with perceptually stable L/C.
+- **Accents** (`--blue-*`, `--cyan-*`, `--purple-*`): Three UI ramps derived from the color pickers.
 - **Shadows** (`--shadow-rgb`, `--shadow-xs..xl`): Very dark, very low chroma. Lightness responds to base brightness.
 - **Materials** (`--metal-*`, `--recess-rgb-*`, `--ctl-*-rgb`): Hue-tinted glass/rim tokens.
 - **Atmosphere** (`--atmo-hi/lo-*`): Background radial gradient tints.
@@ -320,9 +326,10 @@ The system generates these token groups from `deriveBaseTokens()`:
 Semantic data colors are **never modified** by the theme:
 
 - `--good-500` (green), `--danger-500` (red), `--warn-500` (amber)
-- `--cyan-500`, `--purple-500`, `--pink-500`
 
-Only the accent ramp (`--blue-*`) changes. Chart series that use fixed hex colors (e.g. timeline system colors) are also unaffected.
+UI accent ramps (`--blue-*`, `--cyan-*`, `--purple-*`) are theme-controlled.
+
+Chart series that use fixed hex colors (e.g. timeline system colors) are also unaffected.
 
 Rule: never apply global color transforms to chart SVGs. Data colors must maintain their semantic meaning.
 

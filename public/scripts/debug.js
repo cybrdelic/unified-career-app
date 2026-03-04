@@ -499,8 +499,8 @@ function deriveBaseTokens(baseHex, opts) {
       10. Ink polarity — text (emissive in a UI) targets the opposite
           L-pole from bg, with a smooth cosine-mapped hierarchy ramp.
 
-     Semantic data colors (good/danger/warn/cyan/purple/pink) are NEVER
-     modified — only the neutral ramp, accent ramp, and material tokens.
+      Semantic status colors (good/danger/warn) are NEVER modified.
+      UI accent ramps (blue/cyan/purple) are theme-controlled when enabled.
   ═══════════════════════════════════════════════════════════════════ */
 
   // ── Slider extraction ──
