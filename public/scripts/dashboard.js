@@ -1,28 +1,29 @@
 import {
-  activateNav,
-  ageInDays,
-  bindGlobalRefresh,
-  createApplicationFromDraft,
-  createApplicationFromJob,
-  daysUntil,
-  emptyState,
-  fetchJson,
-  formatDate,
-  formatDuration,
-  getAutomationCounts,
-  getAutomationProfileLabel,
-  getAutomationStatusClass,
-  getAutomationStatusLabel,
-  initPremiumNavbar,
-  markJobAsViewed,
-  renderInsightList,
-  startAutoRefresh,
-  triggerAutomation
+    activateNav,
+    ageInDays,
+    bindGlobalRefresh,
+    createApplicationFromDraft,
+    createApplicationFromJob,
+    daysUntil,
+    emptyState,
+    fetchJson,
+    formatDate,
+    formatDuration,
+    getAutomationCounts,
+    getAutomationProfileLabel,
+    getAutomationStatusClass,
+    getAutomationStatusLabel,
+    initPremiumNavbar,
+    markJobAsViewed,
+    renderInsightList,
+    startAutoRefresh,
+    triggerAutomation
 } from './shared.js';
 
 const refs = {
   status: document.querySelector('#dashboard-status'),
   summaryStats: document.querySelector('#summary-stats'),
+  dashPreset: document.querySelector('#dash-preset'),
   // Performance Overview (v2)
   perfApplications: document.querySelector('#perf-applications'),
   perfApplicationsDelta: document.querySelector('#perf-applications-delta'),
@@ -116,6 +117,9 @@ const refs = {
   eventsBtn: document.querySelector('#events-btn'),
   eventsDropdown: document.querySelector('#events-dropdown'),
   eventsRows: document.querySelector('#events-rows'),
+  funnelSegmentDropdown: document.querySelector('#funnel-segment-dropdown'),
+  funnelSegmentTitle: document.querySelector('#funnel-segment-title'),
+  funnelSegmentRows: document.querySelector('#funnel-segment-rows'),
   alertsList: document.querySelector('#alerts-list'),
   alertsDropdown: document.querySelector('#alerts-dropdown'),
   // Analytics - Match Quality
@@ -163,6 +167,9 @@ const refs = {
   sbAutomationText: document.querySelector('#sb-automation-text'),
   sbRefreshText: document.querySelector('#sb-refresh-text')
 };
+
+const DASH_PRESET_STORAGE_KEY = 'dash-preset';
+let dashboardCache = null;
 
 function isExternalHref(href) {
   if (!href) return false;
@@ -278,6 +285,164 @@ function countAppsInWindow(apps, { start, end, dateGetter, predicate }) {
   for (const row of rows) {
     const dateValue = dateGetter(row);
     if (!dateInWindow(dateValue, start, end)) continue;
+    if (typeof predicate === 'function' && !predicate(row)) continue;
+    count += 1;
+  }
+  return count;
+}
+
+function normalizeDashboardPreset(value) {
+  const raw = String(value || '').trim();
+  const allowed = new Set(['last7', 'last30', 'last90', 'thisMonth', 'lastMonth', 'ytd', 'all']);
+  if (allowed.has(raw)) return raw;
+  return 'last30';
+}
+
+function computeAllTimeStart({ applications = [], jobs = [], events = [] } = {}) {
+  const times = [];
+
+  const apps = Array.isArray(applications) ? applications : [];
+  for (const app of apps) {
+    const d = safeDate(app?.applied_at || app?.created_at || app?.updated_at);
+    if (d) times.push(d.getTime());
+  }
+
+  const js = Array.isArray(jobs) ? jobs : [];
+  for (const job of js) {
+    const d = safeDate(job?.collected_at || job?.posted_at || job?.viewed_at || job?.created_at || job?.updated_at);
+    if (d) times.push(d.getTime());
+  }
+
+  const evs = Array.isArray(events) ? events : [];
+  for (const ev of evs) {
+    const d = safeDate(ev?.event_date || ev?.scheduled_for || ev?.created_at || ev?.updated_at);
+    if (d) times.push(d.getTime());
+  }
+
+  if (!times.length) return null;
+  times.sort((a, b) => a - b);
+  return startOfDay(new Date(times[0]));
+}
+
+function computeDashboardTimeWindow(presetValue, data = {}) {
+  const preset = normalizeDashboardPreset(presetValue);
+
+  const MS_DAY = 24 * 60 * 60 * 1000;
+  const now = new Date();
+  const today = startOfDay(now);
+  const end = addDays(today, 1); // exclusive end; includes today
+
+  let start = addDays(today, -29);
+  let label = 'Last 30 days';
+  let shortLabel = '30d';
+  let prevStart = addDays(today, -59);
+  let prevEnd = addDays(today, -29);
+
+  if (preset === 'last7') {
+    start = addDays(today, -6);
+    prevEnd = start;
+    prevStart = addDays(prevEnd, -7);
+    label = 'Last 7 days';
+    shortLabel = '7d';
+  } else if (preset === 'last30') {
+    start = addDays(today, -29);
+    prevEnd = start;
+    prevStart = addDays(prevEnd, -30);
+    label = 'Last 30 days';
+    shortLabel = '30d';
+  } else if (preset === 'last90') {
+    start = addDays(today, -89);
+    prevEnd = start;
+    prevStart = addDays(prevEnd, -90);
+    label = 'Last 90 days';
+    shortLabel = '90d';
+  } else if (preset === 'thisMonth') {
+    start = startOfDay(new Date(now.getFullYear(), now.getMonth(), 1));
+    const daysSoFar = Math.max(1, Math.round((end.getTime() - start.getTime()) / MS_DAY));
+    prevEnd = start;
+    prevStart = addDays(prevEnd, -daysSoFar);
+    label = 'This month';
+    shortLabel = 'MTD';
+  } else if (preset === 'lastMonth') {
+    const thisMonthStart = startOfDay(new Date(now.getFullYear(), now.getMonth(), 1));
+    start = startOfDay(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    const lastMonthEnd = thisMonthStart;
+    prevEnd = start;
+    prevStart = startOfDay(new Date(now.getFullYear(), now.getMonth() - 2, 1));
+    label = 'Last month';
+    shortLabel = 'LM';
+    return {
+      preset,
+      start,
+      end: lastMonthEnd,
+      prevStart,
+      prevEnd,
+      label,
+      shortLabel,
+      days: Math.max(1, Math.round((lastMonthEnd.getTime() - start.getTime()) / MS_DAY))
+    };
+  } else if (preset === 'ytd') {
+    start = startOfDay(new Date(now.getFullYear(), 0, 1));
+    const daysSoFar = Math.max(1, Math.round((end.getTime() - start.getTime()) / MS_DAY));
+    prevEnd = start;
+    prevStart = addDays(prevEnd, -daysSoFar);
+    label = 'Year to date';
+    shortLabel = 'YTD';
+  } else if (preset === 'all') {
+    start = computeAllTimeStart(data) || addDays(today, -89);
+    const daysTotal = Math.max(1, Math.round((end.getTime() - start.getTime()) / MS_DAY));
+    prevEnd = start;
+    prevStart = addDays(prevEnd, -daysTotal);
+    label = 'All time';
+    shortLabel = 'All';
+  }
+
+  const days = Math.max(1, Math.round((end.getTime() - start.getTime()) / MS_DAY));
+  return { preset, start, end, prevStart, prevEnd, label, shortLabel, days };
+}
+
+function initDashboardPresetControl() {
+  if (!refs.dashPreset) return;
+
+  let stored = null;
+  try {
+    stored = window.localStorage?.getItem(DASH_PRESET_STORAGE_KEY);
+  } catch {
+    stored = null;
+  }
+  const storedPreset = normalizeDashboardPreset(stored);
+
+  if (String(refs.dashPreset.value || '').trim() === 'custom') {
+    refs.dashPreset.value = storedPreset || 'last30';
+  } else if (stored) {
+    refs.dashPreset.value = storedPreset;
+  }
+
+  refs.dashPreset.addEventListener('change', () => {
+    const normalized = normalizeDashboardPreset(refs.dashPreset.value);
+    refs.dashPreset.value = normalized;
+    try {
+      window.localStorage?.setItem(DASH_PRESET_STORAGE_KEY, normalized);
+    } catch {
+      // ignore
+    }
+    if (dashboardCache) {
+      renderDashboardFromCache(dashboardCache);
+    } else {
+      refresh();
+    }
+  });
+}
+
+function countEventsInWindow(events, { start, end, dateGetter, predicate } = {}) {
+  const rows = Array.isArray(events) ? events : [];
+  let count = 0;
+  for (const row of rows) {
+    const d = typeof dateGetter === 'function'
+      ? dateGetter(row)
+      : safeDate(row?.event_date || row?.scheduled_for || row?.updated_at || row?.created_at);
+    if (!d) continue;
+    if (start && end && !dateInWindow(d, start, end)) continue;
     if (typeof predicate === 'function' && !predicate(row)) continue;
     count += 1;
   }
@@ -689,34 +854,98 @@ function renderControlBeliefs(inference) {
   }
 }
 
-function renderPerformanceOverview({ summary, applications, events }) {
+function renderPerformanceOverview({ summary, applications, events, timeWindow }) {
   const apps = Array.isArray(applications) ? applications : [];
   const evs = Array.isArray(events) ? events : [];
 
-  const applicationsCount = summary?.applications ?? apps.length;
-  const offers = apps.filter((a) => String(a?.status || '') === 'offer').length;
-  const active = apps.filter((a) => ['lead', 'researching', 'applied', 'interview', 'offer'].includes(String(a?.status || ''))).length;
-  const interviews = evs.filter((e) => String(e?.event_type || '') === 'interview').length;
-  const outcomes = apps.filter((a) => ['interview', 'offer', 'rejected', 'withdrawn'].includes(String(a?.status || ''))).length;
-  const appliedLike = apps.filter((a) => ['applied', 'interview', 'offer', 'rejected', 'withdrawn'].includes(String(a?.status || ''))).length;
+  const tw = timeWindow || computeDashboardTimeWindow(refs.dashPreset?.value, { applications: apps, events: evs });
+
+  const status = (a) => String(a?.status || '').trim().toLowerCase();
+  const isActive = (s) => ['lead', 'researching', 'applied', 'interview', 'offer'].includes(String(s || '').trim().toLowerCase());
+  const isOffer = (s) => String(s || '').trim().toLowerCase() === 'offer';
+  const isAppliedLike = (s) => ['applied', 'interview', 'offer', 'rejected', 'withdrawn'].includes(String(s || '').trim().toLowerCase());
+  const isOutcome = (s) => ['interview', 'offer', 'rejected', 'withdrawn'].includes(String(s || '').trim().toLowerCase());
+
+  const applicationsCount = countAppsInWindow(apps, {
+    start: tw.start,
+    end: tw.end,
+    dateGetter: getAppAcquisitionDate
+  });
+  const applicationsPrev = countAppsInWindow(apps, {
+    start: tw.prevStart,
+    end: tw.prevEnd,
+    dateGetter: getAppAcquisitionDate
+  });
+
+  const offers = countAppsInWindow(apps, {
+    start: tw.start,
+    end: tw.end,
+    dateGetter: getAppProgressDate,
+    predicate: (a) => isOffer(status(a))
+  });
+  const offersPrev = countAppsInWindow(apps, {
+    start: tw.prevStart,
+    end: tw.prevEnd,
+    dateGetter: getAppProgressDate,
+    predicate: (a) => isOffer(status(a))
+  });
+
+  const active = countAppsInWindow(apps, {
+    start: tw.start,
+    end: tw.end,
+    dateGetter: getAppProgressDate,
+    predicate: (a) => isActive(status(a))
+  });
+  const activePrev = countAppsInWindow(apps, {
+    start: tw.prevStart,
+    end: tw.prevEnd,
+    dateGetter: getAppProgressDate,
+    predicate: (a) => isActive(status(a))
+  });
+
+  const interviews = countEventsInWindow(evs, {
+    start: tw.start,
+    end: tw.end,
+    dateGetter: (e) => safeDate(e?.event_date || e?.scheduled_for || e?.updated_at || e?.created_at),
+    predicate: (e) => String(e?.event_type || '').toLowerCase() === 'interview'
+  });
+  const interviewsPrev = countEventsInWindow(evs, {
+    start: tw.prevStart,
+    end: tw.prevEnd,
+    dateGetter: (e) => safeDate(e?.event_date || e?.scheduled_for || e?.updated_at || e?.created_at),
+    predicate: (e) => String(e?.event_type || '').toLowerCase() === 'interview'
+  });
+
+  const outcomes = countAppsInWindow(apps, {
+    start: tw.start,
+    end: tw.end,
+    dateGetter: getAppProgressDate,
+    predicate: (a) => isOutcome(status(a))
+  });
+  const outcomesPrev = countAppsInWindow(apps, {
+    start: tw.prevStart,
+    end: tw.prevEnd,
+    dateGetter: getAppProgressDate,
+    predicate: (a) => isOutcome(status(a))
+  });
+
+  const appliedLike = countAppsInWindow(apps, {
+    start: tw.start,
+    end: tw.end,
+    dateGetter: getAppAcquisitionDate,
+    predicate: (a) => isAppliedLike(status(a))
+  });
+  const appliedLikePrev = countAppsInWindow(apps, {
+    start: tw.prevStart,
+    end: tw.prevEnd,
+    dateGetter: getAppAcquisitionDate,
+    predicate: (a) => isAppliedLike(status(a))
+  });
+
   const responseRate = appliedLike > 0 ? (outcomes / appliedLike) * 100 : 0;
+  const responseRatePrev = appliedLikePrev > 0 ? (outcomesPrev / appliedLikePrev) * 100 : 0;
 
-  // Velocity / Flow insights (week-over-week)
-  const MS_DAY = 24 * 60 * 60 * 1000;
-  const now = new Date();
-  const startThisWeek = new Date(now.getTime() - 7 * MS_DAY);
-  const startLastWeek = new Date(now.getTime() - 14 * MS_DAY);
-
-  const appsThisWeek = apps.filter((a) => {
-    const d = safeDate(a?.applied_at || a?.updated_at || a?.created_at);
-    return d && d >= startThisWeek;
-  }).length;
-  const appsLastWeek = apps.filter((a) => {
-    const d = safeDate(a?.applied_at || a?.updated_at || a?.created_at);
-    return d && d >= startLastWeek && d < startThisWeek;
-  }).length;
-  const appDelta = appsThisWeek - appsLastWeek;
-
+  const appDelta = applicationsCount - applicationsPrev;
   if (refs.velocityInsight) {
     if (appDelta > 0) refs.velocityInsight.textContent = `Up ${appDelta} actions vs previous period`;
     else if (appDelta < 0) refs.velocityInsight.textContent = `Down ${Math.abs(appDelta)} vs previous period`;
@@ -730,34 +959,20 @@ function renderPerformanceOverview({ summary, applications, events }) {
   setText(refs.perfResponseTime, '--');
   setText(refs.perfActive, formatCount(active));
 
-  const appTrend = summary?.trends?.applications;
-  const jobsTrend = summary?.trends?.jobs;
-  const calendarTrend = summary?.trends?.calendarLoad;
+  const fmtDelta = (delta) => {
+    const d = Number(delta) || 0;
+    const sign = d > 0 ? '+' : '';
+    return `${sign}${d} last period`;
+  };
 
-  if (appTrend) {
-    const deltaPrefix = Number(appTrend.delta) > 0 ? '+' : '';
-    setText(refs.perfApplicationsDelta, `${deltaPrefix}${appTrend.delta} last period`);
-    setText(refs.perfActiveDelta, `${deltaPrefix}${appTrend.delta} last period`);
-  } else {
-    setText(refs.perfApplicationsDelta, '--');
-    setText(refs.perfActiveDelta, '--');
-  }
+  setText(refs.perfApplicationsDelta, fmtDelta(applicationsCount - applicationsPrev));
+  setText(refs.perfInterviewsDelta, fmtDelta(interviews - interviewsPrev));
+  setText(refs.perfOffersDelta, fmtDelta(offers - offersPrev));
+  setText(refs.perfActiveDelta, fmtDelta(active - activePrev));
 
-  if (calendarTrend) {
-    const deltaPrefix = Number(calendarTrend.delta) > 0 ? '+' : '';
-    setText(refs.perfInterviewsDelta, `${deltaPrefix}${calendarTrend.delta} prior period`);
-  } else {
-    setText(refs.perfInterviewsDelta, '--');
-  }
-
-  setText(refs.perfResponseRateDelta, '--');
-  setText(refs.perfOffersDelta, '--');
-  if (jobsTrend) {
-    const deltaPrefix = Number(jobsTrend.delta) > 0 ? '+' : '';
-    setText(refs.perfResponseTimeDelta, `${deltaPrefix}${jobsTrend.delta} last period`);
-  } else {
-    setText(refs.perfResponseTimeDelta, '--');
-  }
+  const rrDelta = responseRate - responseRatePrev;
+  setText(refs.perfResponseRateDelta, `${formatSignedPercent(rrDelta, { digits: 0, empty: '--' })} pts last period`);
+  setText(refs.perfResponseTimeDelta, '--');
 }
 
 function renderDataHealth({ summary, applications, jobs, automationStatus, automationHistory }) {
@@ -835,7 +1050,9 @@ function renderMiniFunnelWithDonutMaterial({
   stages = [],
   stageColorMap = {},
   bottleneckStageKey = '',
-  useDemoData = false
+  useDemoData = false,
+  timeWindow = null,
+  applicationsForDropdown = []
 }) {
   if (!containerEl || !Array.isArray(stages) || !stages.length) return;
 
@@ -858,7 +1075,7 @@ function renderMiniFunnelWithDonutMaterial({
   headLabel.textContent = 'Pipeline';
   const headMeta = document.createElement('span');
   headMeta.className = 'dash-subhead-meta';
-  headMeta.textContent = '30d';
+  headMeta.textContent = String(timeWindow?.shortLabel || '30d');
   head.appendChild(headLabel);
   head.appendChild(headMeta);
   containerEl.appendChild(head);
@@ -889,6 +1106,44 @@ function renderMiniFunnelWithDonutMaterial({
   const defs = svg.querySelector('defs');
   if (!defs) return;
   const stageGradients = [];
+
+  const emptyGradId = `${uid}-empty-grad`;
+  const emptyHatchId = `${uid}-empty-hatch`;
+
+  const emptyGrad = svgEl('linearGradient');
+  emptyGrad.setAttribute('id', emptyGradId);
+  emptyGrad.setAttribute('gradientUnits', 'userSpaceOnUse');
+  emptyGrad.setAttribute('x1', '0');
+  emptyGrad.setAttribute('y1', '0');
+  emptyGrad.setAttribute('x2', String(W));
+  emptyGrad.setAttribute('y2', String(H));
+  const eg0 = svgEl('stop');
+  eg0.setAttribute('offset', '0%');
+  eg0.setAttribute('stop-color', 'rgba(148,163,184,0.32)');
+  const eg1 = svgEl('stop');
+  eg1.setAttribute('offset', '60%');
+  eg1.setAttribute('stop-color', 'rgba(148,163,184,0.18)');
+  const eg2 = svgEl('stop');
+  eg2.setAttribute('offset', '100%');
+  eg2.setAttribute('stop-color', 'rgba(15,23,42,0.10)');
+  emptyGrad.appendChild(eg0);
+  emptyGrad.appendChild(eg1);
+  emptyGrad.appendChild(eg2);
+  defs.appendChild(emptyGrad);
+
+  const emptyPattern = svgEl('pattern');
+  emptyPattern.setAttribute('id', emptyHatchId);
+  emptyPattern.setAttribute('patternUnits', 'userSpaceOnUse');
+  emptyPattern.setAttribute('width', '10');
+  emptyPattern.setAttribute('height', '10');
+  emptyPattern.setAttribute('patternTransform', 'rotate(22)');
+  const hatchLine = svgEl('path');
+  hatchLine.setAttribute('d', 'M 0 0 L 0 10');
+  hatchLine.setAttribute('stroke', 'rgba(100,116,139,0.32)');
+  hatchLine.setAttribute('stroke-width', '2');
+  hatchLine.setAttribute('stroke-linecap', 'round');
+  emptyPattern.appendChild(hatchLine);
+  defs.appendChild(emptyPattern);
 
   const makeText = ({
     x,
@@ -1232,6 +1487,7 @@ function renderMiniFunnelWithDonutMaterial({
   }
 
   stages.forEach((stage, idx) => {
+    const isEmpty = Number(stage?.count || 0) === 0;
     const topW = sliceTopW(idx);
     const botW = sliceBotW(idx);
     const y0 = sliceY0(idx);
@@ -1245,7 +1501,9 @@ function renderMiniFunnelWithDonutMaterial({
     const share = Math.round((stage.count / baseApplied) * 100);
     const drop = prev?.count ? Math.max(0, prev.count - stage.count) : 0;
 
-    const colorHex = resolveCssColorToHex(stageColorMap[stage.key], '#3b82f6');
+    const colorHex = isEmpty
+      ? resolveCssColorToHex('var(--ink-400)', '#64748b')
+      : resolveCssColorToHex(stageColorMap[stage.key], '#3b82f6');
     const hi = blendHex(colorHex, '#ffffff', 0.32);
     const lo = blendHex(colorHex, '#000000', 0.24);
 
@@ -1305,7 +1563,9 @@ function renderMiniFunnelWithDonutMaterial({
     stageGroup.style.transition = 'transform 140ms ease, opacity 140ms ease';
     stageGroup.style.transformOrigin = `${cx}px ${yMid}px`;
 
-    const shellStroke = bottleneckStageKey === stage.key ? 'rgba(139,92,246,0.46)' : 'rgba(132,148,170,0.30)';
+    const shellStroke = isEmpty
+      ? 'rgba(100,116,139,0.62)'
+      : (bottleneckStageKey === stage.key ? 'rgba(139,92,246,0.46)' : 'rgba(132,148,170,0.30)');
     const shellStrokeW = bottleneckStageKey === stage.key ? 1.8 : 1.05;
 
     const shell = svgEl('path');
@@ -1313,6 +1573,11 @@ function renderMiniFunnelWithDonutMaterial({
     shell.setAttribute('fill', 'rgba(231,239,250,0.84)');
     shell.setAttribute('stroke', shellStroke);
     shell.setAttribute('stroke-width', String(shellStrokeW));
+    if (isEmpty) {
+      shell.setAttribute('stroke-dasharray', '2.6 3.2');
+      shell.setAttribute('stroke-linecap', 'round');
+      shell.setAttribute('opacity', '0.80');
+    }
     shell.setAttribute('clip-path', `url(#${uid}-well-clip)`);
     stageGroup.appendChild(shell);
 
@@ -1359,11 +1624,36 @@ function renderMiniFunnelWithDonutMaterial({
 
     const inlay = svgEl('path');
     inlay.setAttribute('d', d);
-    inlay.setAttribute('fill', `url(#${uid}-stage-grad-${idx})`);
-    inlay.setAttribute('opacity', idx === 0 ? '0.82' : '0.72');
+    inlay.setAttribute('fill', isEmpty ? `url(#${emptyGradId})` : `url(#${uid}-stage-grad-${idx})`);
+    inlay.setAttribute('opacity', isEmpty ? '0.30' : (idx === 0 ? '0.82' : '0.72'));
     inlay.setAttribute('clip-path', `url(#${uid}-well-clip)`);
     inlay.style.pointerEvents = 'none';
     stageGroup.appendChild(inlay);
+
+    if (isEmpty) {
+      const hatch = svgEl('path');
+      hatch.setAttribute('d', d);
+      hatch.setAttribute('fill', `url(#${emptyHatchId})`);
+      hatch.setAttribute('opacity', '0.35');
+      hatch.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+      hatch.setAttribute('filter', `url(#${realism.grainId})`);
+      hatch.style.pointerEvents = 'none';
+      hatch.style.mixBlendMode = 'multiply';
+      stageGroup.appendChild(hatch);
+
+      const outline = svgEl('path');
+      outline.setAttribute('d', d);
+      outline.setAttribute('fill', 'none');
+      outline.setAttribute('stroke', 'rgba(100,116,139,0.62)');
+      outline.setAttribute('stroke-width', '1.6');
+      outline.setAttribute('stroke-dasharray', '2.6 3.2');
+      outline.setAttribute('stroke-linecap', 'round');
+      outline.setAttribute('stroke-linejoin', 'round');
+      outline.setAttribute('opacity', '0.95');
+      outline.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+      outline.style.pointerEvents = 'none';
+      stageGroup.appendChild(outline);
+    }
 
     const inlaySpec = svgEl('path');
     inlaySpec.setAttribute('d', d);
@@ -1410,7 +1700,7 @@ function renderMiniFunnelWithDonutMaterial({
       text: formatCount(stage.count),
       size: idx === 0 ? 16 : 15,
       weight: 900,
-      fill: 'rgba(255,255,255,0.96)',
+      fill: isEmpty ? 'rgba(255,255,255,0.74)' : 'rgba(255,255,255,0.96)',
       anchor: 'end',
       halo: 'rgba(11,20,32,0.22)',
       haloWidth: '2.2'
@@ -1455,14 +1745,14 @@ function renderMiniFunnelWithDonutMaterial({
 
     const tooltipPayload = () => ({
       flag: 'Pipeline Pulse',
-      title: `${stage.label} · Last 30 days`,
+      title: `${stage.label} · ${String(timeWindow?.label || 'Last 30 days')}`,
       color: stageColorMap[stage.key] || '#3b82f6',
       rows: [
         { key: 'Count', val: formatCount(stage.count) },
         { key: 'Share of applied', val: `${share}%` },
         ...(idx > 0 ? [{ key: `Conversion from ${prev.label}`, val: `${stepConv}%` }] : []),
         ...(idx > 0 ? [{ key: 'Drop-off', val: formatCount(drop) }] : []),
-        { key: 'Prior 30d count', val: formatCount(stage.prevCount || 0) },
+        { key: `Prior ${String(timeWindow?.shortLabel || '30d')} count`, val: formatCount(stage.prevCount || 0) },
         { key: 'Dataset', val: useDemoData ? 'Demo profile' : 'Live profile' }
       ],
       hint: 'Rendered with the donut material pipeline.'
@@ -1494,8 +1784,31 @@ function renderMiniFunnelWithDonutMaterial({
       setEnergized(false);
       hideChartTooltip({ immediate: true });
     });
+    const openStage = (anchorPoint) => {
+      const apps = Array.isArray(applicationsForDropdown) ? applicationsForDropdown : [];
+      openFunnelSegmentDropdown({
+        applications: apps,
+        stageKey: stage.key,
+        stageLabel: stage.label,
+        anchorPoint,
+        predicate: typeof stage.filterFn === 'function' ? stage.filterFn : null,
+        avoidEl: containerEl || svg
+      });
+    };
+
     gHit.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') hideChartTooltip({ immediate: true });
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        openStage(anchor());
+      }
+    });
+
+    gHit.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openStage({ x: e.clientX, y: e.clientY });
     });
     svg.appendChild(gHit);
   });
@@ -1518,20 +1831,31 @@ function renderMiniFunnelWithDonutMaterial({
   containerEl.appendChild(svg);
 }
 
-function renderRecommendedFunnel(applications, inference = null) {
+function renderRecommendedFunnel(applications, inference = null, timeWindow = null) {
   const apps = Array.isArray(applications) ? applications : [];
+  const tw = timeWindow || computeDashboardTimeWindow(refs.dashPreset?.value, { applications: apps });
+
+  const appsInWindow = apps.filter((app) => {
+    const d = getAppAcquisitionDate(app);
+    return d && dateInWindow(d, tw.start, tw.end);
+  });
+  const appsPrevWindow = apps.filter((app) => {
+    const d = getAppAcquisitionDate(app);
+    return d && dateInWindow(d, tw.prevStart, tw.prevEnd);
+  });
+
   const statuses = {
     appliedLike: new Set(['applied', 'interview', 'offer', 'rejected', 'withdrawn']),
     screenedLike: new Set(['interview', 'offer', 'rejected', 'withdrawn']),
     interviewLike: new Set(['interview', 'offer'])
   };
 
-  const rawApplied = apps.filter((a) => statuses.appliedLike.has(getAppStatus(a))).length;
-  const rawScreened = apps.filter((a) => statuses.screenedLike.has(getAppStatus(a))).length;
-  const rawInterview = apps.filter((a) => statuses.interviewLike.has(getAppStatus(a))).length;
-  const rawOffer = apps.filter((a) => getAppStatus(a) === 'offer').length;
+  const rawApplied = appsInWindow.filter((a) => statuses.appliedLike.has(getAppStatus(a))).length;
+  const rawScreened = appsInWindow.filter((a) => statuses.screenedLike.has(getAppStatus(a))).length;
+  const rawInterview = appsInWindow.filter((a) => statuses.interviewLike.has(getAppStatus(a))).length;
+  const rawOffer = appsInWindow.filter((a) => getAppStatus(a) === 'offer').length;
 
-  const useDemoData = true;
+  const useDemoData = apps.length === 0;
   const demo = {
     applied: 68,
     screened: 39,
@@ -1603,44 +1927,6 @@ function renderRecommendedFunnel(applications, inference = null) {
     outcomesMissing ? null : offer
   );
 
-  const MS_DAY = 24 * 60 * 60 * 1000;
-  const now = new Date();
-  const currentStart = new Date(now.getTime() - 30 * MS_DAY);
-  const previousStart = new Date(now.getTime() - 60 * MS_DAY);
-
-  const countStageWindow = (stage, start, end) => {
-    if (stage === 'applied') {
-      return countAppsInWindow(apps, {
-        start,
-        end,
-        dateGetter: getAppAcquisitionDate,
-        predicate: (app) => statuses.appliedLike.has(getAppStatus(app))
-      });
-    }
-    if (stage === 'screened') {
-      return countAppsInWindow(apps, {
-        start,
-        end,
-        dateGetter: getAppProgressDate,
-        predicate: (app) => statuses.screenedLike.has(getAppStatus(app))
-      });
-    }
-    if (stage === 'interview') {
-      return countAppsInWindow(apps, {
-        start,
-        end,
-        dateGetter: getAppProgressDate,
-        predicate: (app) => statuses.interviewLike.has(getAppStatus(app))
-      });
-    }
-    return countAppsInWindow(apps, {
-      start,
-      end,
-      dateGetter: getAppProgressDate,
-      predicate: (app) => getAppStatus(app) === 'offer'
-    });
-  };
-
   const previousCounts = useDemoData
     ? {
         applied: demo.prevApplied,
@@ -1649,10 +1935,10 @@ function renderRecommendedFunnel(applications, inference = null) {
         offer: demo.prevOffer
       }
     : {
-        applied: countStageWindow('applied', previousStart, currentStart),
-        screened: countStageWindow('screened', previousStart, currentStart),
-        interview: countStageWindow('interview', previousStart, currentStart),
-        offer: countStageWindow('offer', previousStart, currentStart)
+        applied: appsPrevWindow.filter((a) => statuses.appliedLike.has(getAppStatus(a))).length,
+        screened: appsPrevWindow.filter((a) => statuses.screenedLike.has(getAppStatus(a))).length,
+        interview: appsPrevWindow.filter((a) => statuses.interviewLike.has(getAppStatus(a))).length,
+        offer: appsPrevWindow.filter((a) => getAppStatus(a) === 'offer').length
       };
 
   const stageColorMap = {
@@ -1663,10 +1949,10 @@ function renderRecommendedFunnel(applications, inference = null) {
   };
 
   const stageRows = [
-    { key: 'applied', label: 'Applied', count: applied, prevCount: previousCounts.applied },
-    { key: 'screened', label: 'Screened', count: screened, prevCount: previousCounts.screened },
-    { key: 'interview', label: 'Interview', count: interview, prevCount: previousCounts.interview },
-    { key: 'offer', label: 'Offer', count: offer, prevCount: previousCounts.offer }
+    { key: 'applied', label: 'Applied', count: applied, prevCount: previousCounts.applied, filterFn: (a) => statuses.appliedLike.has(getAppStatus(a)) },
+    { key: 'screened', label: 'Screened', count: screened, prevCount: previousCounts.screened, filterFn: (a) => statuses.screenedLike.has(getAppStatus(a)) },
+    { key: 'interview', label: 'Interview', count: interview, prevCount: previousCounts.interview, filterFn: (a) => statuses.interviewLike.has(getAppStatus(a)) },
+    { key: 'offer', label: 'Offer', count: offer, prevCount: previousCounts.offer, filterFn: (a) => getAppStatus(a) === 'offer' }
   ];
 
   const bottleneckStageMap = {
@@ -1682,7 +1968,9 @@ function renderRecommendedFunnel(applications, inference = null) {
       stages: stageRows,
       stageColorMap,
       bottleneckStageKey,
-      useDemoData
+      useDemoData,
+      timeWindow: tw,
+      applicationsForDropdown: appsInWindow
     });
   }
 
@@ -2335,6 +2623,11 @@ let chartTooltipConnectorLines = null;
 let chartTooltipConnectorCorners = null;
 let chartTooltipHideTimer = null;
 
+let dashboardDropdownConnectorEl = null;
+let dashboardDropdownConnectorLines = null;
+let dashboardDropdownConnectorCorners = null;
+let dashboardDropdownConnectorTarget = null;
+
 document.addEventListener('screenshot-freeze-start', () => {
   if (chartTooltipHideTimer) {
     clearTimeout(chartTooltipHideTimer);
@@ -2452,6 +2745,186 @@ function resolveCssColorToHex(value, fallbackHex = '#64748b') {
   }
 
   return normalizeHexColor(fallbackHex) || '#64748b';
+}
+
+function parseShadowRgbTriplet(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return { r: 0, g: 0, b: 0 };
+  const parts = raw.split(/[\s,]+/).filter(Boolean).slice(0, 3).map((n) => Number(n));
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return { r: 0, g: 0, b: 0 };
+  return {
+    r: clamp(Math.round(parts[0]), 0, 255),
+    g: clamp(Math.round(parts[1]), 0, 255),
+    b: clamp(Math.round(parts[2]), 0, 255)
+  };
+}
+
+function readThemeShadowRgb() {
+  try {
+    const rootStyle = getComputedStyle(document.documentElement);
+    return parseShadowRgbTriplet(rootStyle.getPropertyValue('--shadow-rgb'));
+  } catch {
+    return { r: 0, g: 0, b: 0 };
+  }
+}
+
+function readThemeRecessRgb(which) {
+  try {
+    const raw = getComputedStyle(document.documentElement)
+      .getPropertyValue(`--recess-rgb-${which}`).trim();
+    const parts = raw.split(',').map(s => parseInt(s.trim(), 10));
+    if (parts.length >= 3 && parts.every(Number.isFinite)) {
+      return { r: parts[0], g: parts[1], b: parts[2] };
+    }
+  } catch {}
+  return which === 'hi' ? { r: 255, g: 255, b: 255 } : { r: 0, g: 0, b: 0 };
+}
+
+function themeShadowRgba(alpha) {
+  const a = clamp(Number(alpha) || 0, 0, 1);
+  const { r, g, b } = readThemeShadowRgb();
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+function themeHiRgba(alpha) {
+  const a = clamp(Number(alpha) || 0, 0, 1);
+  const { r, g, b } = readThemeRecessRgb('hi');
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+function themeLoRgba(alpha) {
+  const a = clamp(Number(alpha) || 0, 0, 1);
+  const { r, g, b } = readThemeRecessRgb('lo');
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/** Return the recess-hi colour as a hex string for blendHex mixing. */
+function themeHiHex() {
+  const { r, g, b } = readThemeRecessRgb('hi');
+  return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+}
+/** Return the recess-lo colour as a hex string for blendHex mixing. */
+function themeLoHex() {
+  const { r, g, b } = readThemeRecessRgb('lo');
+  return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+}
+
+/** Read a CSS token as a resolved color string */
+function readThemeToken(token) {
+  try {
+    return getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  } catch { return ''; }
+}
+
+const UCA_SVG_SHADOW_ATTRS = ['fill', 'stroke', 'stop-color', 'flood-color'];
+
+const _rgbaBlack = /^rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*([0-9.]+)\s*\)$/i;
+const _rgbaWhite = /^rgba\(\s*255\s*,\s*255\s*,\s*255\s*,\s*([0-9.]+)\s*\)$/i;
+
+/* Map intermediate greys to the nearest semantic CSS token.
+   Each entry: [ regex, token name, optional alpha override ].
+   These are detected once, tagged with data-uca-token-{attr}, and re-read
+   from the computed style on every theme change.  */
+const _greyTokenMap = [
+  /* dark-ink tones → --ink-100 */
+  [/^rgba\(\s*1[1-6]\s*,\s*[12]\d\s*,\s*[23]\d/, '--ink-100'],
+  [/^rgba\(\s*20\s*,\s*31\s*,\s*47/,             '--ink-200'],
+  /* mid-greys → ink-400 / ink-500 */
+  [/^rgba\(\s*7[06]\s*,\s*[89]\d\s*,\s*1[01]\d/, '--ink-300'],
+  [/^rgba\(\s*80\s*,\s*92\s*,\s*110/,            '--ink-300'],
+  [/^rgba\(\s*100\s*,\s*1[01]\d\s*,\s*1[23]\d/,  '--ink-400'],
+  [/^rgba\(\s*120\s*,\s*130\s*,\s*145/,          '--ink-500'],
+  [/^rgba\(\s*132\s*,\s*148\s*,\s*170/,          '--line-300'],
+  [/^rgba\(\s*148\s*,\s*163\s*,\s*184/,          '--line-300'],
+  /* light surfaces → surface tokens */
+  [/^rgba\(\s*23[13]\s*,\s*23[69]\s*,\s*24[10]/, '--surface-800'],
+  [/^rgba\(\s*248\s*,\s*249\s*,\s*251/,          '--surface-850'],
+];
+
+function syncProceduralSvgShadows(scope = document) {
+  const svgNodes = scope?.querySelectorAll?.('svg *');
+  if (!svgNodes || !svgNodes.length) return;
+
+  for (const node of svgNodes) {
+    if (!node || !node.getAttribute) continue;
+
+    for (const attr of UCA_SVG_SHADOW_ATTRS) {
+      /* --- shadow (lo) direction --- */
+      const loKey = `data-uca-shadow-alpha-${attr}`;
+      const loStored = node.getAttribute(loKey);
+      if (loStored) {
+        const a = Number(loStored);
+        if (Number.isFinite(a) && a > 0) node.setAttribute(attr, themeLoRgba(a));
+        continue;
+      }
+
+      /* --- highlight (hi) direction --- */
+      const hiKey = `data-uca-hi-alpha-${attr}`;
+      const hiStored = node.getAttribute(hiKey);
+      if (hiStored) {
+        const a = Number(hiStored);
+        if (Number.isFinite(a) && a > 0) node.setAttribute(attr, themeHiRgba(a));
+        continue;
+      }
+
+      const value = String(node.getAttribute(attr) || '').trim();
+      if (!value) continue;
+
+      /* detect rgba(0,0,0,alpha) */
+      const mLo = _rgbaBlack.exec(value);
+      if (mLo) {
+        const a = Number(mLo[1]);
+        if (Number.isFinite(a) && a > 0) {
+          node.setAttribute(loKey, String(a));
+          node.setAttribute(attr, themeLoRgba(a));
+        }
+        continue;
+      }
+
+      /* detect rgba(255,255,255,alpha) */
+      const mHi = _rgbaWhite.exec(value);
+      if (mHi) {
+        const a = Number(mHi[1]);
+        if (Number.isFinite(a) && a > 0) {
+          node.setAttribute(hiKey, String(a));
+          node.setAttribute(attr, themeHiRgba(a));
+        }
+        continue;
+      }
+
+      /* --- grey-tone token mapping --- */
+      const tokenKey = `data-uca-token-${attr}`;
+      const tokenAlphaKey = `data-uca-token-alpha-${attr}`;
+      const storedToken = node.getAttribute(tokenKey);
+      if (storedToken) {
+        const resolved = readThemeToken(storedToken);
+        if (resolved) {
+          const storedA = node.getAttribute(tokenAlphaKey);
+          node.setAttribute(attr, storedA ? `rgba(${resolved},${storedA})` : resolved);
+        }
+        continue;
+      }
+
+      for (const [re, token] of _greyTokenMap) {
+        if (re.test(value)) {
+          const alphaM = /,\s*([0-9.]+)\s*\)$/.exec(value);
+          const resolved = readThemeToken(token);
+          if (resolved) {
+            if (alphaM) {
+              node.setAttribute(tokenKey, token);
+              node.setAttribute(tokenAlphaKey, alphaM[1]);
+              /* Can't use var() in SVG attrs; read the hex and apply with alpha */
+              node.setAttribute(attr, value); /* keep original until token resolves */
+            } else {
+              node.setAttribute(tokenKey, token);
+              node.setAttribute(attr, resolved);
+            }
+          }
+          break;
+        }
+      }
+    }
+  }
 }
 
 function addDonutRealismDefs(svg, { uid, width, height, cx, cy, outerR, innerR, seed = 3 }) {
@@ -2759,6 +3232,36 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
+function rectsIntersect(a, b) {
+  if (!a || !b) return false;
+  return !(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y);
+}
+
+function rectIntersectionArea(a, b) {
+  if (!rectsIntersect(a, b)) return 0;
+  const x0 = Math.max(a.x, b.x);
+  const y0 = Math.max(a.y, b.y);
+  const x1 = Math.min(a.x + a.width, b.x + b.width);
+  const y1 = Math.min(a.y + a.height, b.y + b.height);
+  return Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+}
+
+function expandRect(r, pad = 0) {
+  if (!r) return null;
+  const p = Number(pad) || 0;
+  return { x: r.x - p, y: r.y - p, width: r.width + p * 2, height: r.height + p * 2 };
+}
+
+function getViewportRect(margin = 0) {
+  const m = Number(margin) || 0;
+  return {
+    x: m,
+    y: m,
+    width: Math.max(0, window.innerWidth - m * 2),
+    height: Math.max(0, window.innerHeight - m * 2)
+  };
+}
+
 function positionStatusDropdown(dropdownEl, anchorEl, opts = {}) {
   if (!dropdownEl || !anchorEl) return;
 
@@ -2782,10 +3285,376 @@ function positionStatusDropdown(dropdownEl, anchorEl, opts = {}) {
   dropdownEl.style.bottom = '36px';
 }
 
+function positionDropdownAtPoint(dropdownEl, point, opts = {}) {
+  if (!dropdownEl || !point) return;
+
+  const margin = opts.margin ?? 12;
+  const offsetY = opts.offsetY ?? 12;
+  const offsetX = opts.offsetX ?? 12;
+
+  const vp = getViewportRect(margin);
+  const hardMaxWidth = Math.max(
+    240,
+    Math.min(
+      Math.floor(vp.width),
+      Math.floor(
+        opts.maxWidth ?? (dropdownEl.classList?.contains('sb-table-dropdown') ? 680 : 400)
+      )
+    )
+  );
+  const hardMaxHeight = Math.max(160, Math.min(Math.floor(vp.height), Math.floor(opts.maxHeight ?? 500)));
+
+  const vpMaxW = hardMaxWidth;
+  const vpMaxH = hardMaxHeight;
+
+  const avoidRectRaw = opts.avoidRect
+    ? opts.avoidRect
+    : opts.avoidEl && opts.avoidEl.getBoundingClientRect
+      ? (() => {
+          const r = opts.avoidEl.getBoundingClientRect();
+          return { x: r.left, y: r.top, width: r.width, height: r.height };
+        })()
+      : null;
+  const avoidRect = expandRect(avoidRectRaw, opts.avoidPadding ?? 10);
+
+  // Ensure width/height is measurable even when collapsed.
+  const prevDisplay = dropdownEl.style.display;
+  if (!prevDisplay) dropdownEl.style.display = 'block';
+  const dropdownRect = dropdownEl.getBoundingClientRect();
+  // scrollHeight is stable even when max-height is animating/collapsed.
+  const scrollH = Number(dropdownEl.scrollHeight || 0);
+  const scrollW = Number(dropdownEl.scrollWidth || 0);
+  if (!prevDisplay) dropdownEl.style.display = '';
+
+  const naturalW = Math.max(dropdownRect.width > 0 ? dropdownRect.width : 0, scrollW || 0, 320);
+  const naturalH = Math.max(dropdownRect.height > 0 ? dropdownRect.height : 0, scrollH || 0, 220);
+  const px = Number(point.x);
+  const py = Number(point.y);
+
+  const clampRectToViewport = (rect) => ({
+    x: clamp(rect.x, vp.x, vp.x + vp.width - rect.width),
+    y: clamp(rect.y, vp.y, vp.y + vp.height - rect.height),
+    width: rect.width,
+    height: rect.height
+  });
+
+  const scorePlacedRect = (rect, { hardAvoid = false } = {}) => {
+    const interArea = avoidRect ? rectIntersectionArea(rect, avoidRect) : 0;
+    const dx = (rect.x + rect.width / 2) - px;
+    const dy = (rect.y + rect.height / 2) - py;
+    const dist2 = dx * dx + dy * dy;
+    // Prefer non-overlap whenever it exists.
+    const avoidPenalty = hardAvoid && interArea > 0 ? 1e12 : 0;
+    const score = avoidPenalty + interArea * 1000 + dist2;
+    return { interArea, dist2, score };
+  };
+
+  const candidates = [];
+  const add = (cand) => candidates.push(cand);
+
+  const mk = ({ name, maxW, maxH, lockAxis = null, rectFor }) => ({
+    name,
+    maxW: Math.max(200, Math.min(vpMaxW, Math.floor(maxW ?? vpMaxW))),
+    maxH: Math.max(140, Math.min(vpMaxH, Math.floor(maxH ?? vpMaxH))),
+    lockAxis,
+    rectFor
+  });
+
+  const preferredVertical = (() => {
+    if (avoidRect) {
+      const mid = avoidRect.y + avoidRect.height / 2;
+      return py >= mid ? 'below' : 'above';
+    }
+    // If clicking in the bottom ~40% of the viewport, prefer opening upward.
+    return py >= (vp.y + vp.height * 0.60) ? 'above' : 'below';
+  })();
+
+  // Default placements around the click.
+  add(mk({
+    name: 'below',
+    rectFor: (w, h) => ({ x: px - w / 2, y: py + offsetY, width: w, height: h })
+  }));
+  add(mk({
+    name: 'above',
+    rectFor: (w, h) => ({ x: px - w / 2, y: py - h - offsetY, width: w, height: h })
+  }));
+  add(mk({
+    name: 'right',
+    rectFor: (w, h) => ({ x: px + offsetX, y: py - h / 2, width: w, height: h })
+  }));
+  add(mk({
+    name: 'left',
+    rectFor: (w, h) => ({ x: px - w - offsetX, y: py - h / 2, width: w, height: h })
+  }));
+
+  // If avoiding a chart/rect, also try placements anchored OUTSIDE that rect,
+  // with max size constrained to the free space in that region.
+  if (avoidRect) {
+    const topSpace = Math.max(0, (avoidRect.y - offsetY) - vp.y);
+    const bottomSpace = Math.max(0, (vp.y + vp.height) - (avoidRect.y + avoidRect.height + offsetY));
+    const leftSpace = Math.max(0, (avoidRect.x - offsetX) - vp.x);
+    const rightSpace = Math.max(0, (vp.x + vp.width) - (avoidRect.x + avoidRect.width + offsetX));
+
+    add(mk({
+      name: 'above-avoid',
+      maxH: topSpace,
+      lockAxis: 'y',
+      rectFor: (w, h) => ({ x: px - w / 2, y: (avoidRect.y - offsetY) - h, width: w, height: h })
+    }));
+    add(mk({
+      name: 'below-avoid',
+      maxH: bottomSpace,
+      lockAxis: 'y',
+      rectFor: (w, h) => ({ x: px - w / 2, y: avoidRect.y + avoidRect.height + offsetY, width: w, height: h })
+    }));
+    add(mk({
+      name: 'left-avoid',
+      maxW: leftSpace,
+      lockAxis: 'x',
+      rectFor: (w, h) => ({ x: (avoidRect.x - offsetX) - w, y: py - h / 2, width: w, height: h })
+    }));
+    add(mk({
+      name: 'right-avoid',
+      maxW: rightSpace,
+      lockAxis: 'x',
+      rectFor: (w, h) => ({ x: avoidRect.x + avoidRect.width + offsetX, y: py - h / 2, width: w, height: h })
+    }));
+  }
+
+  let best = null;
+  for (const c of candidates) {
+    const w = Math.min(naturalW, c.maxW);
+    const h = Math.min(naturalH, c.maxH);
+    if (w < 200 || h < 80) continue;
+
+    const raw = c.rectFor(w, h);
+    const clamped = clampRectToViewport(raw);
+
+    // If clamping happens on a locked axis, deprioritize heavily.
+    const lockPenalty =
+      (c.lockAxis === 'x' && Math.round(clamped.x) !== Math.round(raw.x)) ||
+      (c.lockAxis === 'y' && Math.round(clamped.y) !== Math.round(raw.y))
+        ? 2e7
+        : 0;
+
+    const prefPenalty = (() => {
+      const name = String(c.name || '');
+      if (preferredVertical === 'below' && name.includes('above')) return 35000;
+      if (preferredVertical === 'above' && name.includes('below')) return 35000;
+      return 0;
+    })();
+
+    const { score } = scorePlacedRect(clamped, { hardAvoid: true });
+    const finalScore = prefPenalty + lockPenalty + score;
+
+    if (!best || finalScore < best.score) {
+      best = {
+        score: finalScore,
+        left: clamped.x,
+        top: clamped.y,
+        maxW: c.maxW,
+        maxH: c.maxH
+      };
+    }
+  }
+
+  // Fallback: if everything was too constrained (very small viewport), clamp with viewport-safe maxes.
+  if (!best) {
+    best = { left: clamp(px - 320 / 2, vp.x, vp.x + vp.width - 320), top: clamp(py + offsetY, vp.y, vp.y + vp.height - 220), maxW: vpMaxW, maxH: vpMaxH };
+  }
+
+  // Apply final constraints only for this placement.
+  dropdownEl.style.maxWidth = `${Math.floor(best.maxW)}px`;
+  dropdownEl.style.maxHeight = `${Math.floor(best.maxH)}px`;
+  if (vpMaxW < 320) {
+    dropdownEl.style.minWidth = '0px';
+    dropdownEl.style.width = `${Math.floor(best.maxW)}px`;
+  } else {
+    dropdownEl.style.minWidth = '';
+    dropdownEl.style.width = '';
+  }
+
+  dropdownEl.style.left = `${Math.round(best.left)}px`;
+  dropdownEl.style.right = 'auto';
+  dropdownEl.style.top = `${Math.round(best.top)}px`;
+  dropdownEl.style.bottom = 'auto';
+  return;
+}
+
+function closeAllDashboardDropdowns(exceptEl = null) {
+  const dropdowns = [
+    refs.alertsDropdown,
+    refs.nextStepsDropdown,
+    refs.runsDropdown,
+    refs.appsDropdown,
+    refs.jobsDropdown,
+    refs.eventsDropdown,
+    refs.funnelSegmentDropdown
+  ].filter(Boolean);
+
+  for (const dd of dropdowns) {
+    if (exceptEl && dd === exceptEl) continue;
+    collapseDropdown(dd);
+  }
+  if (!exceptEl) hideDashboardDropdownConnector({ immediate: true });
+}
+
+function openDashboardDropdownAtPoint(dropdownEl, anchorPoint, opts = {}) {
+  if (!dropdownEl) return;
+  const wasOpen = isDropdownExpanded(dropdownEl);
+  closeAllDashboardDropdowns(dropdownEl);
+  if (wasOpen) {
+    collapseDropdown(dropdownEl);
+    return;
+  }
+  dropdownEl.classList.add('dropdown-expanded');
+  dropdownEl.classList.remove('dropdown-collapsed');
+
+  const place = () => {
+    if (!anchorPoint) return;
+    positionDropdownAtPoint(dropdownEl, anchorPoint, {
+      offsetY: 14,
+      avoidEl: opts.avoidEl || null,
+      avoidRect: opts.avoidRect || null,
+      avoidPadding: opts.avoidPadding ?? 12,
+      // Chart-triggered drilldowns should stay compact.
+      maxWidth: opts.maxWidth ?? (dropdownEl.classList?.contains('sb-table-dropdown') ? 520 : 400),
+      maxHeight: opts.maxHeight ?? 500
+    });
+    showDashboardDropdownConnector(anchorPoint, dropdownEl);
+  };
+
+  // Position twice: immediately (fast), then next frame (accurate height once expanded).
+  place();
+  requestAnimationFrame(place);
+  // One more settle pass for max-height transitions / late layout.
+  setTimeout(place, 180);
+}
+
+function openFunnelSegmentDropdown({
+  applications = [],
+  stageKey,
+  stageLabel,
+  anchorPoint,
+  predicate = null,
+  avoidEl = null
+}) {
+  if (!refs.funnelSegmentDropdown || !refs.funnelSegmentRows) return;
+
+  const key = String(stageKey || '').trim().toLowerCase();
+  const label = String(stageLabel || stageKey || 'Segment').trim() || 'Segment';
+
+  // Toggle off if re-clicking the same segment.
+  if (
+    isDropdownExpanded(refs.funnelSegmentDropdown) &&
+    String(refs.funnelSegmentDropdown.dataset.segmentKey || '') === key
+  ) {
+    collapseDropdown(refs.funnelSegmentDropdown);
+    return;
+  }
+
+  closeAllDashboardDropdowns(refs.funnelSegmentDropdown);
+  hideChartTooltip({ immediate: true });
+
+  refs.funnelSegmentDropdown.dataset.segmentKey = key;
+
+  const apps = Array.isArray(applications) ? applications : [];
+  const normStatus = (value) => String(value || '').trim().toLowerCase();
+
+  let rows;
+  if (typeof predicate === 'function') {
+    rows = apps.filter((a) => {
+      try {
+        return Boolean(predicate(a));
+      } catch {
+        return false;
+      }
+    });
+  } else if (key === 'applied') {
+    const hasExplicitApplied = apps.some((a) => normStatus(a?.status) === 'applied');
+    rows = hasExplicitApplied ? apps.filter((a) => normStatus(a?.status) === 'applied') : apps;
+  } else {
+    rows = apps.filter((a) => normStatus(a?.status) === key);
+  }
+
+  rows = rows
+    .slice()
+    .sort((a, b) => {
+      const am = safeDate(a?.applied_at || a?.updated_at || a?.created_at)?.getTime() ?? 0;
+      const bm = safeDate(b?.applied_at || b?.updated_at || b?.created_at)?.getTime() ?? 0;
+      return bm - am;
+    });
+
+  if (refs.funnelSegmentTitle) refs.funnelSegmentTitle.textContent = `${label} (${rows.length})`;
+
+  refs.funnelSegmentRows.innerHTML = '';
+  if (!rows.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 3;
+    td.textContent = `No applications in ${label.toLowerCase()} stage.`;
+    td.style.color = 'var(--ink-400)';
+    tr.appendChild(td);
+    refs.funnelSegmentRows.appendChild(tr);
+  } else {
+    for (const app of rows) {
+      const company = String(app?.company_name || '').trim() || 'Application';
+      const stage = String(app?.status || '').trim() || '--';
+      const age = ageInDays(app?.applied_at || app?.updated_at || app?.created_at);
+
+      const tr = document.createElement('tr');
+
+      const tdCompany = document.createElement('td');
+      const companySiteHref =
+        normalizeWebsiteUrl(app?.company_website) ||
+        deriveWebsiteFromPostingUrl(app?.url) ||
+        '/pipeline.html';
+      setCellLink(tdCompany, { href: companySiteHref, text: company });
+
+      const tdStage = document.createElement('td');
+      tdStage.textContent = stage;
+
+      const tdAge = document.createElement('td');
+      tdAge.className = 'num';
+      tdAge.textContent = age == null ? '--' : `${age}d`;
+
+      tr.appendChild(tdCompany);
+      tr.appendChild(tdStage);
+      tr.appendChild(tdAge);
+      refs.funnelSegmentRows.appendChild(tr);
+    }
+  }
+
+  refs.funnelSegmentDropdown.classList.add('dropdown-expanded');
+  refs.funnelSegmentDropdown.classList.remove('dropdown-collapsed');
+
+  const place = () => {
+    if (!anchorPoint) return;
+    positionDropdownAtPoint(refs.funnelSegmentDropdown, anchorPoint, {
+      offsetY: 14,
+      avoidEl,
+      avoidPadding: 12,
+      maxWidth: 520,
+      maxHeight: 500
+    });
+    showDashboardDropdownConnector(anchorPoint, refs.funnelSegmentDropdown);
+  };
+
+  // Like other dashboard dropdowns, position twice so the final height is respected.
+  place();
+  requestAnimationFrame(place);
+  setTimeout(place, 180);
+}
+
 function collapseDropdown(dropdownEl) {
   if (!dropdownEl) return;
   dropdownEl.classList.remove('dropdown-expanded');
   dropdownEl.classList.add('dropdown-collapsed');
+  dropdownEl.style.maxHeight = '';
+  dropdownEl.style.maxWidth = '';
+  dropdownEl.style.minWidth = '';
+  dropdownEl.style.width = '';
+  if (dashboardDropdownConnectorTarget === dropdownEl) hideDashboardDropdownConnector({ immediate: true });
 }
 
 function isDropdownExpanded(dropdownEl) {
@@ -2904,6 +3773,90 @@ function ensureChartTooltip() {
 
   document.body.appendChild(chartTooltipEl);
   document.body.appendChild(chartTooltipConnectorEl);
+}
+
+function ensureDashboardDropdownConnector() {
+  if (dashboardDropdownConnectorEl && dashboardDropdownConnectorLines && dashboardDropdownConnectorCorners) return;
+
+  dashboardDropdownConnectorEl = document.createElement('div');
+  // Reuse the same connector styling as chart tooltips.
+  dashboardDropdownConnectorEl.className = 'chart-tooltip-connector dashboard-dropdown-connector';
+  dashboardDropdownConnectorEl.setAttribute('aria-hidden', 'true');
+
+  dashboardDropdownConnectorLines = Array.from({ length: 4 }, () => {
+    const line = document.createElement('div');
+    line.className = 'chart-tooltip-connector-line';
+    return line;
+  });
+  for (const line of dashboardDropdownConnectorLines) dashboardDropdownConnectorEl.appendChild(line);
+
+  dashboardDropdownConnectorCorners = ['tl', 'tr', 'br', 'bl'].map((corner) => {
+    const el = document.createElement('div');
+    el.className = 'chart-tooltip-connector-corner';
+    el.dataset.corner = corner;
+    return el;
+  });
+  for (const el of dashboardDropdownConnectorCorners) dashboardDropdownConnectorEl.appendChild(el);
+
+  document.body.appendChild(dashboardDropdownConnectorEl);
+}
+
+function hideDashboardDropdownConnector({ immediate = false } = {}) {
+  if (!dashboardDropdownConnectorEl) return;
+  const doHide = () => {
+    dashboardDropdownConnectorEl.classList.remove('visible');
+    dashboardDropdownConnectorEl.setAttribute('aria-hidden', 'true');
+    dashboardDropdownConnectorTarget = null;
+  };
+  if (immediate) {
+    doHide();
+    return;
+  }
+  setTimeout(doHide, 0);
+}
+
+function showDashboardDropdownConnector(anchor, dropdownEl) {
+  if (!anchor || !dropdownEl) return;
+  ensureDashboardDropdownConnector();
+  if (!dashboardDropdownConnectorEl || !dashboardDropdownConnectorLines || !dashboardDropdownConnectorCorners) return;
+  if (!dropdownEl.isConnected) return;
+
+  dashboardDropdownConnectorTarget = dropdownEl;
+  dashboardDropdownConnectorEl.classList.add('visible');
+  dashboardDropdownConnectorEl.setAttribute('aria-hidden', 'false');
+
+  const rect = dropdownEl.getBoundingClientRect();
+  const corners = [
+    { x: rect.left, y: rect.top },
+    { x: rect.right, y: rect.top },
+    { x: rect.right, y: rect.bottom },
+    { x: rect.left, y: rect.bottom }
+  ];
+
+  const positionLine = (lineEl, x1, y1, x2, y2) => {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const length = Math.max(0, Math.hypot(dx, dy));
+    const angle = Math.atan2(dy, dx);
+    lineEl.style.left = `${x1}px`;
+    lineEl.style.top = `${y1}px`;
+    lineEl.style.width = `${length}px`;
+    lineEl.style.transform = `rotate(${angle}rad)`;
+  };
+
+  for (let i = 0; i < dashboardDropdownConnectorLines.length; i += 1) {
+    const c = corners[i] || corners[corners.length - 1];
+    positionLine(dashboardDropdownConnectorLines[i], anchor.x, anchor.y, c.x, c.y);
+  }
+
+  const cornerNames = ['tl', 'tr', 'br', 'bl'];
+  for (let i = 0; i < dashboardDropdownConnectorCorners.length; i += 1) {
+    const el = dashboardDropdownConnectorCorners[i];
+    const c = corners[i] || corners[corners.length - 1];
+    el.dataset.corner = cornerNames[i] || 'tl';
+    el.style.left = `${c.x}px`;
+    el.style.top = `${c.y}px`;
+  }
 }
 
 function hideChartTooltip({ immediate = false } = {}) {
@@ -4279,6 +5232,66 @@ function renderAutomationHistory(historyPayload) {
   }
 }
 
+function renderDashboardFromCache(payload) {
+  if (!payload) return;
+  const {
+    summary,
+    applications = [],
+    jobs = [],
+    events = [],
+    drafts = [],
+    automationStatus = {},
+    automationHistory = [],
+    profileContext = null,
+    resumes = []
+  } = payload;
+
+  const timeWindow = computeDashboardTimeWindow(refs.dashPreset?.value, { applications, jobs, events });
+
+  const controlInference = computeControlInference({
+    summary,
+    applications,
+    jobs,
+    events,
+    automationStatus
+  });
+
+  renderSystemStatus(summary, automationStatus);
+  renderPerformanceOverview({ summary, applications, events, timeWindow });
+  renderDataHealth({ summary, applications, jobs, automationStatus, automationHistory });
+  renderRecommendedFunnel(applications, controlInference, timeWindow);
+  renderMatchActionCard({
+    jobs,
+    applications,
+    events,
+    automationStatus,
+    automationHistory,
+    profileContext,
+    resumes,
+    inference: controlInference
+  });
+
+  if (refs.pipelineTableBody) renderPipelineTable({ jobs });
+  if (refs.sourcePerformance) renderSourcePerformance(jobs);
+
+  renderSummary(summary);
+  renderNextSteps({ applications, jobs, events, drafts, automationStatus });
+  renderAlerts({ applications, jobs, drafts, automationStatus });
+  renderRuns(automationHistory);
+
+  if (refs.analyticsMatch || refs.analyticsTimeline || refs.analyticsVelocity || refs.analyticsProfile || refs.analyticsSources || refs.analyticsResponses) {
+    renderAnalytics({ applications, jobs, events, drafts, automationStatus }, timeWindow);
+  }
+  renderControlBeliefs(controlInference);
+  if (refs.automationStatus) renderAutomationStatus(automationStatus);
+  if (refs.automationHistory) renderAutomationHistory(automationHistory);
+
+  renderStatusBar({ applications, jobs, events, automationStatus });
+
+  // Ensure all SVG materials that used hard-coded black shadows now follow the theme's base-driven shadow tint.
+  syncProceduralSvgShadows(document);
+}
+
 async function refresh() {
   try {
     const [
@@ -4303,47 +5316,19 @@ async function refresh() {
       fetchJson('/api/resumes').catch(() => [])
     ]);
 
-    const controlInference = computeControlInference({
+    dashboardCache = {
       summary,
       applications,
       jobs,
       events,
-      automationStatus
-    });
-
-    renderSystemStatus(summary, automationStatus);
-    renderPerformanceOverview({ summary, applications, events });
-    renderDataHealth({ summary, applications, jobs, automationStatus, automationHistory });
-    renderRecommendedFunnel(applications, controlInference);
-    renderMatchActionCard({
-      jobs,
-      applications,
-      events,
+      drafts,
       automationStatus,
       automationHistory,
       profileContext,
-      resumes,
-      inference: controlInference
-    });
+      resumes
+    };
 
-    // Optional/removed panels: only render if their anchors exist.
-    if (refs.pipelineTableBody) renderPipelineTable({ jobs });
-    if (refs.sourcePerformance) renderSourcePerformance(jobs);
-
-    renderSummary(summary);
-    renderNextSteps({ applications, jobs, events, drafts, automationStatus });
-    renderAlerts({ applications, jobs, drafts, automationStatus });
-    renderRuns(automationHistory);
-
-    // Analytics + automation panels may not exist in a trimmed dashboard.
-    if (refs.analyticsMatch || refs.analyticsTimeline || refs.analyticsVelocity || refs.analyticsProfile || refs.analyticsSources || refs.analyticsResponses) {
-      renderAnalytics({ applications, jobs, events, drafts, automationStatus });
-    }
-    renderControlBeliefs(controlInference);
-    if (refs.automationStatus) renderAutomationStatus(automationStatus);
-    if (refs.automationHistory) renderAutomationHistory(automationHistory);
-
-    renderStatusBar({ applications, jobs, events, automationStatus });
+    renderDashboardFromCache(dashboardCache);
   } catch (error) {
     refs.status.className = 'hero-subtitle status-danger';
     refs.status.textContent = `Dashboard refresh failed: ${error.message}`;
@@ -4448,7 +5433,8 @@ function renderAlerts(data) {
       refs.runsDropdown,
       refs.appsDropdown,
       refs.jobsDropdown,
-      refs.eventsDropdown
+      refs.eventsDropdown,
+      refs.funnelSegmentDropdown
     ].filter(Boolean);
 
     const closeAllDropdowns = (exceptEl = null) => {
@@ -4539,6 +5525,10 @@ function renderAlerts(data) {
         collapseDropdown(refs.eventsDropdown);
       }
 
+      if (refs.funnelSegmentDropdown && !refs.funnelSegmentDropdown.contains(e.target) && !e.target.closest('.funnel-stage')) {
+        collapseDropdown(refs.funnelSegmentDropdown);
+      }
+
       hideChartTooltip();
     });
 
@@ -4621,14 +5611,25 @@ function renderRuns(automationHistory) {
   }
 }
 
-function renderAnalytics(data) {
+function renderAnalytics(data, timeWindow) {
   const { applications = [], jobs = [], events = [], drafts = [], automationStatus = {} } = data;
+
+  const tw = timeWindow || computeDashboardTimeWindow(refs.dashPreset?.value, { applications, jobs, events });
+  const getJobDate = (job) => safeDate(job?.collected_at || job?.posted_at || job?.viewed_at || job?.created_at || job?.updated_at);
+  const jobsInWindow = (jobs || []).filter((job) => {
+    const d = getJobDate(job);
+    return d && dateInWindow(d, tw.start, tw.end);
+  });
+  const appsInWindow = (applications || []).filter((app) => {
+    const d = getAppAcquisitionDate(app);
+    return d && dateInWindow(d, tw.start, tw.end);
+  });
 
   // ==================== MATCH QUALITY ====================
   if (refs.analyticsMatch) {
     refs.analyticsMatch.innerHTML = '';
 
-    const scored = jobs.filter(j => Number(j.match_score) > 0);
+    const scored = jobsInWindow.filter(j => Number(j.match_score) > 0);
     const buckets = [
       { label: 'Excellent', range: '70-100', min: 70, max: 100, color: '#10b981', count: 0 },
       { label: 'Good',      range: '50-69',  min: 50, max: 69,  color: '#0ea5e9', count: 0 },
@@ -4890,7 +5891,7 @@ function renderAnalytics(data) {
 
     if (refs.matchMetric) {
       refs.matchMetric.textContent = scored.length ? `${avgScore}` : '--';
-      refs.matchMetric.style.color = avgScore >= 70 ? '#10b981' : avgScore >= 50 ? '#0ea5e9' : avgScore >= 30 ? '#f59e0b' : '#ef4444';
+      refs.matchMetric.style.color = avgScore >= 70 ? 'var(--good-500)' : avgScore >= 50 ? 'var(--cyan-500)' : avgScore >= 30 ? 'var(--warn-500)' : 'var(--danger-500)';
     }
     if (refs.matchKpi) {
       refs.matchKpi.textContent = scored.length
@@ -4911,37 +5912,37 @@ function renderAnalytics(data) {
   if (refs.analyticsVelocity) {
     refs.analyticsVelocity.innerHTML = '';
 
-    const now = new Date();
-    const weekAgo = new Date(now); weekAgo.setDate(weekAgo.getDate() - 7);
-    const twoWeeksAgo = new Date(now); twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
-    const inRange = (dateStr, from, to) => {
-      const d = safeDate(dateStr);
-      return d && d >= from && d < to;
-    };
+    const jobsThisWindow = jobsInWindow.length;
+    const appsThisWindow = appsInWindow.length;
+    const eventsThisWindow = countEventsInWindow(events, {
+      start: tw.start,
+      end: tw.end,
+      dateGetter: (e) => safeDate(e?.event_date || e?.scheduled_for || e?.updated_at || e?.created_at),
+      predicate: (e) => String(e?.status || '') !== 'cancelled'
+    });
 
-    // This week counts (real data)
-    const jobsThisWeek = jobs.filter(j => inRange(j.collected_at, weekAgo, now)).length;
-    const appsThisWeek = applications.filter(a =>
-      inRange(a.applied_at || a.updated_at || a.created_at, weekAgo, now)
-    ).length;
-    const eventsUpcoming = events.filter(e => {
-      const d = safeDate(e.event_date);
-      return d && d >= now && String(e.status || '') !== 'cancelled';
+    const jobsPrevWindow = (jobs || []).filter((job) => {
+      const d = getJobDate(job);
+      return d && dateInWindow(d, tw.prevStart, tw.prevEnd);
     }).length;
+    const appsPrevWindow = (applications || []).filter((app) => {
+      const d = getAppAcquisitionDate(app);
+      return d && dateInWindow(d, tw.prevStart, tw.prevEnd);
+    }).length;
+    const eventsPrevWindow = countEventsInWindow(events, {
+      start: tw.prevStart,
+      end: tw.prevEnd,
+      dateGetter: (e) => safeDate(e?.event_date || e?.scheduled_for || e?.updated_at || e?.created_at),
+      predicate: (e) => String(e?.status || '') !== 'cancelled'
+    });
 
-    // Last week counts for trend comparison
-    const jobsLastWeek = jobs.filter(j => inRange(j.collected_at, twoWeeksAgo, weekAgo)).length;
-    const appsLastWeek = applications.filter(a =>
-      inRange(a.applied_at || a.updated_at || a.created_at, twoWeeksAgo, weekAgo)
-    ).length;
-
-    const totalThisWeek = jobsThisWeek + appsThisWeek + eventsUpcoming;
-    const totalLastWeek = jobsLastWeek + appsLastWeek;
+    const totalThisWindow = jobsThisWindow + appsThisWindow + eventsThisWindow;
+    const totalPrevWindow = jobsPrevWindow + appsPrevWindow + eventsPrevWindow;
 
     const segments = [
-      { label: 'Jobs Found',  value: jobsThisWeek,  color: '#0ea5e9', prev: jobsLastWeek },
-      { label: 'Apps Sent',   value: appsThisWeek,  color: '#8b5cf6', prev: appsLastWeek },
-      { label: 'Events',      value: eventsUpcoming, color: '#10b981', prev: 0 }
+      { label: 'Jobs Found',  value: jobsThisWindow,  color: '#0ea5e9', prev: jobsPrevWindow },
+      { label: 'Apps Sent',   value: appsThisWindow,  color: '#8b5cf6', prev: appsPrevWindow },
+      { label: 'Events',      value: eventsThisWindow, color: '#10b981', prev: eventsPrevWindow }
     ];
 
     // Ensure at least some visual weight for the donut
@@ -5079,6 +6080,8 @@ function renderAnalytics(data) {
         path.setAttribute('stroke-width', '1.35');
         path.style.transition = 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)';
         path.style.cursor = 'pointer';
+        path.setAttribute('tabindex', '0');
+        path.setAttribute('role', 'button');
 
         const midA = (startA + endA) / 2;
         const anchorFn = () => {
@@ -5087,10 +6090,10 @@ function renderAnalytics(data) {
         };
 
         const delta = seg.value - seg.prev;
-        const trendHint = seg.label === 'Events' ? '' : (delta > 0 ? `↑ +${delta} vs last week` : delta < 0 ? `↓ ${delta} vs last week` : '— Same as last week');
+        const trendHint = delta > 0 ? `↑ +${delta} vs previous period` : delta < 0 ? `↓ ${delta} vs previous period` : '— Same as previous period';
 
         path.addEventListener('mouseenter', function() {
-          this.style.filter = 'drop-shadow(0 10px 18px rgba(0,0,0,0.18))';
+          this.style.filter = 'drop-shadow(0 10px 18px rgb(var(--shadow-rgb) / 0.18))';
           const mr = (midA * Math.PI) / 180;
           this.style.transform = `translate(${Math.cos(mr) * 6} ${Math.sin(mr) * 6})`;
           showChartTooltip({
@@ -5098,8 +6101,8 @@ function renderAnalytics(data) {
             title: seg.label,
             color: seg.color,
             rows: [
-              { key: 'This week', val: formatCount(seg.value) },
-              ...(seg.label !== 'Events' ? [{ key: 'Last week', val: formatCount(seg.prev) }] : []),
+              { key: `Window (${tw.shortLabel})`, val: formatCount(seg.value) },
+              { key: 'Previous period', val: formatCount(seg.prev) },
               { key: 'Share', val: `${Math.round(seg.percent)}%` }
             ],
             hint: trendHint
@@ -5109,6 +6112,31 @@ function renderAnalytics(data) {
           this.style.filter = 'none';
           this.style.transform = 'translate(0, 0)';
           hideChartTooltip();
+        });
+
+        const openDropdown = (point) => {
+          const avoidEl = refs.analyticsVelocity || svg;
+          if (seg.label === 'Jobs Found') openDashboardDropdownAtPoint(refs.jobsDropdown, point, { avoidEl });
+          else if (seg.label === 'Apps Sent') openDashboardDropdownAtPoint(refs.appsDropdown, point, { avoidEl });
+          else if (seg.label === 'Events') openDashboardDropdownAtPoint(refs.eventsDropdown, point, { avoidEl });
+        };
+
+        path.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+        });
+
+        path.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openDropdown({ x: e.clientX, y: e.clientY });
+        });
+
+        path.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            openDropdown(anchorFn());
+          }
         });
 
         ringGroup.appendChild(path);
@@ -5269,7 +6297,7 @@ function renderAnalytics(data) {
     centerLabel.setAttribute('font-size', '10');
     centerLabel.setAttribute('font-weight', '600');
     centerLabel.setAttribute('fill', 'var(--ink-400)');
-    centerLabel.textContent = 'This Week';
+    centerLabel.textContent = tw.shortLabel || 'Window';
     svg.appendChild(centerLabel);
 
     const centerValue = svgEl('text');
@@ -5278,37 +6306,37 @@ function renderAnalytics(data) {
     centerValue.setAttribute('text-anchor', 'middle');
     centerValue.setAttribute('font-size', '28');
     centerValue.setAttribute('font-weight', '800');
-    centerValue.setAttribute('fill', totalThisWeek > 0 ? 'var(--blue-600)' : 'var(--ink-400)');
-    centerValue.textContent = formatCount(totalThisWeek);
+    centerValue.setAttribute('fill', totalThisWindow > 0 ? 'var(--blue-600)' : 'var(--ink-400)');
+    centerValue.textContent = formatCount(totalThisWindow);
     svg.appendChild(centerValue);
 
     refs.analyticsVelocity.appendChild(svg);
 
     // Metric & KPI
-    const weekDelta = totalThisWeek - totalLastWeek;
+    const weekDelta = totalThisWindow - totalPrevWindow;
     if (refs.velocityMetric) {
       if (weekDelta > 0) {
         refs.velocityMetric.textContent = `+${weekDelta}`;
-        refs.velocityMetric.style.color = '#10b981';
+        refs.velocityMetric.style.color = 'var(--good-500)';
       } else if (weekDelta < 0) {
         refs.velocityMetric.textContent = String(weekDelta);
-        refs.velocityMetric.style.color = '#ef4444';
+        refs.velocityMetric.style.color = 'var(--danger-500)';
       } else {
         refs.velocityMetric.textContent = '—';
         refs.velocityMetric.style.color = '';
       }
     }
     if (refs.velocityKpi) {
-      refs.velocityKpi.textContent = `${formatCount(jobsThisWeek)} jobs · ${formatCount(appsThisWeek)} apps · ${formatCount(eventsUpcoming)} events`;
+      refs.velocityKpi.textContent = `${formatCount(jobsThisWindow)} jobs · ${formatCount(appsThisWindow)} apps · ${formatCount(eventsThisWindow)} events · ${tw.shortLabel}`;
     }
     if (refs.velocityInsight) {
       refs.velocityInsight.textContent = weekDelta > 0
-        ? `Up ${weekDelta} actions vs last week. Good momentum.`
+        ? `Up ${weekDelta} actions vs previous period. Good momentum.`
         : weekDelta < 0
-          ? `Down ${Math.abs(weekDelta)} vs last week. Push harder.`
-          : totalThisWeek > 0
-            ? 'Holding steady week-over-week.'
-            : 'No activity yet this week.';
+          ? `Down ${Math.abs(weekDelta)} vs previous period. Push harder.`
+          : totalThisWindow > 0
+            ? 'Holding steady vs previous period.'
+            : 'No activity in this window.';
     }
     if (refs.velocityLegend) refs.velocityLegend.innerHTML = '';
   }
@@ -5376,30 +6404,30 @@ function renderAnalytics(data) {
   }
 
   // ==================== JOB SOURCE DISTRIBUTION ====================
-  renderJobSourceDistribution(jobs);
+  renderJobSourceDistribution(jobs, tw);
 
   // ==================== APPLICATION TIMELINE ====================
   if (refs.analyticsTimeline) {
     refs.analyticsTimeline.innerHTML = '';
 
-    // Real 30-day activity series based on application timestamps.
-    const now = new Date();
+    // Window-scoped activity series based on application timestamps.
     const MS_DAY = 24 * 60 * 60 * 1000;
-    const start = new Date(now.getTime() - 29 * MS_DAY);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(now);
-    end.setHours(23, 59, 59, 999);
+    const start = startOfDay(new Date(tw.start));
+    const end = new Date(tw.end); // exclusive
+    const twDays = Math.max(1, Number(tw.days) || Math.round((end.getTime() - start.getTime()) / MS_DAY) || 1);
+    const bucketSpanDays = twDays > 120 ? Math.max(1, Math.ceil(twDays / 90)) : 1;
+    const bucketCount = Math.max(1, Math.ceil(twDays / bucketSpanDays));
 
-    const appBuckets = new Array(30).fill(0);
-    const responseBuckets = new Array(30).fill(0);
-    const interviewBuckets = new Array(30).fill(0);
+    const appBuckets = new Array(bucketCount).fill(0);
+    const responseBuckets = new Array(bucketCount).fill(0);
+    const interviewBuckets = new Array(bucketCount).fill(0);
     const responseLikeStatuses = new Set(['screened', 'interview', 'offer', 'rejected', 'withdrawn']);
 
     for (const app of applications) {
-      const d = safeDate(app?.applied_at || app?.updated_at || app?.created_at);
+      const d = getAppAcquisitionDate(app) || safeDate(app?.updated_at || app?.created_at);
       if (!d) continue;
-      if (d < start || d > end) continue;
-      const idx = Math.floor((d.getTime() - start.getTime()) / MS_DAY);
+      if (d < start || d >= end) continue;
+      const idx = Math.floor(((d.getTime() - start.getTime()) / MS_DAY) / bucketSpanDays);
       if (idx >= 0 && idx < appBuckets.length) {
         appBuckets[idx] += 1;
         const status = String(app?.status || '').toLowerCase().trim();
@@ -5412,20 +6440,25 @@ function renderAnalytics(data) {
       if (!type.includes('interview')) continue;
       const d = safeDate(ev?.event_date || ev?.scheduled_for || ev?.updated_at || ev?.created_at);
       if (!d) continue;
-      if (d < start || d > end) continue;
-      const idx = Math.floor((d.getTime() - start.getTime()) / MS_DAY);
+      if (d < start || d >= end) continue;
+      const idx = Math.floor(((d.getTime() - start.getTime()) / MS_DAY) / bucketSpanDays);
       if (idx >= 0 && idx < interviewBuckets.length) interviewBuckets[idx] += 1;
     }
 
     const days = [];
-    for (let i = 0; i < 30; i++) {
-      const date = new Date(start.getTime() + i * MS_DAY);
+    for (let i = 0; i < bucketCount; i++) {
+      const bucketStart = new Date(start.getTime() + i * bucketSpanDays * MS_DAY);
+      const bucketEnd = new Date(Math.min(end.getTime(), bucketStart.getTime() + bucketSpanDays * MS_DAY));
       const appCount = appBuckets[i] || 0;
       const responseCount = responseBuckets[i] || 0;
       const interviewCount = interviewBuckets[i] || 0;
       const blended = Number((appCount + responseCount * 0.8 + interviewCount * 1.2).toFixed(2));
+
+      const labelStart = bucketStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const labelEnd = new Date(bucketEnd.getTime() - 1).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const dateLabel = bucketSpanDays > 1 ? `${labelStart}–${labelEnd}` : labelStart;
       days.push({
-        date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        date: dateLabel,
         appCount,
         responseCount,
         interviewCount,
@@ -5439,7 +6472,7 @@ function renderAnalytics(data) {
       10
     );
     const totalInMonth = days.reduce((sum, d) => sum + d.appCount, 0);
-    const avgPerDay = Math.round(totalInMonth / days.length);
+    const avgPerDay = Math.round(totalInMonth / twDays);
 
     // ---- Native OS timeline chart — recessed grid well ----
     const W = 600;
@@ -5481,14 +6514,17 @@ function renderAnalytics(data) {
     const blendedPts   = toPoints('blended');
     const pts          = appPts;
 
-    // Flow insight
-    const thisWeekCount = days.slice(-7).reduce((sum, d) => sum + d.appCount, 0);
-    const lastWeekCount = days.slice(-14, -7).reduce((sum, d) => sum + d.appCount, 0);
-    const flowDelta = thisWeekCount - lastWeekCount;
+    // Flow insight: current window vs previous period
+    const appsPrevWindow = countAppsInWindow(applications, {
+      start: tw.prevStart,
+      end: tw.prevEnd,
+      dateGetter: getAppAcquisitionDate
+    });
+    const flowDelta = appsInWindow.length - appsPrevWindow;
     if (refs.timelineInsight) {
-      if (flowDelta < 0) refs.timelineInsight.textContent = `Slowing down — ${Math.abs(flowDelta)} fewer applications this week`;
-      else if (flowDelta > 0) refs.timelineInsight.textContent = `Speeding up — ${flowDelta} more applications this week`;
-      else refs.timelineInsight.textContent = 'Steady — no change this week';
+      if (flowDelta < 0) refs.timelineInsight.textContent = `Trending down — ${Math.abs(flowDelta)} fewer apps vs previous period`;
+      else if (flowDelta > 0) refs.timelineInsight.textContent = `Trending up — ${flowDelta} more apps vs previous period`;
+      else refs.timelineInsight.textContent = 'Holding steady vs previous period';
     }
 
     // --- Catmull-Rom → cubic-Bézier spline ---
@@ -5862,7 +6898,7 @@ function renderAnalytics(data) {
       outer.setAttribute('fill', 'none');
       outer.setAttribute('stroke', 'rgba(255,255,255,0.94)');
       outer.setAttribute('stroke-width', '1.4');
-      outer.style.filter = 'drop-shadow(0 1px 2px rgba(0,0,0,0.12))';
+      outer.style.filter = 'drop-shadow(0 1px 2px rgb(var(--shadow-rgb) / 0.12))';
       outer.style.transition = 'r 160ms ease, stroke-width 160ms ease';
       outer.style.pointerEvents = 'none';
       dotGroup.appendChild(outer);
@@ -5894,6 +6930,8 @@ function renderAnalytics(data) {
       hit.setAttribute('height', chartH);
       hit.setAttribute('fill', 'transparent');
       hit.style.cursor = 'pointer';
+      hit.setAttribute('tabindex', '0');
+      hit.setAttribute('role', 'button');
 
       const anchorFn = () => svgToScreenPoint(svg, pt.x, pt.y);
       const tooltipData = {
@@ -5906,7 +6944,7 @@ function renderAnalytics(data) {
           { key: 'Interviews',       val: formatCount(pt.interviewCount) },
           { key: 'Blended velocity', val: pt.blended.toFixed(1) },
           { key: 'Daily avg',        val: formatCount(avgPerDay) },
-          { key: 'Window day',       val: `${pt.day + 1} / 30` }
+          { key: bucketSpanDays > 1 ? 'Window slice' : 'Window day', val: `${pt.day + 1} / ${bucketCount}` }
         ],
         hint: pt.appCount > avgPerDay ? 'Above average' : pt.appCount < avgPerDay ? 'Below average' : 'At average'
       };
@@ -5930,11 +6968,25 @@ function renderAnalytics(data) {
         halo.setAttribute('opacity', '0');
         outer.setAttribute('r', '3.2');
         outer.setAttribute('stroke-width', '1.4');
-        outer.style.filter = 'drop-shadow(0 1px 2px rgba(0,0,0,0.12))';
+        outer.style.filter = 'drop-shadow(0 1px 2px rgb(var(--shadow-rgb) / 0.12))';
         dot.setAttribute('r', '2.0');
         dot.setAttribute('fill', accent);
         crosshair.setAttribute('opacity', '0');
         hideChartTooltip();
+      });
+
+      hit.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openDashboardDropdownAtPoint(refs.appsDropdown, { x: e.clientX, y: e.clientY }, { avoidEl: refs.analyticsTimeline || svg });
+      });
+
+      hit.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          openDashboardDropdownAtPoint(refs.appsDropdown, anchorFn(), { avoidEl: refs.analyticsTimeline || svg });
+        }
       });
 
       hitGroup.appendChild(hit);
@@ -6005,17 +7057,20 @@ function renderAnalytics(data) {
 
     // Update KPI / insight text
     if (refs.timelineKpi) {
-      refs.timelineKpi.textContent = `${formatCount(totalInMonth)} apps · ${formatCount(avgPerDay)}/day`;
+      refs.timelineKpi.textContent = `${formatCount(totalInMonth)} apps · ${formatCount(avgPerDay)}/day · ${tw.shortLabel}`;
     }
     if (refs.timelineInsight) {
-      const lastWeek = days.slice(-7).reduce((s, d) => s + d.appCount, 0);
-      const prevWeek = days.slice(-14, -7).reduce((s, d) => s + d.appCount, 0);
-      const weekDelta = lastWeek - prevWeek;
-      refs.timelineInsight.textContent = weekDelta > 0
-        ? `Trending up — ${weekDelta} more apps this week vs last.`
-        : weekDelta < 0
-          ? `Slowing down — ${Math.abs(weekDelta)} fewer apps this week.`
-          : 'Holding steady week-over-week.';
+      const appsPrevWindow = countAppsInWindow(applications, {
+        start: tw.prevStart,
+        end: tw.prevEnd,
+        dateGetter: getAppAcquisitionDate
+      });
+      const delta = appsInWindow.length - appsPrevWindow;
+      refs.timelineInsight.textContent = delta > 0
+        ? `Trending up — ${delta} more apps vs previous period.`
+        : delta < 0
+          ? `Trending down — ${Math.abs(delta)} fewer apps vs previous period.`
+          : 'Holding steady vs previous period.';
     }
     if (refs.timelineMetric) {
       refs.timelineMetric.textContent = totalInMonth;
@@ -6029,10 +7084,10 @@ function renderAnalytics(data) {
   if (refs.analyticsResponses) {
     refs.analyticsResponses.innerHTML = '';
 
-    const countStatus = (status) => applications.filter((a) => String(a?.status || '').toLowerCase() === status).length;
+    const countStatus = (status) => appsInWindow.filter((a) => String(a?.status || '').toLowerCase() === status).length;
 
     let appliedCount = countStatus('applied');
-    const totalApps = applications.length;
+    const totalApps = appsInWindow.length;
     if (!appliedCount && totalApps) appliedCount = totalApps;
 
     let screenedCount = countStatus('screened');
@@ -6532,22 +7587,35 @@ function renderAnalytics(data) {
         g.style.cursor = 'pointer';
 
         const isPrimary = idx === 0;
-        const inlayOff = isEmpty ? '0' : isPrimary ? '0.70' : '0.45';
-        const inlayOn = isEmpty ? '0' : isPrimary ? '0.86' : '0.62';
-        const specOff = isEmpty ? '0' : isPrimary ? '0.14' : '0.10';
-        const specOn = isEmpty ? '0' : isPrimary ? '0.20' : '0.16';
-        const grainOff = isEmpty ? '0' : isPrimary ? '0.055' : '0.045';
-        const grainOn = isEmpty ? '0' : isPrimary ? '0.070' : '0.060';
+        const inlayOff = isEmpty ? '0.28' : isPrimary ? '0.70' : '0.45';
+        const inlayOn = isEmpty ? '0.34' : isPrimary ? '0.86' : '0.62';
+        const specOff = isEmpty ? '0.06' : isPrimary ? '0.14' : '0.10';
+        const specOn = isEmpty ? '0.10' : isPrimary ? '0.20' : '0.16';
+        const grainOff = isEmpty ? '0.060' : isPrimary ? '0.055' : '0.045';
+        const grainOn = isEmpty ? '0.075' : isPrimary ? '0.070' : '0.060';
 
         // Colored inlay (default: subdued). On hover/focus, it energizes.
         const inlay = svgEl('path');
         inlay.setAttribute('class', 'funnel-stage-fill');
         inlay.setAttribute('d', d);
-        inlay.setAttribute('fill', `url(#${uid}-stage-grad-${idx})`);
+        inlay.setAttribute('fill', isEmpty ? `url(#${emptyGradId})` : `url(#${uid}-stage-grad-${idx})`);
         inlay.setAttribute('opacity', inlayOff);
         inlay.setAttribute('clip-path', `url(#${uid}-well-clip)`);
         inlay.style.pointerEvents = 'none';
         g.appendChild(inlay);
+
+        if (isEmpty) {
+          const hatch = svgEl('path');
+          hatch.setAttribute('class', 'funnel-stage-hatch');
+          hatch.setAttribute('d', d);
+          hatch.setAttribute('fill', `url(#${emptyHatchId})`);
+          hatch.setAttribute('opacity', '0.35');
+          hatch.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+          hatch.setAttribute('filter', `url(#${realism.grainId})`);
+          hatch.style.pointerEvents = 'none';
+          hatch.style.mixBlendMode = 'multiply';
+          g.appendChild(hatch);
+        }
 
         const inlaySpec = svgEl('path');
         inlaySpec.setAttribute('class', 'funnel-stage-spec');
@@ -6569,6 +7637,22 @@ function renderAnalytics(data) {
         inlayGrain.style.pointerEvents = 'none';
         inlayGrain.style.mixBlendMode = 'soft-light';
         g.appendChild(inlayGrain);
+
+        if (isEmpty) {
+          const outline = svgEl('path');
+          outline.setAttribute('class', 'funnel-stage-outline');
+          outline.setAttribute('d', d);
+          outline.setAttribute('fill', 'none');
+          outline.setAttribute('stroke', 'rgba(100,116,139,0.62)');
+          outline.setAttribute('stroke-width', '1.6');
+          outline.setAttribute('stroke-dasharray', '2.6 3.2');
+          outline.setAttribute('stroke-linecap', 'round');
+          outline.setAttribute('stroke-linejoin', 'round');
+          outline.setAttribute('opacity', '0.95');
+          outline.setAttribute('clip-path', `url(#${uid}-well-clip)`);
+          outline.style.pointerEvents = 'none';
+          g.appendChild(outline);
+        }
 
         // Hit target (transparent), clipped to the well.
         const hit = svgEl('path');
@@ -6675,6 +7759,29 @@ function renderAnalytics(data) {
         });
         g.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') hideChartTooltip({ immediate: true });
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            openFunnelSegmentDropdown({
+              applications: appsInWindow,
+              stageKey: stage.key,
+              stageLabel: stage.label,
+              anchorPoint: segmentAnchor(idx),
+              avoidEl: refs.analyticsResponses || svg
+            });
+          }
+        });
+
+        g.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openFunnelSegmentDropdown({
+            applications: appsInWindow,
+            stageKey: stage.key,
+            stageLabel: stage.label,
+            anchorPoint: segmentAnchor(idx),
+            avoidEl: refs.analyticsResponses || svg
+          });
         });
 
         svg.appendChild(g);
@@ -6701,7 +7808,7 @@ function renderAnalytics(data) {
   }
 }
 
-function renderJobSourceDistribution(jobs) {
+function renderJobSourceDistribution(jobs, timeWindow) {
   if (!refs.analyticsSources) return;
   refs.analyticsSources.innerHTML = '';
   if (refs.sourcesLegend) {
@@ -6709,20 +7816,18 @@ function renderJobSourceDistribution(jobs) {
     refs.sourcesLegend.style.display = 'none';
   }
 
-  const now = new Date();
-  const today = startOfDay(now);
-  const start30 = addDays(today, -30);
-  const getJobDate = (job) => safeDate(job?.collected_at || job?.posted_at || job?.viewed_at);
-  const jobs30 = (jobs || []).filter((job) => {
+  const tw = timeWindow || computeDashboardTimeWindow(refs.dashPreset?.value, { jobs });
+  const getJobDate = (job) => safeDate(job?.collected_at || job?.posted_at || job?.viewed_at || job?.created_at || job?.updated_at);
+  const jobsWindow = (jobs || []).filter((job) => {
     const d = getJobDate(job);
-    return d && d >= start30 && d < today;
+    return d && dateInWindow(d, tw.start, tw.end);
   });
 
-  const totalJobs = jobs30.length;
-  if (refs.sourcesKpi) refs.sourcesKpi.textContent = `${formatCount(totalJobs)} jobs · 30d`;
+  const totalJobs = jobsWindow.length;
+  if (refs.sourcesKpi) refs.sourcesKpi.textContent = `${formatCount(totalJobs)} jobs · ${tw.shortLabel}`;
   if (!totalJobs) {
-    if (refs.sourcesInsight) refs.sourcesInsight.textContent = 'No jobs in the last 30 days.';
-    refs.analyticsSources.appendChild(chartEmptyState('No jobs in the last 30 days.'));
+    if (refs.sourcesInsight) refs.sourcesInsight.textContent = 'No jobs in this window.';
+    refs.analyticsSources.appendChild(chartEmptyState('No jobs in this window.'));
     return;
   }
 
@@ -6750,7 +7855,7 @@ function renderJobSourceDistribution(jobs) {
   };
 
   const counts = new Map();
-  for (const job of jobs30) {
+  for (const job of jobsWindow) {
     const key = normalizeSourceKey(job?.source);
     counts.set(key, (counts.get(key) || 0) + 1);
   }
@@ -7075,7 +8180,7 @@ function renderJobSourceDistribution(jobs) {
     };
 
     p.addEventListener('mouseenter', () => {
-      p.style.filter = 'drop-shadow(0 10px 16px rgba(0,0,0,0.18))';
+      p.style.filter = 'drop-shadow(0 10px 16px rgb(var(--shadow-rgb) / 0.18))';
       p.style.strokeWidth = String(ringW + 2);
       showChartTooltip(
         {
@@ -7279,7 +8384,12 @@ function renderJobSourceDistribution(jobs) {
 }
 
 function initDashboard() {
+  // Keep SVG shadow materials in sync with the theme base color.
+  syncProceduralSvgShadows(document);
+  window.addEventListener('uca-theme-updated', () => syncProceduralSvgShadows(document));
+
   initPremiumNavbar();
+  initDashboardPresetControl();
   initHoverPopovers();
   initQuickActionTiles();
   bindGlobalRefresh(refresh);

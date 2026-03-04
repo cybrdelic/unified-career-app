@@ -25,10 +25,11 @@
   --purple-500: #8b5cf6;
   --pink-500: #ec4899;
   --chip-neutral: #374151;
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-rgb: 0 0 0;
+  --shadow-sm: 0 1px 2px 0 rgb(var(--shadow-rgb) / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(var(--shadow-rgb) / 0.1), 0 2px 4px -2px rgb(var(--shadow-rgb) / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(var(--shadow-rgb) / 0.1), 0 4px 6px -4px rgb(var(--shadow-rgb) / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(var(--shadow-rgb) / 0.1), 0 8px 10px -6px rgb(var(--shadow-rgb) / 0.1);
   --shadow-1: var(--shadow-md);
   --shadow-2: var(--shadow-lg);
   --radius-sm: 6px;
@@ -91,7 +92,7 @@ a {
   background: rgba(30, 39, 51, 0.8);
   border-bottom: 1px solid var(--line-700);
   backdrop-filter: blur(12px) saturate(180%);
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+  box-shadow: 0 1px 3px 0 rgb(var(--shadow-rgb) / 0.1);
 }
 
 .topbar-inner {
@@ -385,7 +386,7 @@ a {
   background: var(--surface-850);
   color: #fff;
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 8px rgb(var(--shadow-rgb) / 0.2);
 }
 
 .btn:active {
@@ -570,12 +571,12 @@ textarea.input-field {
 
 .kpi-card:hover {
   border-color: var(--line-600);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 8px rgb(var(--shadow-rgb) / 0.2);
 }
 
 .kpi-card.featured {
   border-color: var(--blue-500);
-  box-shadow: 0 0 0 1px rgba(94, 179, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 0 0 1px rgba(94, 179, 255, 0.2), 0 2px 8px rgb(var(--shadow-rgb) / 0.2);
 }
 
 .kpi-label {
@@ -833,7 +834,7 @@ textarea.input-field {
 
 .card-item:hover {
   border-color: var(--blue-500);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 8px rgb(var(--shadow-rgb) / 0.2);
 }
 
 .card-item.viewed {
@@ -1188,7 +1189,7 @@ textarea.input-field {
   inset: 0;
   border: 1px solid var(--line-700);
   background: var(--surface-850);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 20px rgb(var(--shadow-rgb) / 0.3);
   padding: 20px;
   display: grid;
   gap: 12px;

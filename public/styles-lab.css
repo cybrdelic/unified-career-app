@@ -42,18 +42,26 @@
   --pink-500: #db2777;
   --chip-neutral: #6b7280;
 
+  --selection-bg: rgba(10, 132, 255, 0.22);
+
   /* Overlays */
-  --overlay-900: rgba(255, 255, 255, 0.96);
+  --overlay-900: rgba(var(--recess-rgb-hi), 0.96);
   --overlay-shadow:
-    0 2px 10px rgba(0, 0, 0, 0.10),
-    0 18px 42px rgba(0, 0, 0, 0.16);
+    0 2px 10px rgb(var(--shadow-rgb) / 0.10),
+    0 18px 42px rgb(var(--shadow-rgb) / 0.16);
 
   /* Premium materials: neutral metal rim for glass */
   --metal-edge: rgba(184, 194, 207, 0.72);
   --metal-edge-strong: rgba(160, 170, 185, 0.82);
-  --metal-hi: rgba(255, 255, 255, 0.70);
-  --metal-lo: rgba(0, 0, 0, 0.08);
-  --metal-rim: rgba(255, 255, 255, 0.18);
+  --metal-hi: rgba(var(--recess-rgb-hi), 0.70);
+  --metal-lo: rgba(var(--recess-rgb-lo), 0.08);
+  --metal-rim: rgba(var(--recess-rgb-hi), 0.18);
+
+  /* Recess / bevel / shadow RGB triplets (overridden by GI engine) */
+  --recess-rgb-hi: 255, 255, 255;
+  --recess-rgb-lo: 0, 0, 0;
+  --ctl-hi-rgb: 255, 255, 255;
+  --ctl-lo-rgb: 0, 0, 0;
 
   /* GI cursor lighting defaults (per-element vars are set by JS) */
   --gi-x: 50%;
@@ -66,11 +74,12 @@
   --control-radius: 8px;
 
   /* Shadows: restrained; rely on borders + subtle elevation */
-  --shadow-xs: 0 1px 0 rgba(0, 0, 0, 0.02);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.12);
-  --shadow-lg: 0 14px 30px rgba(0, 0, 0, 0.14);
-  --shadow-xl: 0 18px 45px rgba(0, 0, 0, 0.16);
+  --shadow-rgb: 0 0 0;
+  --shadow-xs: 0 1px 0 rgb(var(--shadow-rgb) / 0.02);
+  --shadow-sm: 0 1px 2px rgb(var(--shadow-rgb) / 0.08);
+  --shadow-md: 0 8px 20px rgb(var(--shadow-rgb) / 0.12);
+  --shadow-lg: 0 14px 30px rgb(var(--shadow-rgb) / 0.14);
+  --shadow-xl: 0 18px 45px rgb(var(--shadow-rgb) / 0.16);
   --shadow-1: var(--shadow-sm);
   --shadow-2: var(--shadow-md);
 
@@ -94,6 +103,11 @@
   /* Full-width bars (top/headline/status) can align to the same frame */
   --frame-pad: 0px;
 
+  /* Atmospheric background (used by body background-image) */
+  --atmo-hi-1: rgba(var(--recess-rgb-hi), 0.42);
+  --atmo-hi-2: rgba(var(--recess-rgb-hi), 0.30);
+  --atmo-lo-1: rgba(var(--recess-rgb-lo), 0.03);
+
   /* Transitions */
   --transition-fast: 100ms;
   --transition-base: 200ms;
@@ -102,7 +116,7 @@
 }
 
 ::selection {
-  background: rgba(10, 132, 255, 0.22);
+  background: var(--selection-bg, rgba(10, 132, 255, 0.22));
 }
 
 /* Lightweight macOS-like scrollbars */
@@ -112,14 +126,14 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.18);
+  background: color-mix(in srgb, var(--ink-400) 30%, transparent);
   border-radius: 999px;
   border: 3px solid transparent;
   background-clip: content-box;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.26);
+  background: color-mix(in srgb, var(--ink-400) 45%, transparent);
   border: 3px solid transparent;
   background-clip: content-box;
 }
@@ -144,9 +158,9 @@ body {
   color: var(--ink-100);
   background: var(--bg-840);
   background-image:
-    radial-gradient(900px 640px at 20% 10%, rgba(255, 255, 255, 0.42) 0%, transparent 60%),
-    radial-gradient(1100px 700px at 75% 0%, rgba(255, 255, 255, 0.30) 0%, transparent 62%),
-    radial-gradient(900px 700px at 50% 100%, rgba(0, 0, 0, 0.03) 0%, transparent 65%);
+    radial-gradient(900px 640px at 20% 10%, var(--atmo-hi-1, rgba(var(--recess-rgb-hi), 0.42)) 0%, transparent 60%),
+    radial-gradient(1100px 700px at 75% 0%, var(--atmo-hi-2, rgba(var(--recess-rgb-hi), 0.30)) 0%, transparent 62%),
+    radial-gradient(900px 700px at 50% 100%, var(--atmo-lo-1, rgba(var(--recess-rgb-lo), 0.03)) 0%, transparent 65%);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   /* Viewport-based design: disable full-page scrolling */
@@ -192,10 +206,15 @@ body.page-dashboard.app-shell {
   --control-radius: 6px;
   background: var(--line-700);
   background-image:
-    radial-gradient(420px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(520px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 78%);
+    radial-gradient(420px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.16) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(520px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%);
+  background-image:
+    radial-gradient(420px 260px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--surface-900) 16%, transparent) 0%, transparent 70%),
+    radial-gradient(520px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 75%, transparent) 0%, transparent 78%);
   border-bottom: 1px solid var(--line-700);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 0 rgba(var(--recess-rgb-hi), 0.85), 0 4px 12px rgb(var(--shadow-rgb) / 0.06);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--surface-900) 85%, transparent),
+    0 4px 12px color-mix(in srgb, var(--metal-lo) 75%, transparent);
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing);
 }
 
@@ -220,11 +239,16 @@ body.page-dashboard #dashboard-status.hero-subtitle {
   min-height: 22px;
   padding: 2px 8px;
   border: 0;
-  background: rgba(255, 255, 255, 0.70);
+  background: rgba(var(--recess-rgb-hi), 0.70);
+  background: color-mix(in srgb, var(--surface-900) 70%, transparent);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.0) 78%),
-    radial-gradient(220px 140px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 72%),
-    radial-gradient(280px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.46) 0%, rgba(var(--recess-rgb-hi), 0.0) 78%),
+    radial-gradient(220px 140px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.22) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%),
+    radial-gradient(280px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.05) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
+  background-image:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-900) 46%, transparent) 0%, transparent 78%),
+    radial-gradient(220px 140px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--surface-900) 22%, transparent) 0%, transparent 72%),
+    radial-gradient(280px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 62%, transparent) 0%, transparent 76%);
   border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -236,8 +260,12 @@ body.page-dashboard #dashboard-status.hero-subtitle {
   overflow: hidden;
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.62),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.05);
+  box-shadow:
+    var(--shadow-xs),
+    inset 0 1px 0 color-mix(in srgb, var(--surface-900) 62%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
 }
 
 body.page-dashboard #dashboard-status.hero-subtitle::after {
@@ -276,15 +304,15 @@ body.page-dashboard #alerts-dropdown {
   border: 0;
   background: var(--surface-900);
   background-image:
-    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 68%),
-    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.045) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.20) 0%, rgba(var(--recess-rgb-hi), 0.0) 68%),
+    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.045) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
   border-radius: 0;
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing), color var(--transition-base) var(--easing);
   position: relative;
   overflow: hidden;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.55),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.04);
 }
 
 /* GI-reactive rim for the brand chip (keep interior calm) */
@@ -297,7 +325,7 @@ body.page-dashboard #alerts-dropdown {
 }
 
 .brand:hover {
-  background-color: rgba(0, 0, 0, 0.03);
+  background-color: rgba(var(--recess-rgb-lo), 0.03);
   transform: none;
 }
 
@@ -329,7 +357,7 @@ body.page-dashboard #alerts-dropdown {
 
 .brand:hover .brand-mark {
   transform: none;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(var(--recess-rgb-hi), 0.78);
   background-image: url('/icons/tool-dashboard.png');
   background-size: contain;
   background-position: center;
@@ -382,11 +410,11 @@ body.page-dashboard #alerts-dropdown {
   isolation: isolate;
   background: var(--surface-900);
   background-image:
-    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 68%),
-    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.045) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.20) 0%, rgba(var(--recess-rgb-hi), 0.0) 68%),
+    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.045) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.55),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.04);
 }
 
 .topnav::before {
@@ -427,7 +455,7 @@ body.page-dashboard #alerts-dropdown {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.0) 64%);
+  background: linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.30) 0%, rgba(var(--recess-rgb-hi), 0.0) 64%);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--transition-base) var(--easing);
@@ -439,10 +467,10 @@ body.page-dashboard #alerts-dropdown {
 
 .nav-link:hover {
   border-color: var(--metal-edge);
-  background-color: rgba(0, 0, 0, 0.03);
+  background-color: rgba(var(--recess-rgb-lo), 0.03);
   background-image:
-    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.28) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
   color: var(--ink-200);
   transform: none;
   box-shadow: none;
@@ -455,7 +483,7 @@ body.page-dashboard #alerts-dropdown {
 .nav-link.active {
   color: var(--ink-100);
   border-color: var(--metal-edge);
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: rgba(var(--recess-rgb-lo), 0.04);
   transform: none;
 }
 
@@ -472,12 +500,18 @@ body.page-dashboard #alerts-dropdown {
   position: relative;
   background: var(--surface-900);
   background-image:
-    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 68%),
-    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.045) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.20) 0%, rgba(var(--recess-rgb-hi), 0.0) 68%),
+    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.045) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
+  background-image:
+    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--surface-900) 20%, transparent) 0%, transparent 68%),
+    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 56%, transparent) 0%, transparent 76%);
   border-radius: 0;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.55),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.04);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--surface-900) 55%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 50%, transparent);
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing);
 }
 
@@ -501,10 +535,13 @@ body.page-dashboard #alerts-dropdown {
 
 .topbar .top-actions .btn:hover {
   border-color: var(--metal-edge);
-  background-color: rgba(0, 0, 0, 0.03);
+  background-color: color-mix(in srgb, var(--metal-lo) 38%, transparent);
   background-image:
-    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.28) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
+  background-image:
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--surface-900) 28%, transparent) 0%, transparent 70%),
+    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 75%, transparent) 0%, transparent 76%);
 }
 
 /* Toolbar buttons: slightly smaller, less “web button” */
@@ -525,7 +562,8 @@ body.page-dashboard #global-refresh-btn {
 }
 
 body.page-dashboard #global-refresh-btn:hover {
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: rgba(var(--recess-rgb-lo), 0.04);
+  background-color: color-mix(in srgb, var(--metal-lo) 50%, transparent);
   border-color: transparent;
 }
 
@@ -552,17 +590,17 @@ body.page-dashboard #global-refresh-btn:hover {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.03);
+  background: rgba(var(--recess-rgb-lo), 0.03);
   opacity: 0;
   transition: opacity var(--transition-base) var(--easing);
 }
 
 .top-actions .btn:hover {
   border-color: var(--metal-edge);
-  background-color: rgba(0, 0, 0, 0.03);
+  background-color: rgba(var(--recess-rgb-lo), 0.03);
   background-image:
-    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.28) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
   color: var(--ink-200);
   transform: none;
 }
@@ -614,36 +652,45 @@ body.page-dashboard #global-refresh-btn:hover {
   height: var(--control-h);
   padding: 0;
   border: 0;
-  background: rgba(255, 255, 255, 0.58);
+  background: rgba(var(--recess-rgb-hi), 0.58);
+  background: color-mix(in srgb, var(--surface-900) 70%, transparent);
   background-image:
-    radial-gradient(160px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(220px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(160px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.20) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(220px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.05) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
   border-radius: 50%;
+  box-shadow:
+    var(--shadow-xs),
+    inset 0 1px 0 color-mix(in srgb, var(--surface-900) 62%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
+  background-image:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-900) 46%, transparent) 0%, transparent 78%),
+    radial-gradient(220px 140px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--surface-900) 22%, transparent) 0%, transparent 72%),
+    radial-gradient(280px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 62%, transparent) 0%, transparent 76%);
   cursor: pointer;
   transition: background 200ms cubic-bezier(0.4, 0, 0.2, 1), border-color 200ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.45),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.03);
 }
 
 .avatar-btn::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.03);
+  background: rgba(var(--recess-rgb-lo), 0.03);
   opacity: 0;
   transition: opacity 200ms ease;
 }
 
 .avatar-btn:hover {
-  background: rgba(255, 255, 255, 0.80);
+  background: rgba(var(--recess-rgb-hi), 0.80);
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.55),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.04);
   transform: none;
 }
 
@@ -655,8 +702,8 @@ body.page-dashboard #global-refresh-btn:hover {
   background: rgba(10, 132, 255, 0.12);
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.45),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.03);
 }
 
 .avatar-circle {
@@ -678,15 +725,15 @@ body.page-dashboard #global-refresh-btn:hover {
   min-width: 200px;
   background: var(--overlay-900);
   background-image:
-    radial-gradient(220px 180px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.70) 0%, rgba(255, 255, 255, 0.0) 62%),
-    radial-gradient(260px 220px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.07) 0%, rgba(0, 0, 0, 0.0) 70%);
+    radial-gradient(220px 180px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.70) 0%, rgba(var(--recess-rgb-hi), 0.0) 62%),
+    radial-gradient(260px 220px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.07) 0%, rgba(var(--recess-rgb-lo), 0.0) 70%);
   border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
   box-shadow:
     var(--overlay-shadow),
     inset 0 1px 0 var(--metal-hi),
     inset 0 -1px 0 var(--metal-lo),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    inset 0 0 0 1px rgba(var(--recess-rgb-hi), 0.22);
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   opacity: 0;
@@ -738,7 +785,7 @@ body.page-dashboard #global-refresh-btn:hover {
 }
 
 .dropdown-item:hover {
-  background: rgba(0, 0, 0, 0.03);
+  background: rgba(var(--recess-rgb-lo), 0.03);
   color: var(--ink-100);
   padding-left: 16px;
 }
@@ -756,12 +803,12 @@ body.page-dashboard #global-refresh-btn:hover {
   border-bottom: 1px solid var(--line-700);
   background: rgba(245, 246, 248, 0.82);
   background-image:
-    radial-gradient(520px 220px at var(--gi-x, 50%) 0%, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(620px 260px at var(--gi-xi, 50%) 100%, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(245, 246, 248, 0.22) 100%);
+    radial-gradient(520px 220px at var(--gi-x, 50%) 0%, rgba(var(--recess-rgb-hi), 0.48) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(620px 260px at var(--gi-xi, 50%) 100%, rgba(var(--recess-rgb-lo), 0.05) 0%, rgba(var(--recess-rgb-lo), 0.0) 72%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.52) 0%, rgba(245, 246, 248, 0.22) 100%);
   box-shadow:
     inset 0 1px 0 var(--metal-hi),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.03);
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   position: relative;
@@ -842,15 +889,15 @@ body.page-dashboard .dash-time-controls {
   padding: 2px 6px;
   border: 1px solid var(--line-700);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.70);
+  background: color-mix(in srgb, var(--surface-900) 70%, transparent);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.0) 78%),
-    radial-gradient(220px 140px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 72%),
-    radial-gradient(280px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+    linear-gradient(180deg, color-mix(in srgb, var(--metal-hi) 60%, transparent) 0%, transparent 78%),
+    radial-gradient(220px 140px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--metal-hi) 28%, transparent) 0%, transparent 72%),
+    radial-gradient(280px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 62%, transparent) 0%, transparent 76%);
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 88%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
 }
 
 body.page-dashboard .dash-time-label {
@@ -902,7 +949,7 @@ body.page-dashboard .dash-time-btn {
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.42);
+  background: color-mix(in srgb, var(--surface-900) 42%, transparent);
   color: var(--ink-300);
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -912,8 +959,8 @@ body.page-dashboard .dash-time-btn {
 }
 
 body.page-dashboard .dash-time-btn:hover {
-  background: rgba(255, 255, 255, 0.62);
-  border-color: rgba(0, 0, 0, 0.06);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
+  border-color: color-mix(in srgb, var(--metal-lo) 75%, transparent);
   color: var(--ink-200);
 }
 
@@ -954,10 +1001,10 @@ body.page-dashboard .dash-time-btn:hover {
   padding: 0 10px;
   height: 30px;
   border: 1px solid var(--line-700);
-  background-color: rgba(255, 255, 255, 0.62);
+  background-color: color-mix(in srgb, var(--surface-900) 62%, transparent);
   background-image:
-    radial-gradient(160px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(220px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(160px 130px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--metal-hi) 32%, transparent) 0%, transparent 70%),
+    radial-gradient(220px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 62%, transparent) 0%, transparent 76%);
   border-radius: 8px;
   cursor: pointer;
   font-size: 0.86rem;
@@ -965,16 +1012,16 @@ body.page-dashboard .dash-time-btn:hover {
   color: var(--ink-100);
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing), color var(--transition-base) var(--easing);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 64%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 38%, transparent);
 }
 
 .header-icon:hover {
   border-color: var(--line-600);
-  background-color: rgba(255, 255, 255, 0.80);
+  background-color: color-mix(in srgb, var(--surface-900) 80%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.50),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 72%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 50%, transparent);
   transform: none;
 }
 
@@ -997,15 +1044,15 @@ body.page-dashboard .dash-time-btn:hover {
   height: 30px;
   border-radius: 8px;
   border: 1px solid var(--line-700);
-  background: rgba(255, 255, 255, 0.58);
+  background: rgba(var(--recess-rgb-hi), 0.58);
   background-image:
-    radial-gradient(160px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(220px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(160px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.20) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(220px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.05) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing);
 }
 
 .alert-icon:hover {
-  background: rgba(255, 255, 255, 0.80);
+  background: rgba(var(--recess-rgb-hi), 0.80);
   border-color: var(--line-600);
 }
 
@@ -1014,8 +1061,8 @@ body.page-dashboard .dash-time-btn:hover {
   position: fixed;
   background: var(--overlay-900);
   background-image:
-    radial-gradient(260px 210px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.0) 64%),
-    radial-gradient(320px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 72%);
+    radial-gradient(260px 210px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.64) 0%, rgba(var(--recess-rgb-hi), 0.0) 64%),
+    radial-gradient(320px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 72%);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   isolation: isolate;
@@ -1023,7 +1070,7 @@ body.page-dashboard .dash-time-btn:hover {
     var(--overlay-shadow),
     inset 0 1px 0 var(--metal-hi),
     inset 0 -1px 0 var(--metal-lo),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    inset 0 0 0 1px rgba(var(--recess-rgb-hi), 0.22);
   max-width: 400px;
   min-width: 320px;
   max-height: 0;
@@ -1044,8 +1091,8 @@ body.page-dashboard .dash-time-btn:hover {
   border-radius: inherit;
   padding: 1px;
   background-image:
-    radial-gradient(180px 140px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.60) 0%, rgba(255, 255, 255, 0.0) 72%),
-    radial-gradient(240px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.0) 76%),
+    radial-gradient(180px 140px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.60) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%),
+    radial-gradient(240px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.14) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%),
     linear-gradient(180deg, var(--metal-edge-strong), var(--metal-edge));
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
@@ -1438,7 +1485,7 @@ a.kpi-card:hover {
   gap: 6px;
   border: 1px solid var(--line-650);
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(var(--recess-rgb-hi), 0.78);
   color: var(--ink-100);
   font-size: 0.9rem;
   font-weight: 500;
@@ -1447,7 +1494,7 @@ a.kpi-card:hover {
   cursor: pointer;
   text-decoration: none;
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing), color var(--transition-base) var(--easing);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 18px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 0 rgba(var(--recess-rgb-hi), 0.9), 0 8px 18px rgb(var(--shadow-rgb) / 0.08);
   position: relative;
   overflow: hidden;
   user-select: none;
@@ -1458,7 +1505,7 @@ a.kpi-card:hover {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--recess-rgb-hi), 0.03);
   opacity: 0;
   transition: opacity 150ms ease;
 }
@@ -1466,8 +1513,8 @@ a.kpi-card:hover {
 .btn:hover {
   border-color: var(--line-600);
   color: var(--ink-100);
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 22px rgba(0, 0, 0, 0.1);
+  background: rgba(var(--recess-rgb-hi), 0.92);
+  box-shadow: 0 1px 0 rgba(var(--recess-rgb-hi), 0.95), 0 10px 22px rgb(var(--shadow-rgb) / 0.10);
 }
 
 .btn:hover::before {
@@ -1475,7 +1522,7 @@ a.kpi-card:hover {
 }
 
 .btn:active {
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 14px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 0 rgba(var(--recess-rgb-hi), 0.9), 0 6px 14px rgb(var(--shadow-rgb) / 0.08);
 }
 
 .btn:focus-visible {
@@ -1513,26 +1560,26 @@ a.kpi-card:hover {
 
 .btn.primary {
   border-color: rgba(59, 130, 246, 0.75);
-  color: #fff;
+  color: var(--surface-900);
   background: var(--blue-500);
   font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 16px 34px rgba(0, 0, 0, 0.5);
+  box-shadow: inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.18), 0 16px 34px rgb(var(--shadow-rgb) / 0.50);
 }
 
 .btn.primary::before {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(var(--recess-rgb-hi), 0.14);
 }
 
 .btn.primary:hover {
   background: var(--blue-450);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 18px 40px rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.18), 0 18px 40px rgb(var(--shadow-rgb) / 0.55);
 }
 
 .toggle-btn {
   min-height: 38px;
   padding: 0 16px;
   border: 1px solid var(--line-650);
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(var(--recess-rgb-hi), 0.78);
   color: var(--ink-200);
   font-size: 0.85rem;
   font-weight: 500;
@@ -1541,21 +1588,21 @@ a.kpi-card:hover {
   cursor: pointer;
   border-radius: var(--radius-sm);
   transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 18px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 0 rgba(var(--recess-rgb-hi), 0.9), 0 8px 18px rgb(var(--shadow-rgb) / 0.08);
 }
 
 .toggle-btn:hover {
   border-color: var(--line-600);
   color: var(--ink-100);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--recess-rgb-hi), 0.03);
 }
 
 .toggle-btn.active {
   border-color: rgba(59, 130, 246, 0.75);
-  color: #fff;
+  color: var(--surface-900);
   background: var(--blue-500);
   font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 16px 34px rgba(0, 0, 0, 0.5);
+  box-shadow: inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.18), 0 16px 34px rgb(var(--shadow-rgb) / 0.50);
 }
 
 .input-field,
@@ -1566,27 +1613,27 @@ textarea.input {
   min-height: 40px;
   padding: 11px 14px;
   border: 1px solid var(--line-650);
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(var(--recess-rgb-hi), 0.82);
   color: var(--ink-100);
   font-size: 0.95rem;
   font-family: var(--font-sans);
   border-radius: var(--radius-sm);
   transition: background var(--transition-base) var(--easing), border-color var(--transition-base) var(--easing), box-shadow var(--transition-base) var(--easing);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: 0 1px 0 rgba(var(--recess-rgb-hi), 0.9);
 }
 
 .input-field:hover,
 .input:hover {
   border-color: var(--line-600);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.06);
 }
 
 .input-field:focus,
 .input:focus {
   border-color: var(--blue-500);
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(var(--recess-rgb-hi), 0.95);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.22), 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.22), 0 1px 0 rgba(var(--recess-rgb-hi), 0.9);
 }
 
 .input-field::placeholder {
@@ -2057,7 +2104,7 @@ textarea.input-field {
   top: 8px;
   right: 8px;
   background: var(--good-500);
-  color: #ffffff;
+  color: var(--surface-900);
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 0.52rem;
   font-weight: 600;
@@ -2343,14 +2390,14 @@ body.page-dashboard .dash-actions-inline {
   gap: 12px;
   padding: 6px 8px;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.70);
+  background: color-mix(in srgb, var(--surface-900) 70%, transparent);
   background-image:
-    radial-gradient(320px 200px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(380px 240px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(320px 200px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--metal-hi) 34%, transparent) 0%, transparent 70%),
+    radial-gradient(380px 240px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 62%, transparent) 0%, transparent 76%);
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 88%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
 }
 
 body.page-dashboard .dash-actions-inline .dash-action-title {
@@ -2391,14 +2438,14 @@ body.page-dashboard .dashboard-analytics {
 body.page-dashboard .dash-card.surface {
   border: 1px solid var(--line-700);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.70);
+  background: color-mix(in srgb, var(--surface-900) 70%, transparent);
   background-image:
-    radial-gradient(520px 320px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(640px 380px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(520px 320px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--metal-hi) 40%, transparent) 0%, transparent 70%),
+    radial-gradient(640px 380px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 62%, transparent) 0%, transparent 76%);
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 88%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
   padding: 10px 12px 12px;
   min-width: 0;
   min-height: 0;
@@ -2477,8 +2524,8 @@ body.page-dashboard .dash-pill {
   height: 24px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid rgba(184, 194, 207, 0.72);
-  background: rgba(255, 255, 255, 0.70);
+  border: 1px solid var(--metal-edge);
+  background: color-mix(in srgb, var(--surface-900) 70%, transparent);
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--ink-300);
@@ -2539,13 +2586,13 @@ body.page-dashboard .dash-kpi-strip {
 }
 
 body.page-dashboard .dash-kpi {
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 88%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
   padding: 8px 10px;
   min-width: 0;
   display: grid;
@@ -2581,13 +2628,13 @@ body.page-dashboard .dash-kpi-delta {
 
 body.page-dashboard .dash-perf-chartwrap {
   margin-top: 10px;
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 88%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
   overflow: hidden;
 }
 
@@ -2612,7 +2659,7 @@ body.page-dashboard .dash-perf-legend {
   gap: 14px;
   align-items: center;
   padding: 8px 10px 10px;
-  border-top: 1px solid rgba(184, 194, 207, 0.55);
+  border-top: 1px solid var(--line-650);
   color: var(--ink-400);
   font-size: 0.74rem;
   font-family: var(--font-mono);
@@ -2630,7 +2677,7 @@ body.page-dashboard .dash-legend-dot {
   width: 8px;
   height: 8px;
   border-radius: 2px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--metal-lo);
   background: var(--ink-300);
 }
 
@@ -2647,8 +2694,8 @@ body.page-dashboard .dash-perf-foot {
   gap: 12px;
   padding: 8px 10px;
   border-radius: var(--radius-md);
-  border: 1px solid rgba(184, 194, 207, 0.72);
-  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid var(--metal-edge);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
   font-size: 0.78rem;
   color: var(--ink-300);
   overflow: hidden;
@@ -2669,13 +2716,13 @@ body.page-dashboard .dash-perf-foot-label {
 
 /* Mini Data Health inside performance card */
 body.page-dashboard .dash-perf-mini {
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 88%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
   padding: 10px;
   overflow: hidden;
 }
@@ -2708,8 +2755,8 @@ body.page-dashboard .dash-mini-chip {
   height: 18px;
   padding: 0 8px;
   border-radius: 999px;
-  border: 1px solid rgba(184, 194, 207, 0.72);
-  background: rgba(255, 255, 255, 0.70);
+  border: 1px solid var(--metal-edge);
+  background: color-mix(in srgb, var(--surface-900) 70%, transparent);
   color: var(--good-500);
   font-weight: 800;
 }
@@ -2733,15 +2780,15 @@ body.page-dashboard .dash-health-row {
 }
 
 body.page-dashboard .dash-health-row:hover {
-  background: rgba(255, 255, 255, 0.45);
+  background: color-mix(in srgb, var(--surface-900) 45%, transparent);
 }
 
 body.page-dashboard .dash-health-icon {
   width: 10px;
   height: 10px;
   border-radius: 999px;
-  border: 2px solid rgba(0, 0, 0, 0.08);
-  background: rgba(184, 194, 207, 0.62);
+  border: 2px solid var(--metal-lo);
+  background: color-mix(in srgb, var(--line-650) 62%, transparent);
   justify-self: center;
 }
 
@@ -2772,8 +2819,8 @@ body.page-dashboard .dash-badge {
   height: 18px;
   padding: 0 8px;
   border-radius: 999px;
-  border: 1px solid rgba(184, 194, 207, 0.72);
-  background: rgba(255, 255, 255, 0.70);
+  border: 1px solid var(--metal-edge);
+  background: color-mix(in srgb, var(--surface-900) 70%, transparent);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 900;
@@ -2854,9 +2901,9 @@ body.page-dashboard .dash-match-action .dash-action-card {
 }
 
 body.page-dashboard .dash-funnel-step {
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
   padding: 8px;
   display: grid;
   gap: 4px;
@@ -2882,9 +2929,9 @@ body.page-dashboard .dash-funnel-value {
 body.page-dashboard .dash-funnel-note {
   margin-top: 10px;
   padding: 8px 10px;
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
   color: var(--ink-400);
   font-family: var(--font-mono);
   font-size: 0.74rem;
@@ -2906,9 +2953,9 @@ body.page-dashboard .dash-action-card {
   display: grid;
   gap: 10px;
   padding: 8px;
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
 }
 
 body.page-dashboard .dash-action-row {
@@ -2925,7 +2972,7 @@ body.page-dashboard .dash-action-row {
 body.page-dashboard .dash-pipeconv .dash-pipeconv-body {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
   overflow: hidden;
   min-height: 0;
@@ -2973,7 +3020,7 @@ body.page-dashboard .dash-pipeconv-left {
   min-height: 0;
   padding: 10px;
   background:
-    linear-gradient(90deg, rgba(10, 132, 255, 0.18) 0%, rgba(10, 132, 255, 0.06) 56%, rgba(255, 255, 255, 0.0) 100%);
+    linear-gradient(90deg, rgba(10, 132, 255, 0.18) 0%, rgba(10, 132, 255, 0.06) 56%, rgba(var(--recess-rgb-hi), 0.0) 100%);
 }
 
 body.page-dashboard .dash-pipeconv-applied {
@@ -3013,8 +3060,8 @@ body.page-dashboard .dash-pipeconv-row {
   gap: 8px;
   padding: 7px 8px;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(184, 194, 207, 0.55);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
+  border: 1px solid var(--line-650);
 }
 
 body.page-dashboard .dash-pipeconv-row-main {
@@ -3073,8 +3120,8 @@ body.page-dashboard .dash-pipeconv-right {
   min-width: 0;
   min-height: 0;
   padding: 10px;
-  background: rgba(255, 255, 255, 0.62);
-  border-left: 1px solid rgba(184, 194, 207, 0.72);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
+  border-left: 1px solid var(--metal-edge);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3102,7 +3149,7 @@ body.page-dashboard .dash-pipeconv-note {
 body.page-dashboard .dash-pipeconv-evidence {
   display: grid;
   gap: 6px;
-  border-top: 1px solid rgba(184, 194, 207, 0.55);
+  border-top: 1px solid var(--line-650);
   padding-top: 8px;
   margin-top: 2px;
 }
@@ -3122,7 +3169,7 @@ body.page-dashboard .dash-pipeconv-eico {
   width: 10px;
   height: 10px;
   border-radius: 3px;
-  background: rgba(184, 194, 207, 0.80);
+  background: color-mix(in srgb, var(--line-650) 80%, transparent);
 }
 
 body.page-dashboard .dash-pipeconv-evidence-row > span:last-child {
@@ -3139,7 +3186,7 @@ body.page-dashboard .dash-pipeconv-evidence-row > span:last-child {
 
   body.page-dashboard .dash-pipeconv-right {
     border-left: 0;
-    border-top: 1px solid rgba(184, 194, 207, 0.72);
+    border-top: 1px solid var(--metal-edge);
   }
 }
 
@@ -3160,9 +3207,9 @@ body.page-dashboard .dash-match-body {
 }
 
 body.page-dashboard .dash-match-summary {
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
   padding: 10px;
   display: grid;
   gap: 6px;
@@ -3183,9 +3230,9 @@ body.page-dashboard .dash-match-copy {
 }
 
 body.page-dashboard .dash-match-chart {
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
   padding: 10px;
   min-height: 0;
   display: flex;
@@ -3225,14 +3272,14 @@ body.page-dashboard .dash-table {
   border-collapse: collapse;
   overflow: hidden;
   border-radius: var(--radius-md);
-  border: 1px solid rgba(184, 194, 207, 0.72);
-  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid var(--metal-edge);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
 }
 
 body.page-dashboard .dash-table th,
 body.page-dashboard .dash-table td {
   padding: 6px 8px;
-  border-bottom: 1px solid rgba(184, 194, 207, 0.55);
+  border-bottom: 1px solid var(--line-650);
   font-size: 0.74rem;
   color: var(--ink-300);
 }
@@ -3254,9 +3301,9 @@ body.page-dashboard .dash-table th.num {
 }
 
 body.page-dashboard .dash-score {
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
   display: grid;
   place-items: center;
   padding: 12px;
@@ -3267,7 +3314,7 @@ body.page-dashboard .dash-score-ring {
   height: 110px;
   border-radius: 999px;
   background:
-    conic-gradient(var(--blue-500) 0 82%, rgba(184, 194, 207, 0.48) 82% 100%);
+    conic-gradient(var(--blue-500) 0 82%, color-mix(in srgb, var(--line-650) 48%, transparent) 82% 100%);
   display: grid;
   place-items: center;
   box-shadow: var(--shadow-xs);
@@ -3277,8 +3324,8 @@ body.page-dashboard .dash-score-center {
   width: 80px;
   height: 80px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  background: color-mix(in srgb, var(--surface-900) 72%, transparent);
+  border: 1px solid var(--metal-edge);
   display: grid;
   place-items: center;
   gap: 2px;
@@ -3304,9 +3351,9 @@ body.page-dashboard .dash-score-value {
 body.page-dashboard .dash-bars {
   display: grid;
   gap: 8px;
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
   padding: 10px;
   min-height: 0;
 }
@@ -3331,7 +3378,7 @@ body.page-dashboard .dash-bar-label {
 body.page-dashboard .dash-bar-track {
   height: 8px;
   border-radius: 999px;
-  background: rgba(184, 194, 207, 0.40);
+  background: color-mix(in srgb, var(--line-650) 40%, transparent);
   overflow: hidden;
 }
 
@@ -3351,9 +3398,9 @@ body.page-dashboard .dash-bar-val {
 
 /* Automation & Events */
 body.page-dashboard .dash-automation-body {
-  border: 1px solid rgba(184, 194, 207, 0.72);
+  border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
   padding: 10px;
   min-height: 0;
   overflow: hidden;
@@ -3385,14 +3432,14 @@ body.page-dashboard .btn.btn-small {
 body.page-dashboard .analytics-card.surface {
   border: 1px solid var(--line-700);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.70);
+  background: color-mix(in srgb, var(--surface-900) 70%, transparent);
   background-image:
-    radial-gradient(520px 320px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(640px 380px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(520px 320px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--metal-hi) 40%, transparent) 0%, transparent 70%),
+    radial-gradient(640px 380px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 62%, transparent) 0%, transparent 76%);
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 88%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
   padding: 8px 10px 10px;
 }
 
@@ -3467,14 +3514,14 @@ body.page-dashboard .analytics-card .analytics-chart-container {
   align-items: stretch;
   justify-content: center;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--surface-900) 62%, transparent);
   background-image:
-    radial-gradient(320px 220px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(360px 240px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(320px 220px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--metal-hi) 32%, transparent) 0%, transparent 70%),
+    radial-gradient(360px 240px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 50%, transparent) 0%, transparent 76%);
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 88%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
   overflow: hidden;
 }
 
@@ -3485,8 +3532,8 @@ body.page-dashboard .analytics-card--responses {
 
 body.page-dashboard .analytics-card--responses[data-severity="danger"] {
   background-image:
-    radial-gradient(420px 240px at var(--gi-x, 35%) var(--gi-y, 35%), rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(520px 300px at 70% 65%, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(420px 240px at var(--gi-x, 35%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.26) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(520px 300px at 70% 65%, rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
 }
 
 body.page-dashboard .analytics-card--responses[data-severity="danger"] .panel-kpi {
@@ -3612,14 +3659,14 @@ body.page-dashboard .analytics-card--app-velocity .app-velocity-insights {
   gap: 8px;
   padding: 6px 8px;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.70);
+  background: rgba(var(--recess-rgb-hi), 0.70);
   background-image:
-    radial-gradient(420px 220px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 72%),
-    radial-gradient(520px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(420px 220px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.22) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%),
+    radial-gradient(520px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.05) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
   box-shadow:
     var(--shadow-xs),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.62),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.05);
 }
 
 body.page-dashboard .analytics-card--app-velocity .app-velocity-insight {
@@ -3822,8 +3869,8 @@ body.page-dashboard .analytics-line-chart {
   position: fixed;
   background: var(--overlay-900);
   background-image:
-    radial-gradient(260px 210px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.0) 66%),
-    radial-gradient(320px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 72%);
+    radial-gradient(260px 210px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.62) 0%, rgba(var(--recess-rgb-hi), 0.0) 66%),
+    radial-gradient(320px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 72%);
   color: var(--ink-100);
   padding: 10px 12px;
   border-radius: var(--radius-md);
@@ -3837,7 +3884,7 @@ body.page-dashboard .analytics-line-chart {
     var(--overlay-shadow),
     inset 0 1px 0 var(--metal-hi),
     inset 0 -1px 0 var(--metal-lo),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    inset 0 0 0 1px rgba(var(--recess-rgb-hi), 0.22);
   z-index: 9999;
   border: 1px solid var(--metal-edge);
   backdrop-filter: blur(18px) saturate(180%);
@@ -3860,6 +3907,12 @@ body.page-dashboard .analytics-line-chart {
   z-index: 9998;
 }
 
+/* Dashboard dropdown tables reuse the connector visuals, but must sit *behind* the dropdown panel.
+   Dropdown panels use z-index: 1000, so keep this just under that to allow occlusion. */
+.chart-tooltip-connector.dashboard-dropdown-connector {
+  z-index: 999;
+}
+
 .chart-tooltip-connector.visible {
   opacity: 1;
 }
@@ -3867,18 +3920,18 @@ body.page-dashboard .analytics-line-chart {
 .chart-tooltip-connector-line {
   position: fixed;
   height: 2px;
-  background-color: rgba(0, 0, 0, 0.05);
+  background-color: rgba(var(--recess-rgb-lo), 0.05);
   background-image:
-    radial-gradient(140px 16px at var(--gi-x, 50%) 50%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 66%),
-    radial-gradient(190px 18px at var(--gi-xi, 50%) 50%, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.0) 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(0, 0, 0, 0.08) 100%);
+    radial-gradient(140px 16px at var(--gi-x, 50%) 50%, rgba(var(--recess-rgb-hi), 0.18) 0%, rgba(var(--recess-rgb-hi), 0.0) 66%),
+    radial-gradient(190px 18px at var(--gi-xi, 50%) 50%, rgba(var(--recess-rgb-lo), 0.12) 0%, rgba(var(--recess-rgb-lo), 0.0) 72%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.10) 0%, rgba(var(--recess-rgb-lo), 0.08) 100%);
   pointer-events: none;
   transform-origin: 0 50%;
   border-radius: 999px;
   opacity: 0.28;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.08),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.05);
 }
 
 .chart-tooltip-connector-corner {
@@ -3894,14 +3947,14 @@ body.page-dashboard .analytics-line-chart {
   content: '';
   position: absolute;
   border-radius: 2px;
-  background-color: rgba(0, 0, 0, 0.07);
+  background-color: rgba(var(--recess-rgb-lo), 0.07);
   background-image:
-    radial-gradient(160px 18px at var(--gi-x, 50%) 50%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.0) 66%),
-    radial-gradient(220px 20px at var(--gi-xi, 50%) 50%, rgba(0, 0, 0, 0.16) 0%, rgba(0, 0, 0, 0.0) 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(0, 0, 0, 0.12) 100%);
+    radial-gradient(160px 18px at var(--gi-x, 50%) 50%, rgba(var(--recess-rgb-hi), 0.26) 0%, rgba(var(--recess-rgb-hi), 0.0) 66%),
+    radial-gradient(220px 20px at var(--gi-xi, 50%) 50%, rgba(var(--recess-rgb-lo), 0.16) 0%, rgba(var(--recess-rgb-lo), 0.0) 72%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.16) 0%, rgba(var(--recess-rgb-lo), 0.12) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.14),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.08);
 }
 
 /* Horizontal leg */
@@ -3964,15 +4017,15 @@ body.page-dashboard .analytics-line-chart {
   flex-direction: column;
   background: var(--overlay-900);
   background-image:
-    radial-gradient(340px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.54) 0%, rgba(255, 255, 255, 0.0) 66%),
-    radial-gradient(420px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.0) 74%);
+    radial-gradient(340px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.54) 0%, rgba(var(--recess-rgb-hi), 0.0) 66%),
+    radial-gradient(420px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.10) 0%, rgba(var(--recess-rgb-lo), 0.0) 74%);
   border: 1px solid var(--metal-edge);
   border-radius: var(--radius-md);
   box-shadow:
     var(--overlay-shadow),
     inset 0 1px 0 var(--metal-hi),
     inset 0 -1px 0 var(--metal-lo),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    inset 0 0 0 1px rgba(var(--recess-rgb-hi), 0.18);
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   padding: 0;
@@ -4060,7 +4113,7 @@ body.page-dashboard .analytics-line-chart {
   height: 30px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line-700);
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(var(--recess-rgb-hi), 0.02);
   color: var(--ink-200);
   cursor: pointer;
   padding: 0;
@@ -4114,7 +4167,7 @@ body.page-dashboard .analytics-line-chart {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  scrollbar-color: rgba(0, 0, 0, 0.25) transparent;
+  scrollbar-color: rgba(var(--recess-rgb-lo), 0.25) transparent;
   scrollbar-width: thin;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4125,12 +4178,12 @@ body.page-dashboard .analytics-line-chart {
   display: block;
   text-decoration: none;
   color: inherit;
-  background: rgba(255, 255, 255, 0.70);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.46) 100%);
+  background: rgba(var(--recess-rgb-hi), 0.70);
+  background-image: linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.58) 0%, rgba(var(--recess-rgb-hi), 0.46) 100%);
   border: 1px solid rgba(208, 215, 222, 0.78);
   border-radius: var(--radius-sm);
   padding: 10px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.55);
 }
 
 .chart-drilldown-item:hover {
@@ -4150,7 +4203,7 @@ body.page-dashboard .analytics-line-chart {
   top: 8px;
   right: 8px;
   background: var(--good-500);
-  color: #ffffff;
+  color: var(--surface-900);
   font-family: var(--font-mono);
   font-size: 0.52rem;
   font-weight: 600;
@@ -4242,12 +4295,18 @@ body.page-dashboard .analytics-line-chart {
   padding: 0 8px;
   border-radius: 999px;
   background: var(--surface-850);
-  border: 1px solid var(--line-700);
-  color: var(--ink-300);
-  font-size: 10px;
+  background-image:
+    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.20) 0%, rgba(var(--recess-rgb-hi), 0.0) 68%),
+    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.045) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
+  background-image:
+    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--surface-900) 20%, transparent) 0%, transparent 68%),
+    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 56%, transparent) 0%, transparent 76%);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--surface-900) 55%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 50%, transparent);
 }
 
 .chart-tooltip-main {
@@ -4594,16 +4653,16 @@ body.page-dashboard .analytics-line-chart {
   /* Removed: this bezel reads as the huge outer disc/rim around the donut. */
   content: none;
   background:
-    radial-gradient(circle at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.70) 0%, rgba(255, 255, 255, 0.18) 36%, rgba(255, 255, 255, 0.0) 64%),
-    radial-gradient(circle at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.0) 62%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(0, 0, 0, 0.02) 100%);
+    radial-gradient(circle at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.70) 0%, rgba(var(--recess-rgb-hi), 0.18) 36%, rgba(var(--recess-rgb-hi), 0.0) 64%),
+    radial-gradient(circle at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.12) 0%, rgba(var(--recess-rgb-lo), 0.0) 62%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.34) 0%, rgba(var(--recess-rgb-lo), 0.02) 100%);
   border: 1px solid var(--metal-edge);
   box-shadow:
     inset 0 1px 0 var(--metal-hi),
     inset 0 -1px 0 var(--metal-lo),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.20),
-    0 10px 22px rgba(0, 0, 0, 0.10),
-    0 1px 0 rgba(255, 255, 255, 0.38);
+    inset 0 0 0 1px rgba(var(--recess-rgb-hi), 0.20),
+    0 10px 22px rgba(var(--recess-rgb-lo), 0.10),
+    0 1px 0 rgba(var(--recess-rgb-hi), 0.38);
   opacity: 0.95;
 }
 
@@ -4673,7 +4732,7 @@ body.page-dashboard .analytics-line-chart {
 .progress-bar-bg {
   flex: 1;
   height: 6px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(var(--recess-rgb-hi), 0.06);
   border-radius: 3px;
   overflow: hidden;
   position: relative;
@@ -4803,9 +4862,9 @@ body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .li
   pointer-events: none;
   border-radius: 18px;
   background-image:
-    radial-gradient(520px 360px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(640px 420px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.0) 75%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.0) 55%);
+    radial-gradient(520px 360px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.16) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(640px 420px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.08) 0%, rgba(var(--recess-rgb-lo), 0.0) 75%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.06) 0%, rgba(var(--recess-rgb-hi), 0.0) 55%);
   opacity: 0.34;
   filter: blur(10px) saturate(112%);
   mix-blend-mode: soft-light;
@@ -4818,8 +4877,8 @@ body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .li
   pointer-events: none;
   border-radius: 18px;
   background-image:
-    radial-gradient(520px 340px at 50% 112%, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 70%),
-    radial-gradient(260px 190px at var(--gi-x, 50%) calc(var(--gi-y, 35%) + 10%), rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.0) 72%);
+    radial-gradient(520px 340px at 50% 112%, rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 70%),
+    radial-gradient(260px 190px at var(--gi-x, 50%) calc(var(--gi-y, 35%) + 10%), rgba(var(--recess-rgb-hi), 0.10) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%);
   opacity: 0.26;
   filter: blur(9px);
   mix-blend-mode: multiply;
@@ -4834,20 +4893,20 @@ body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .li
   cursor: pointer;
   transition: filter 160ms var(--easing), opacity 160ms var(--easing);
   filter:
-    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.18))
-    drop-shadow(0 7px 12px rgba(0, 0, 0, 0.07));
+    drop-shadow(0 1px 0 rgba(var(--recess-rgb-hi), 0.18))
+    drop-shadow(0 7px 12px rgb(var(--shadow-rgb) / 0.07));
 }
 
 .analytics-funnel-chart .funnel-stage:hover {
   filter:
-    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.22))
-    drop-shadow(0 10px 16px rgba(0, 0, 0, 0.10));
+    drop-shadow(0 1px 0 rgba(var(--recess-rgb-hi), 0.22))
+    drop-shadow(0 10px 16px rgb(var(--shadow-rgb) / 0.10));
 }
 
 .analytics-funnel-chart .funnel-stage:active {
   filter:
-    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.20))
-    drop-shadow(0 8px 13px rgba(0, 0, 0, 0.09));
+    drop-shadow(0 1px 0 rgba(var(--recess-rgb-hi), 0.20))
+    drop-shadow(0 8px 13px rgb(var(--shadow-rgb) / 0.09));
 }
 
 .analytics-funnel-chart .funnel-stage.is-empty {
@@ -4860,12 +4919,12 @@ body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .li
 
 .analytics-funnel-chart .funnel-stage:focus-visible {
   filter:
-    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.24))
-    drop-shadow(0 12px 18px rgba(0, 0, 0, 0.12));
+    drop-shadow(0 1px 0 rgba(var(--recess-rgb-hi), 0.24))
+    drop-shadow(0 12px 18px rgb(var(--shadow-rgb) / 0.12));
 }
 
 .analytics-funnel-chart .funnel-stage:focus .funnel-stage-fill {
-  stroke: rgba(255, 255, 255, 0.40);
+  stroke: rgba(var(--recess-rgb-hi), 0.40);
   stroke-width: 1.6;
 }
 
@@ -4968,7 +5027,7 @@ body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .li
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.28);
+  background: rgba(var(--recess-rgb-lo), 0.28);
   backdrop-filter: blur(6px) saturate(130%);
   -webkit-backdrop-filter: blur(6px) saturate(130%);
   z-index: 1000;
@@ -4985,8 +5044,8 @@ body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .li
 .chart-detail-content {
   background: var(--overlay-900);
   background-image:
-    radial-gradient(340px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(420px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.0) 74%);
+    radial-gradient(340px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.16) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(420px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.10) 0%, rgba(var(--recess-rgb-lo), 0.0) 74%);
   border: 1px solid var(--metal-edge);
   border-radius: var(--radius-lg);
   padding: 24px;
@@ -4998,7 +5057,7 @@ body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .li
     var(--overlay-shadow),
     inset 0 1px 0 var(--metal-hi),
     inset 0 -1px 0 var(--metal-lo),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    inset 0 0 0 1px rgba(var(--recess-rgb-hi), 0.18);
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
 }
@@ -5232,7 +5291,7 @@ body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .li
 
 .alert-icon:hover {
   border-color: var(--line-600);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--recess-rgb-hi), 0.03);
   box-shadow: none;
   transform: none;
 }
@@ -5254,14 +5313,14 @@ body.screenshot-freeze .line-chart-point[data-screenshot-hover-freeze="1"] ~ .li
   height: 18px;
   padding: 0 5px;
   background: var(--blue-500);
-  color: #ffffff;
+  color: var(--surface-900);
   border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 0.6rem;
   font-weight: 700;
-  border: 2px solid rgba(255, 255, 255, 0.95);
+  border: 2px solid color-mix(in srgb, var(--surface-900) 95%, transparent);
   line-height: 1;
 }
 
@@ -5448,7 +5507,7 @@ body.screenshot-freeze .alert-icon[data-screenshot-hover-freeze="1"] .tooltip {
   top: 8px;
   right: 8px;
   background: var(--good-500);
-  color: #ffffff;
+  color: var(--surface-900);
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 0.52rem;
   font-weight: 600;
@@ -5573,9 +5632,9 @@ body.tinder-mode .viewport {
 body.tinder-mode {
   background: var(--bg-840);
   background-image:
-    radial-gradient(900px 640px at 20% 10%, rgba(255, 255, 255, 0.8) 0%, transparent 60%),
-    radial-gradient(1100px 700px at 75% 0%, rgba(255, 255, 255, 0.65) 0%, transparent 62%),
-    radial-gradient(900px 700px at 50% 100%, rgba(0, 0, 0, 0.04) 0%, transparent 65%);
+    radial-gradient(900px 640px at 20% 10%, rgba(var(--recess-rgb-hi), 0.8) 0%, transparent 60%),
+    radial-gradient(1100px 700px at 75% 0%, rgba(var(--recess-rgb-hi), 0.65) 0%, transparent 62%),
+    radial-gradient(900px 700px at 50% 100%, rgba(var(--recess-rgb-lo), 0.04) 0%, transparent 65%);
   overflow: hidden;
 }
 
@@ -5611,7 +5670,7 @@ body.tinder-mode .tinder-mode-shell {
 }
 
 .tinder-mode-close {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--recess-rgb-hi), 0.03);
   border: 1px solid var(--line-700);
   color: var(--ink-100);
   width: 40px;
@@ -5626,7 +5685,7 @@ body.tinder-mode .tinder-mode-shell {
 }
 
 .tinder-mode-close:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(var(--recess-rgb-hi), 0.05);
   border-color: var(--line-600);
   transform: none;
 }
@@ -5647,7 +5706,7 @@ body.tinder-mode .tinder-mode-shell {
 }
 
 .tinder-control-panel {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(var(--recess-rgb-hi), 0.72);
   border: 1px solid var(--line-700);
   border-radius: 12px;
   padding: 16px;
@@ -5698,7 +5757,7 @@ body.tinder-mode .tinder-mode-shell {
   cursor: grab;
   user-select: none;
   border: 1px solid var(--line-700);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 20px 60px rgb(var(--shadow-rgb) / 0.55);
   transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -5771,18 +5830,18 @@ body.tinder-mode .tinder-mode-shell {
 }
 
 .tinder-action-skip {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--recess-rgb-hi), 0.03);
   color: var(--ink-100);
 }
 
 .tinder-action-skip:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(var(--recess-rgb-hi), 0.05);
   border-color: var(--line-600);
 }
 
 .tinder-action-save {
   background: var(--blue-500);
-  color: #ffffff;
+  color: var(--surface-900);
   border-color: rgba(59, 130, 246, 0.75);
 }
 
@@ -5793,12 +5852,13 @@ body.tinder-mode .tinder-mode-shell {
 
 .tinder-action-promote {
   background: var(--good-500);
-  color: #ffffff;
+  color: var(--surface-900);
   border-color: rgba(34, 197, 94, 0.75);
 }
 
 .tinder-action-promote:hover {
-  background: #16a34a;
+  background: var(--good-500);
+  filter: brightness(0.92);
   transform: none;
 }
 
@@ -5883,7 +5943,7 @@ body.tinder-mode .tinder-mode-shell {
   top: 16px;
   right: 16px;
   background: var(--good-500);
-  color: #ffffff;
+  color: var(--surface-900);
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 0.75rem;
   font-weight: 600;
@@ -6500,9 +6560,9 @@ body.tinder-mode .tinder-mode-shell {
   margin: 0 auto;
   width: min(100%, 880px);
   border: 1px solid var(--line-700);
-  background: #ffffff;
-  color: #0f1419;
-  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.18);
+  background: var(--surface-900);
+  color: var(--ink-100);
+  box-shadow: 0 18px 30px rgb(var(--shadow-rgb) / 0.18);
   padding: 22px 26px;
   display: grid;
   gap: 14px;
@@ -6516,21 +6576,21 @@ body.tinder-mode .tinder-mode-shell {
 .resume-name {
   margin: 0;
   font-size: 1.45rem;
-  color: #0f1419;
+  color: var(--ink-100);
   font-weight: 700;
 }
 
 .resume-role {
   margin: 4px 0 0;
   font-size: 0.84rem;
-  color: #1f2937;
+  color: var(--ink-200);
   font-weight: 600;
 }
 
 .resume-contact {
   margin: 6px 0 0;
   font-size: 0.68rem;
-  color: #374151;
+  color: var(--ink-300);
 }
 
 .resume-section {
@@ -6680,7 +6740,7 @@ body.tinder-mode .tinder-mode-shell {
 .doc-card:hover {
   border-color: var(--line-600);
   background: var(--surface-850);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 8px rgb(var(--shadow-rgb) / 0.05);
 }
 
 .doc-card.active {
@@ -6913,7 +6973,7 @@ body.tinder-mode .tinder-mode-shell {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(0, 0, 0, 0.36);
+  background: rgba(var(--recess-rgb-lo), 0.36);
   backdrop-filter: blur(6px) saturate(130%);
   display: flex;
   align-items: flex-start;
@@ -6934,15 +6994,15 @@ body.tinder-mode .tinder-mode-shell {
   max-width: 600px;
   background: var(--overlay-900);
   background-image:
-    radial-gradient(340px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.0) 66%),
-    radial-gradient(420px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.0) 74%);
+    radial-gradient(340px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.58) 0%, rgba(var(--recess-rgb-hi), 0.0) 66%),
+    radial-gradient(420px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.10) 0%, rgba(var(--recess-rgb-lo), 0.0) 74%);
   border: 1px solid var(--metal-edge);
   border-radius: var(--radius-lg);
   box-shadow:
     var(--overlay-shadow),
     inset 0 1px 0 var(--metal-hi),
     inset 0 -1px 0 var(--metal-lo),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    inset 0 0 0 1px rgba(var(--recess-rgb-hi), 0.18);
   display: flex;
   flex-direction: column;
   max-height: 70vh;
@@ -7069,7 +7129,7 @@ button:disabled,
 .btn-ripple {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(var(--recess-rgb-hi), 0.6);
   transform: scale(0);
   animation: ripple-effect 600ms ease-out;
   pointer-events: none;
@@ -7227,7 +7287,7 @@ button:disabled,
 
 .card:hover {
   border-color: var(--line-600);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 25px -5px rgb(var(--shadow-rgb) / 0.08);
   transform: translateY(-2px);
 }
 
@@ -7346,15 +7406,15 @@ a:focus-visible {
   position: fixed;
   background: var(--overlay-900);
   background-image:
-    radial-gradient(260px 210px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.60) 0%, rgba(255, 255, 255, 0.0) 66%),
-    radial-gradient(320px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.0) 74%);
+    radial-gradient(260px 210px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.60) 0%, rgba(var(--recess-rgb-hi), 0.0) 66%),
+    radial-gradient(320px 260px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.08) 0%, rgba(var(--recess-rgb-lo), 0.0) 74%);
   border: 1px solid var(--metal-edge);
   border-radius: var(--radius-lg);
   box-shadow:
     var(--overlay-shadow),
     inset 0 1px 0 var(--metal-hi),
     inset 0 -1px 0 var(--metal-lo),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    inset 0 0 0 1px rgba(var(--recess-rgb-hi), 0.18);
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   z-index: 10000;
@@ -7430,35 +7490,35 @@ a:focus-visible {
   transition: all var(--transition-base) var(--easing);
   cursor: pointer;
   position: relative;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.07);
+  box-shadow: 0 2px 6px rgb(var(--shadow-rgb) / 0.07);
 }
 
 .analytics-bar::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, transparent 50%);
+  background: linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.3) 0%, transparent 50%);
   border-radius: 3px 3px 0 0;
   pointer-events: none;
 }
 
 .analytics-bar:hover {
   transform: translateY(-2px);
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.11);
+  box-shadow: 0 5px 14px rgb(var(--shadow-rgb) / 0.11);
 }
 
 /* Progress Bars with Gradient */
 .progress-bar-bg {
   background: linear-gradient(90deg, rgba(9, 105, 218, 0.08) 0%, rgba(9, 105, 218, 0.04) 100%);
   border-radius: 3px;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow: inset 0 1px 3px rgb(var(--shadow-rgb) / 0.04);
 }
 
 .progress-bar-fill {
-  background: linear-gradient(90deg, #0969da 0%, #0ea5e9 100%);
+  background: linear-gradient(90deg, var(--blue-600) 0%, var(--blue-400) 100%);
   transition: width var(--transition-base) var(--easing);
   border-radius: 3px;
-  box-shadow: 0 2px 6px rgba(9, 105, 218, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+  box-shadow: 0 2px 6px rgba(9, 105, 218, 0.25), inset 0 1px 2px rgba(var(--recess-rgb-hi), 0.4);
   position: relative;
 }
 
@@ -7466,7 +7526,7 @@ a:focus-visible {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 50%);
+  background: linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.4) 0%, rgba(var(--recess-rgb-hi), 0) 50%);
   border-radius: 3px;
 }
 
@@ -7487,11 +7547,11 @@ a:focus-visible {
 svg path[data-label] {
   transition: all var(--transition-base) var(--easing);
   cursor: pointer;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.07));
+  filter: drop-shadow(0 1px 3px rgb(var(--shadow-rgb) / 0.07));
 }
 
 svg path[data-label]:hover {
-  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.13));
+  filter: drop-shadow(0 3px 10px rgb(var(--shadow-rgb) / 0.13));
   transform-origin: 70px 70px;
   transform: scale(1.03);
 }
@@ -7584,12 +7644,12 @@ svg path[data-label]:hover {
   overflow: hidden;
   background-color: rgba(226, 232, 240, 0.85);
   background-image:
-    radial-gradient(120px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(180px 130px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.0) 72%);
+    radial-gradient(120px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.65) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(180px 130px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.10) 0%, rgba(var(--recess-rgb-lo), 0.0) 72%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.06),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.85),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.06),
+    inset 0 0 0 1px rgba(var(--recess-rgb-lo), 0.06);
 }
 
 .analytics-progress-chart .progress-fill {
@@ -7597,12 +7657,12 @@ svg path[data-label]:hover {
   border-radius: inherit;
   background-color: rgba(9, 105, 218, 1);
   background-image:
-    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 72%),
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.28) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%),
     linear-gradient(90deg, rgba(9, 105, 218, 0.98) 0%, rgba(14, 165, 233, 0.98) 100%);
   box-shadow:
     0 10px 18px rgba(9, 105, 218, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.40),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.14);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.40),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.14);
   transition: width 1000ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -7652,9 +7712,9 @@ svg path[data-label]:hover {
   border-top: 1px solid var(--line-700);
   background: var(--line-700);
   background-image:
-    radial-gradient(420px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(520px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 78%);
-  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.85), 0 -4px 12px rgba(0, 0, 0, 0.06);
+    radial-gradient(420px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.16) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(520px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%);
+  box-shadow: 0 -1px 0 rgba(var(--recess-rgb-hi), 0.85), 0 -4px 12px rgb(var(--shadow-rgb) / 0.06);
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
   overflow: visible;
@@ -7678,14 +7738,14 @@ body.page-dashboard .status-bar {
   height: 100%;
   background: var(--surface-900);
   background-image:
-    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 68%),
-    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.045) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--surface-900) 20%, transparent) 0%, transparent 68%),
+    radial-gradient(260px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 56%, transparent) 0%, transparent 76%);
   color: var(--ink-500);
   white-space: nowrap;
   line-height: 1;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+    inset 0 1px 0 color-mix(in srgb, var(--surface-900) 55%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 50%, transparent);
 }
 
 /* Status bar: grouped sections */
@@ -7714,8 +7774,8 @@ body.page-dashboard .status-bar {
   height: 16px;
   background: var(--line-700);
   background-image:
-    radial-gradient(36px 24px at var(--gi-x, 50%) var(--gi-y, 50%), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(42px 28px at var(--gi-xi, 50%) var(--gi-yi, 50%), rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.0) 72%);
+    radial-gradient(36px 24px at var(--gi-x, 50%) var(--gi-y, 50%), rgba(var(--recess-rgb-hi), 0.22) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(42px 28px at var(--gi-xi, 50%) var(--gi-yi, 50%), rgba(var(--recess-rgb-lo), 0.10) 0%, rgba(var(--recess-rgb-lo), 0.0) 72%);
   opacity: 1;
 }
 
@@ -7735,6 +7795,104 @@ body.page-dashboard .status-bar {
 }
 
 /* ==================== Debug Mode (layout inspection) ==================== */
+
+/* ==================== Dev Theme Overlay (token-based OKLCH palette) ==================== */
+
+/* The theme system operates ONLY via CSS custom property rebinding.
+   No CSS filter is applied to rendered surfaces.
+   body.dev-theme-on signals that inline token overrides are active. */
+
+.dev-theme-overlay {
+  position: fixed;
+  top: calc(var(--topbar-h) + 10px);
+  right: 10px;
+  z-index: 30000;
+  width: min(360px, calc(100vw - 20px));
+  display: none;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line-700);
+  border-radius: var(--radius-md);
+  background: var(--surface-900);
+  background-image:
+    radial-gradient(420px 260px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.16) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(520px 320px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%);
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.24);
+  color: var(--ink-200);
+}
+
+.dev-theme-overlay.is-open {
+  display: grid;
+}
+
+.dev-theme-head {
+  display: grid;
+  gap: 2px;
+}
+
+.dev-theme-title {
+  font-weight: 760;
+  letter-spacing: 0.2px;
+}
+
+.dev-theme-sub {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-400);
+}
+
+.dev-theme-body {
+  display: grid;
+  gap: 10px;
+}
+
+.dev-theme-row {
+  display: grid;
+  gap: 6px;
+}
+
+.dev-theme-row-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dev-theme-row-label {
+  font-family: var(--font-mono);
+  font-size: 0.70rem;
+  letter-spacing: 0.02em;
+  color: var(--ink-300);
+}
+
+.dev-theme-row-value {
+  font-family: var(--font-mono);
+  font-size: 0.70rem;
+  color: var(--ink-400);
+}
+
+.dev-theme-overlay input[type='range'] {
+  width: 100%;
+  accent-color: var(--blue-500);
+}
+
+.dev-theme-overlay input[type='color'].dev-theme-color {
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line-700);
+  border-radius: var(--radius-md);
+  background: transparent;
+}
+
+.dev-theme-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 
 body.debug-mode [data-debug-label] {
   outline: 1px dashed var(--blue-500);
@@ -7764,7 +7922,8 @@ body.debug-mode [data-debug-kind="chart"] {
 /* Debug buttons in header */
 .top-actions .btn.debug-toggle.is-on {
   border-color: var(--metal-edge);
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: rgba(var(--recess-rgb-lo), 0.04);
+  background-color: color-mix(in srgb, var(--metal-lo) 38%, transparent);
 }
 
 .top-actions .btn.debug-copy[disabled] {
@@ -7774,10 +7933,10 @@ body.debug-mode [data-debug-kind="chart"] {
 
 .status-bar .sb-action-btn:hover {
   border-color: var(--metal-edge);
-  background-color: rgba(0, 0, 0, 0.03);
+  background-color: rgba(var(--recess-rgb-lo), 0.03);
   background-image:
-    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.28) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
   color: var(--ink-200);
 }
 
@@ -7800,8 +7959,8 @@ body.debug-mode [data-debug-kind="chart"] {
   max-width: 680px;
   /* Calm interior; keep GI on the rim, not as a big wash behind text */
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 72%),
-    radial-gradient(520px 340px at 50% 115%, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.0) 70%);
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.20) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%),
+    radial-gradient(520px 340px at 50% 115%, rgba(var(--recess-rgb-lo), 0.04) 0%, rgba(var(--recess-rgb-lo), 0.0) 70%);
 }
 
 .status-bar #next-steps-dropdown .card-list,
@@ -7830,14 +7989,14 @@ body.debug-mode [data-debug-kind="chart"] {
 .status-bar #next-steps-dropdown .card-item:hover,
 .status-bar #alerts-dropdown .card:hover {
   border-color: transparent;
-  background: rgba(0, 0, 0, 0.03);
+  background: rgba(var(--recess-rgb-lo), 0.03);
   box-shadow: none;
   transform: none;
 }
 
 .status-bar #next-steps-dropdown .card-item:active,
 .status-bar #alerts-dropdown .card:active {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(var(--recess-rgb-lo), 0.05);
 }
 
 /* Next Steps list text sizing (more like table rows) */
@@ -7913,8 +8072,8 @@ body.debug-mode [data-debug-kind="chart"] {
   max-width: 680px;
   /* Table dropdowns need a calm interior; keep GI on the rim, not as a big wash behind columns */
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 72%),
-    radial-gradient(520px 340px at 50% 115%, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.0) 70%);
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.20) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%),
+    radial-gradient(520px 340px at 50% 115%, rgba(var(--recess-rgb-lo), 0.04) 0%, rgba(var(--recess-rgb-lo), 0.0) 70%);
 }
 
 .status-bar .sb-table-head {
@@ -7925,10 +8084,10 @@ body.debug-mode [data-debug-kind="chart"] {
   letter-spacing: 0.2px;
   background: var(--overlay-900);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.0) 70%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.0) 78%);
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.24) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-lo), 0.04) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.26);
 }
 
 .status-bar .sb-table {
@@ -7951,12 +8110,12 @@ body.debug-mode [data-debug-kind="chart"] {
   background: var(--overlay-900);
   /* Keep headers crisp: GI radials tend to look muddy in tight columns */
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 68%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.055) 0%, rgba(0, 0, 0, 0.0) 78%);
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.18) 0%, rgba(var(--recess-rgb-hi), 0.0) 68%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-lo), 0.055) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%);
   border-bottom: 1px solid var(--line-700);
   border-right: 1px solid var(--line-700);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.20);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.20);
 }
 
 .status-bar .sb-table thead th:first-child {
@@ -7975,7 +8134,7 @@ body.debug-mode [data-debug-kind="chart"] {
 
 .status-bar .sb-table tbody td {
   padding: 8px 12px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  border-bottom: 1px solid rgba(var(--recess-rgb-lo), 0.04);
   color: var(--ink-200);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -8017,11 +8176,11 @@ body.debug-mode [data-debug-kind="chart"] {
 }
 
 .status-bar .sb-table tbody tr:hover td {
-  background: rgba(0, 0, 0, 0.03);
+  background: rgba(var(--recess-rgb-lo), 0.03);
 }
 
 .status-bar .sb-table tbody tr:active td {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(var(--recess-rgb-lo), 0.05);
 }
 
 /* Status bar: neumorphic GI alert icons */
@@ -8034,14 +8193,14 @@ body.debug-mode [data-debug-kind="chart"] {
   border: 1px solid transparent;
   background: var(--surface-900);
   background-image:
-    radial-gradient(120px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.0) 62%),
-    radial-gradient(170px 120px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.065) 0%, rgba(0, 0, 0, 0.0) 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 58%);
+    radial-gradient(120px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.34) 0%, rgba(var(--recess-rgb-hi), 0.0) 62%),
+    radial-gradient(170px 120px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.065) 0%, rgba(var(--recess-rgb-lo), 0.0) 70%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.22) 0%, rgba(var(--recess-rgb-hi), 0.0) 58%);
   box-shadow:
     inset 0 1px 0 var(--metal-hi),
     inset 0 -1px 0 var(--metal-lo),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.24),
-    0 1px 0 rgba(0, 0, 0, 0.02);
+    inset 0 0 0 1px rgba(var(--recess-rgb-hi), 0.24),
+    0 1px 0 rgba(var(--recess-rgb-lo), 0.02);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -8061,8 +8220,8 @@ body.debug-mode [data-debug-kind="chart"] {
   pointer-events: none;
   padding: 1px;
   background-image:
-    radial-gradient(90px 60px at var(--gi-x, 50%) var(--gi-y, 28%), rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.0) 62%),
-    radial-gradient(120px 90px at var(--gi-xi, 50%) var(--gi-yi, 70%), rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.0) 72%),
+    radial-gradient(90px 60px at var(--gi-x, 50%) var(--gi-y, 28%), rgba(var(--recess-rgb-hi), 0.62) 0%, rgba(var(--recess-rgb-hi), 0.0) 62%),
+    radial-gradient(120px 90px at var(--gi-xi, 50%) var(--gi-yi, 70%), rgba(var(--recess-rgb-lo), 0.18) 0%, rgba(var(--recess-rgb-lo), 0.0) 72%),
     linear-gradient(180deg, var(--metal-edge-strong), var(--metal-edge));
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
@@ -8073,7 +8232,7 @@ body.debug-mode [data-debug-kind="chart"] {
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+    inset 0 0 0 1px rgba(var(--recess-rgb-hi), 0.10);
   opacity: 0.70;
 }
 
@@ -8084,9 +8243,9 @@ body.debug-mode [data-debug-kind="chart"] {
   border-radius: inherit;
   pointer-events: none;
   background-image:
-    radial-gradient(90px 60px at var(--gi-x, 50%) var(--gi-y, 28%), rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.0) 58%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 52%),
-    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.018) 0px, rgba(0, 0, 0, 0.018) 1px, rgba(0,  0, 0, 0.0) 2px, rgba(0, 0, 0, 0.0) 4px);
+    radial-gradient(90px 60px at var(--gi-x, 50%) var(--gi-y, 28%), rgba(var(--recess-rgb-hi), 0.55) 0%, rgba(var(--recess-rgb-hi), 0.0) 58%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.18) 0%, rgba(var(--recess-rgb-hi), 0.0) 52%),
+    repeating-linear-gradient(45deg, rgba(var(--recess-rgb-lo), 0.018) 0px, rgba(var(--recess-rgb-lo), 0.018) 1px, rgba(var(--recess-rgb-lo), 0.0) 2px, rgba(var(--recess-rgb-lo), 0.0) 4px);
   opacity: 0.45;
 }
 
@@ -8105,9 +8264,9 @@ body.debug-mode [data-debug-kind="chart"] {
 .status-bar .sb-neo-icon:active {
   background: var(--surface-850);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.78),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.09),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.78),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.09),
+    inset 0 0 0 1px rgba(var(--recess-rgb-hi), 0.16);
 }
 
 .status-bar .sb-neo-icon:focus-visible {
@@ -8236,9 +8395,9 @@ body.debug-mode [data-debug-kind="chart"] {
   pointer-events: none;
   transform: translate(0, 0);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.70),
-    0 2px 0 rgba(0, 0, 0, 0.03),
-    0 10px 18px rgba(0, 0, 0, 0.10);
+    inset 0 1px 0 var(--metal-hi),
+    0 2px 0 color-mix(in srgb, var(--metal-lo) 38%, transparent),
+    0 10px 18px color-mix(in srgb, var(--metal-lo) 100%, transparent);
 }
 
 /* Status bar dropdowns should open above the bar */
@@ -8283,11 +8442,11 @@ body.debug-mode [data-debug-kind="chart"] {
 
 /* ===== Status-Language Rollout (Dashboard) ===== */
 body.page-dashboard {
-  --sb-shell-grad-hi: radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 68%);
-  --sb-shell-grad-lo: radial-gradient(300px 200px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.045) 0%, rgba(0, 0, 0, 0.0) 76%);
+  --sb-shell-grad-hi: radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--metal-hi) 28%, transparent) 0%, transparent 68%);
+  --sb-shell-grad-lo: radial-gradient(300px 200px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 56%, transparent) 0%, transparent 76%);
   --sb-shell-inset:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 79%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 50%, transparent);
 }
 
 body.page-dashboard .page-headline {
@@ -8305,8 +8464,8 @@ body.page-dashboard .dash-top-grid {
   border-radius: var(--radius-md);
   background: var(--line-700);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.50),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 72%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
 }
 
 body.page-dashboard .dash-top-grid > .dash-card.surface {
@@ -8365,12 +8524,12 @@ body.page-dashboard .dash-card .dash-card-head {
   border-bottom: 1px solid var(--line-700);
   background: var(--surface-900);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--metal-hi) 26%, transparent) 0%, transparent 72%),
     var(--sb-shell-grad-hi),
     var(--sb-shell-grad-lo);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.50),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 72%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 38%, transparent);
 }
 
 body.page-dashboard .dash-kpi-strip {
@@ -8439,17 +8598,17 @@ body.page-dashboard .dash-card .btn:not(.btn.primary):hover,
 body.page-dashboard .dash-card .toggle-btn:not(.active):hover,
 body.page-dashboard .dash-time-btn:hover {
   border-color: var(--metal-edge);
-  background-color: rgba(0, 0, 0, 0.03);
+  background-color: color-mix(in srgb, var(--metal-lo) 38%, transparent);
   background-image:
-    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--metal-hi) 40%, transparent) 0%, transparent 70%),
+    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 75%, transparent) 0%, transparent 76%);
   color: var(--ink-200);
 }
 
 body.page-dashboard .dash-card .btn:not(.btn.primary):active,
 body.page-dashboard .dash-card .toggle-btn:not(.active):active,
 body.page-dashboard .dash-time-btn:active {
-  background-color: rgba(0, 0, 0, 0.05);
+  background-color: color-mix(in srgb, var(--metal-lo) 62%, transparent);
 }
 
 body.page-dashboard .dash-time-controls {
@@ -8460,8 +8619,8 @@ body.page-dashboard .dash-time-controls {
   background: var(--line-700);
   background-image: none;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.50),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 72%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
 }
 
 body.page-dashboard .dash-time-label,
@@ -8493,7 +8652,7 @@ body.page-dashboard .dash-time-btn {
 
 body.page-dashboard .dash-pipeconv-left {
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.015) 54%, rgba(255, 255, 255, 0.0) 100%),
+    linear-gradient(90deg, color-mix(in srgb, var(--metal-lo) 50%, transparent) 0%, color-mix(in srgb, var(--metal-lo) 19%, transparent) 54%, transparent 100%),
     var(--surface-900);
 }
 
@@ -8511,11 +8670,11 @@ body.page-dashboard .dash-pipeconv-row {
 
 /* ===== Status-Language Rollout (Global App Shell) ===== */
 .app-shell {
-  --shell-seg-hi: radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 68%);
-  --shell-seg-lo: radial-gradient(300px 200px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.045) 0%, rgba(0, 0, 0, 0.0) 76%);
+  --shell-seg-hi: radial-gradient(240px 160px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--metal-hi) 28%, transparent) 0%, transparent 68%);
+  --shell-seg-lo: radial-gradient(300px 200px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 56%, transparent) 0%, transparent 76%);
   --shell-seg-inset:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+    inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 79%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 50%, transparent);
 }
 
 .app-shell .page-headline {
@@ -8523,7 +8682,7 @@ body.page-dashboard .dash-pipeconv-row {
   border-bottom: 1px solid var(--line-700);
   background: var(--line-700);
   background-image: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--metal-hi) 100%, transparent);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -8577,12 +8736,12 @@ body.page-dashboard .dash-pipeconv-row {
   border-bottom: 1px solid var(--line-700);
   background: var(--surface-900);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 72%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.18) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%),
     var(--shell-seg-hi),
     var(--shell-seg-lo);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.50),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.50),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.03);
 }
 
 .app-shell main .panel-title,
@@ -8697,10 +8856,10 @@ body.page-dashboard .dash-pipeconv-row {
 .app-shell main .workflow-node:hover,
 .app-shell main .stage-column:hover {
   border-color: var(--metal-edge);
-  background-color: rgba(0, 0, 0, 0.03);
+  background-color: rgba(var(--recess-rgb-lo), 0.03);
   background-image:
-    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.28) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
   color: var(--ink-200);
   transform: none;
   box-shadow: var(--shell-seg-inset);
@@ -8710,7 +8869,7 @@ body.page-dashboard .dash-pipeconv-row {
 .app-shell main .toggle-btn:not(.active):active,
 .app-shell main .docs-categories .toggle-btn:active,
 .app-shell main .settings-tab:active {
-  background-color: rgba(0, 0, 0, 0.05);
+  background-color: rgba(var(--recess-rgb-lo), 0.05);
 }
 
 .app-shell main .toggle-btn.active,
@@ -8777,8 +8936,8 @@ body.page-dashboard .dash-pipeconv-row {
 .app-shell main .app-grid-header {
   background: var(--overlay-900);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 68%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.055) 0%, rgba(0, 0, 0, 0.0) 78%);
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.18) 0%, rgba(var(--recess-rgb-hi), 0.0) 68%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-lo), 0.055) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%);
 }
 
 .app-shell main .app-grid-row {
@@ -8794,11 +8953,16 @@ body.page-dashboard {
   --dash-space-4: 10px;
   --dash-space-5: 12px;
   --dash-space-6: 14px;
-  --dash-shell-hi: radial-gradient(220px 140px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.0) 68%);
-  --dash-shell-lo: radial-gradient(280px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.045) 0%, rgba(0, 0, 0, 0.0) 76%);
+  --dash-shell-hi: radial-gradient(220px 140px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.20) 0%, rgba(var(--recess-rgb-hi), 0.0) 68%);
+  --dash-shell-hi: radial-gradient(220px 140px at var(--gi-x, 50%) var(--gi-y, 35%), color-mix(in srgb, var(--surface-900) 20%, transparent) 0%, transparent 68%);
+  --dash-shell-lo: radial-gradient(280px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.045) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
+  --dash-shell-lo: radial-gradient(280px 180px at var(--gi-xi, 50%) var(--gi-yi, 65%), color-mix(in srgb, var(--metal-lo) 56%, transparent) 0%, transparent 76%);
   --dash-shell-inset:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.55),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.04);
+  --dash-shell-inset:
+    inset 0 1px 0 color-mix(in srgb, var(--surface-900) 55%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 50%, transparent);
 }
 
 body.page-dashboard .page-headline {
@@ -8807,7 +8971,8 @@ body.page-dashboard .page-headline {
   border-bottom: 1px solid var(--line-700);
   background: var(--line-700);
   background-image: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.85);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-900) 85%, transparent);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -8918,8 +9083,11 @@ body.page-dashboard .dash-top-grid {
   border-radius: var(--radius-md);
   background: var(--line-700);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.50),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.50),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.05);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--surface-900) 50%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 62%, transparent);
   overflow: hidden;
 }
 
@@ -8949,12 +9117,19 @@ body.page-dashboard .dash-card .dash-card-head {
   border-bottom: 1px solid var(--line-700);
   background: var(--surface-900);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 72%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.18) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%),
+    var(--dash-shell-hi),
+    var(--dash-shell-lo);
+  background-image:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-900) 18%, transparent) 0%, transparent 72%),
     var(--dash-shell-hi),
     var(--dash-shell-lo);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.50),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.50),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.03);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--surface-900) 50%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--metal-lo) 38%, transparent);
   gap: var(--dash-space-3);
 }
 
@@ -9093,8 +9268,8 @@ body.page-dashboard .dash-chart-head {
   border-bottom: 1px solid var(--line-700);
   background: var(--overlay-900);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 68%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.055) 0%, rgba(0, 0, 0, 0.0) 78%);
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.18) 0%, rgba(var(--recess-rgb-hi), 0.0) 68%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-lo), 0.055) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%);
 }
 
 body.page-dashboard .dash-subhead-label {
@@ -9216,13 +9391,13 @@ body.page-dashboard .dash-legend-dot {
   width: 7px;
   height: 7px;
   border-radius: 2px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--metal-lo);
 }
 
-body.page-dashboard .dash-legend-dot.dot-blue { background: #0a84ff; }
-body.page-dashboard .dash-legend-dot.dot-cyan { background: #27b4d3; }
-body.page-dashboard .dash-legend-dot.dot-purple { background: #34c759; }
-body.page-dashboard .dash-legend-dot.dot-ink { background: #5f6775; }
+body.page-dashboard .dash-legend-dot.dot-blue { background: var(--blue-500); }
+body.page-dashboard .dash-legend-dot.dot-cyan { background: var(--cyan-500); }
+body.page-dashboard .dash-legend-dot.dot-purple { background: var(--good-500); }
+body.page-dashboard .dash-legend-dot.dot-ink { background: var(--chip-neutral); }
 
 body.page-dashboard .dash-perf-foot {
   margin-top: 0;
@@ -9314,18 +9489,18 @@ body.page-dashboard .dash-mini-funnel {
   border: 1px solid var(--line-700);
   border-radius: 8px;
   background:
-    radial-gradient(220px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.0) 72%),
-    radial-gradient(280px 170px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 78%),
+    radial-gradient(220px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.11) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%),
+    radial-gradient(280px 170px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.05) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%),
     var(--surface-900);
   background-image:
-    radial-gradient(220px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.0) 72%),
-    radial-gradient(280px 170px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 78%),
+    radial-gradient(220px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.11) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%),
+    radial-gradient(280px 170px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.05) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%),
     var(--dash-shell-hi),
     var(--dash-shell-lo);
   box-shadow:
     var(--dash-shell-inset),
-    inset 0 8px 12px rgba(0, 0, 0, 0.07),
-    inset 0 -7px 10px rgba(255, 255, 255, 0.04);
+    inset 0 8px 12px rgba(var(--recess-rgb-lo), 0.07),
+    inset 0 -7px 10px rgba(var(--recess-rgb-hi), 0.04);
   display: grid;
   justify-items: center;
   gap: 6px;
@@ -9337,11 +9512,11 @@ body.page-dashboard .dash-mini-funnel::before {
   inset: 5px;
   border-radius: 6px;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.10) 100%);
-  border: 1px solid rgba(0, 0, 0, 0.16);
+  background: linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.03) 0%, rgba(var(--recess-rgb-lo), 0.10) 100%);
+  border: 1px solid rgba(var(--recess-rgb-lo), 0.16);
   box-shadow:
-    inset 0 2px 3px rgba(0, 0, 0, 0.16),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+    inset 0 2px 3px rgba(var(--recess-rgb-lo), 0.16),
+    inset 0 -1px 0 rgba(var(--recess-rgb-hi), 0.07);
   z-index: 0;
 }
 
@@ -9351,8 +9526,8 @@ body.page-dashboard .dash-mini-funnel::after {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.0) 36%, rgba(0, 0, 0, 0.03) 100%),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.01) 0 1px, rgba(255, 255, 255, 0) 1px 9px);
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.09) 0%, rgba(var(--recess-rgb-hi), 0.0) 36%, rgba(var(--recess-rgb-lo), 0.03) 100%),
+    repeating-linear-gradient(135deg, rgba(var(--recess-rgb-hi), 0.01) 0 1px, rgba(var(--recess-rgb-hi), 0) 1px 9px);
   mix-blend-mode: soft-light;
   opacity: 0.12;
   z-index: 1;
@@ -9385,14 +9560,14 @@ body.page-dashboard .dash-mini-funnel-stage {
   background-color: rgba(var(--stage-rgb), 0.07);
   background-image:
     linear-gradient(90deg, rgba(165, 178, 198, 0.13) 0 calc(var(--prev-ratio, 0) * 100%), rgba(165, 178, 198, 0.0) calc(var(--prev-ratio, 0) * 100%)),
-    radial-gradient(120px 40px at var(--gi-x, 50%) 22%, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 76%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 20%, rgba(255, 255, 255, 0) 42%),
-    linear-gradient(102deg, rgba(var(--stage-rgb), 0.24) 0%, rgba(var(--stage-rgb), 0.14) 54%, rgba(var(--stage-rgb), 0.06) 76%, rgba(255, 255, 255, 0.03) 100%),
+    radial-gradient(120px 40px at var(--gi-x, 50%) 22%, rgba(var(--recess-rgb-hi), 0.08) 0%, rgba(var(--recess-rgb-hi), 0) 76%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.10) 0%, rgba(var(--recess-rgb-hi), 0.02) 20%, rgba(var(--recess-rgb-hi), 0) 42%),
+    linear-gradient(102deg, rgba(var(--stage-rgb), 0.24) 0%, rgba(var(--stage-rgb), 0.14) 54%, rgba(var(--stage-rgb), 0.06) 76%, rgba(var(--recess-rgb-hi), 0.03) 100%),
     linear-gradient(180deg, rgba(8, 12, 20, 0.22) 0%, rgba(5, 8, 14, 0.34) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.32),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.14),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.32),
+    inset 0 0 0 1px rgba(var(--recess-rgb-lo), 0.14);
   transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 150ms ease;
 }
 
@@ -9439,8 +9614,8 @@ body.page-dashboard .dash-mini-funnel-stage::after {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(126% 95% at 50% 118%, rgba(0, 0, 0, 0.20) 0%, rgba(0, 0, 0, 0) 62%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0) 62%, rgba(0, 0, 0, 0.10) 100%);
+    radial-gradient(126% 95% at 50% 118%, rgba(var(--recess-rgb-lo), 0.20) 0%, rgba(var(--recess-rgb-lo), 0) 62%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0) 62%, rgba(var(--recess-rgb-lo), 0.10) 100%);
   mix-blend-mode: multiply;
   opacity: 0.20;
   z-index: 0;
@@ -9494,7 +9669,7 @@ body.page-dashboard .dash-mini-funnel-val {
   flex: 0 0 auto;
   color: rgba(250, 252, 255, 0.98);
   text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.24),
+    0 1px 0 rgba(var(--recess-rgb-hi), 0.24),
     0 1px 2px rgba(10, 14, 22, 0.35);
 }
 
@@ -9504,7 +9679,7 @@ body.page-dashboard .dash-mini-funnel-conv {
   height: 14px;
   padding: 0 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(var(--recess-rgb-hi), 0.10);
   font-family: var(--font-mono);
   font-size: 0.58rem;
   letter-spacing: 0.01em;
@@ -9514,8 +9689,8 @@ body.page-dashboard .dash-mini-funnel-conv {
 body.page-dashboard .dash-mini-funnel-stage.is-bottleneck {
   box-shadow:
     inset 0 0 0 1px rgba(255, 149, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.14),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.32),
     0 0 0 1px rgba(255, 149, 0, 0.18);
 }
 
@@ -9524,7 +9699,7 @@ body.page-dashboard .dash-mini-funnel-note {
   padding: 6px 8px;
   border-radius: 6px;
   border: 1px solid rgba(106, 118, 138, 0.28);
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(var(--recess-rgb-hi), 0.10);
   font-family: var(--font-mono);
   font-size: 0.62rem;
   line-height: 1.35;
@@ -9713,10 +9888,10 @@ body.page-dashboard #match-action-cta {
 
 body.page-dashboard #match-action-cta:hover {
   border-color: var(--metal-edge);
-  background-color: rgba(0, 0, 0, 0.03);
+  background-color: rgba(var(--recess-rgb-lo), 0.03);
   background-image:
-    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.0) 76%);
+    radial-gradient(140px 90px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.28) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(200px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%);
   color: var(--ink-200);
 }
 
@@ -9785,14 +9960,14 @@ body.page-dashboard #match-action-cta:hover {
 /* ===== Dashboard Cohesion Pass: Unified Shell Language ===== */
 body.page-dashboard {
   --dash-coh-border: rgba(106, 118, 138, 0.52);
-  --dash-coh-edge-hi: rgba(255, 255, 255, 0.54);
+  --dash-coh-edge-hi: rgba(var(--recess-rgb-hi), 0.54);
   --dash-coh-edge-lo: rgba(18, 24, 34, 0.20);
-  --dash-coh-shell-hi: radial-gradient(220px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.0) 72%);
-  --dash-coh-shell-lo: radial-gradient(280px 170px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.0) 78%);
+  --dash-coh-shell-hi: radial-gradient(220px 130px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.14) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%);
+  --dash-coh-shell-lo: radial-gradient(280px 170px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.05) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%);
   --dash-coh-inset:
     inset 0 1px 0 var(--dash-coh-edge-hi),
     inset 0 -1px 0 var(--dash-coh-edge-lo),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    inset 0 0 0 1px rgba(var(--recess-rgb-hi), 0.05);
 }
 
 body.page-dashboard .dash-top-grid {
@@ -9822,17 +9997,17 @@ body.page-dashboard .dash-card .dash-card-head {
   border-bottom: 1px solid rgba(107, 119, 138, 0.44);
   background: var(--surface-900);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.0) 72%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.14) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%),
     var(--dash-coh-shell-hi),
     var(--dash-coh-shell-lo);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.44),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.44),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.03);
 }
 
 body.page-dashboard .dash-card-controls {
   border: 1px solid rgba(107, 119, 138, 0.48);
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(var(--recess-rgb-hi), 0.16);
 }
 
 body.page-dashboard .dash-card-controls > .dash-pill {
@@ -9866,7 +10041,7 @@ body.page-dashboard .dash-chart-head {
   border-bottom: 1px solid rgba(107, 119, 138, 0.42);
   background: var(--surface-900);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.0) 72%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.12) 0%, rgba(var(--recess-rgb-hi), 0.0) 72%),
     var(--dash-coh-shell-hi),
     var(--dash-coh-shell-lo);
 }
@@ -9913,7 +10088,7 @@ body.page-dashboard .dash-perf-chartwrap {
 
 body.page-dashboard .dash-legend-item {
   border: 1px solid rgba(107, 119, 138, 0.44);
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(var(--recess-rgb-hi), 0.14);
 }
 
 body.page-dashboard .dash-mini-chip {
@@ -9935,7 +10110,7 @@ body.page-dashboard .dash-top-grid {
 body.page-dashboard .dash-top-grid > .dash-card.surface {
   border: 1px solid rgba(106, 118, 138, 0.46);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.45),
     inset 0 -1px 0 rgba(18, 24, 34, 0.16);
 }
 
@@ -9976,7 +10151,7 @@ body.page-dashboard .dash-mini-chip,
 body.page-dashboard .dash-legend-item {
   border: 0;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.30),
     inset 0 -1px 0 rgba(18, 24, 34, 0.11);
 }
 
@@ -10013,10 +10188,10 @@ body.page-dashboard .dash-mini-funnel::before {
   clip-path: polygon(7% 0, 100% 8%, 92% 100%, 1% 100%, 0 16%);
   border: 1px solid rgba(178, 191, 211, 0.46);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(242, 247, 255, 0.18) 34%, rgba(184, 197, 216, 0.20) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.44) 0%, rgba(242, 247, 255, 0.18) 34%, rgba(184, 197, 216, 0.20) 100%),
     linear-gradient(90deg, rgba(218, 226, 238, 0.58) 0%, rgba(194, 206, 223, 0.40) 58%, rgba(170, 184, 206, 0.34) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.56),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.56),
     inset 0 -1px 0 rgba(92, 108, 132, 0.14),
     0 1px 3px rgba(10, 15, 24, 0.12);
 }
@@ -10032,7 +10207,7 @@ body.page-dashboard .dash-mini-funnel::after {
   z-index: 0;
   clip-path: polygon(7% 0, 100% 8%, 92% 100%, 1% 100%, 0 16%);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 44%, rgba(133, 148, 170, 0.12) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.18) 0%, rgba(var(--recess-rgb-hi), 0.0) 44%, rgba(133, 148, 170, 0.12) 100%),
     repeating-linear-gradient(180deg, rgba(165, 178, 197, 0.04) 0 1px, rgba(165, 178, 197, 0.0) 1px 7px);
 }
 
@@ -10153,12 +10328,12 @@ body.page-dashboard .dash-mini-funnel-metrics {
   border-radius: 4px;
   clip-path: polygon(7px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   background:
-    radial-gradient(170px 42px at 24% -36%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.0) 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.08) 44%, rgba(0, 0, 0, 0.14) 100%),
+    radial-gradient(170px 42px at 24% -36%, rgba(var(--recess-rgb-hi), 0.34) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.30) 0%, rgba(var(--recess-rgb-hi), 0.08) 44%, rgba(var(--recess-rgb-lo), 0.14) 100%),
     linear-gradient(90deg, rgba(var(--stage-rgb), 0.98) 0%, rgba(var(--stage-rgb), 0.78) 62%, rgba(var(--stage-rgb), 0.62) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.46),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.46),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.18),
     0 1px 2px rgba(4, 8, 14, 0.20);
 }
 
@@ -10167,7 +10342,7 @@ body.page-dashboard .dash-mini-funnel-metrics::before {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 55%);
+  background: linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.18) 0%, rgba(var(--recess-rgb-hi), 0.0) 55%);
 }
 
 body.page-dashboard .dash-mini-funnel-val,
@@ -10210,12 +10385,12 @@ body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-metr
   border-style: solid;
   border-color: rgba(158, 172, 192, 0.76);
   background:
-    radial-gradient(180px 24px at 50% 100%, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0) 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.16) 44%, rgba(0, 0, 0, 0.08) 100%),
+    radial-gradient(180px 24px at 50% 100%, rgba(var(--recess-rgb-lo), 0.12) 0%, rgba(var(--recess-rgb-lo), 0) 72%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.36) 0%, rgba(var(--recess-rgb-hi), 0.16) 44%, rgba(var(--recess-rgb-lo), 0.08) 100%),
     linear-gradient(90deg, rgba(214, 221, 233, 0.9) 0%, rgba(202, 210, 223, 0.82) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.50),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.50),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.14),
     0 1px 1px rgba(4, 8, 14, 0.12);
 }
 
@@ -10232,13 +10407,13 @@ body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-val 
   color: rgba(90, 106, 131, 0.96);
   font-size: 0.92rem;
   font-weight: 760;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.22);
+  text-shadow: 0 1px 0 rgba(var(--recess-rgb-hi), 0.22);
 }
 
 body.page-dashboard .dash-mini-funnel-stage.is-bottleneck .dash-mini-funnel-metrics {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.46),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.46),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.22),
     0 0 0 1px rgba(255, 159, 10, 0.24),
     0 1px 2px rgba(4, 8, 14, 0.22);
 }
@@ -10254,7 +10429,7 @@ body.page-dashboard .dash-mini-funnel-note {
 /* ===== Mini Funnel Neo-GI Instrument ===== */
 body.page-dashboard .dash-mini-funnel {
   --funnel-shell-border: rgba(165, 180, 202, 0.38);
-  --funnel-shell-hi: rgba(255, 255, 255, 0.44);
+  --funnel-shell-hi: rgba(var(--recess-rgb-hi), 0.44);
   --funnel-shell-lo: rgba(16, 24, 36, 0.18);
   margin: 6px 8px 6px;
   padding: 8px 8px 7px;
@@ -10266,8 +10441,8 @@ body.page-dashboard .dash-mini-funnel {
   border: 1px solid var(--funnel-shell-border);
   border-radius: 11px;
   background:
-    radial-gradient(260px 140px at var(--gi-x, 50%) var(--gi-y, 24%), rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 72%),
-    radial-gradient(340px 200px at var(--gi-xi, 52%) var(--gi-yi, 74%), rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0) 78%),
+    radial-gradient(260px 140px at var(--gi-x, 50%) var(--gi-y, 24%), rgba(var(--recess-rgb-hi), 0.20) 0%, rgba(var(--recess-rgb-hi), 0) 72%),
+    radial-gradient(340px 200px at var(--gi-xi, 52%) var(--gi-yi, 74%), rgba(var(--recess-rgb-lo), 0.08) 0%, rgba(var(--recess-rgb-lo), 0) 78%),
     linear-gradient(180deg, rgba(236, 242, 250, 0.16) 0%, rgba(228, 236, 248, 0.04) 42%, rgba(15, 22, 34, 0.12) 100%),
     var(--surface-900);
   box-shadow:
@@ -10288,10 +10463,10 @@ body.page-dashboard .dash-mini-funnel::before {
   clip-path: polygon(8% 0, 100% 8%, 93% 100%, 0 100%, 1% 14%);
   border: 1px solid rgba(178, 193, 214, 0.34);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(248, 252, 255, 0.14) 38%, rgba(160, 175, 196, 0.16) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.42) 0%, rgba(248, 252, 255, 0.14) 38%, rgba(160, 175, 196, 0.16) 100%),
     linear-gradient(90deg, rgba(221, 230, 241, 0.50) 0%, rgba(194, 206, 223, 0.28) 56%, rgba(166, 182, 204, 0.24) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.56),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.56),
     inset 0 -1px 0 rgba(95, 112, 138, 0.12);
 }
 
@@ -10302,7 +10477,7 @@ body.page-dashboard .dash-mini-funnel::after {
   z-index: 0;
   pointer-events: none;
   background:
-    repeating-linear-gradient(132deg, rgba(255, 255, 255, 0.02) 0 1px, rgba(255, 255, 255, 0) 1px 10px);
+    repeating-linear-gradient(132deg, rgba(var(--recess-rgb-hi), 0.02) 0 1px, rgba(var(--recess-rgb-hi), 0) 1px 10px);
   mix-blend-mode: soft-light;
   opacity: 0.22;
 }
@@ -10369,11 +10544,11 @@ body.page-dashboard .dash-mini-funnel-track {
   border: 1px solid rgba(128, 145, 169, 0.45);
   border-radius: 999px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.01) 45%, rgba(0, 0, 0, 0.14) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.08) 0%, rgba(var(--recess-rgb-hi), 0.01) 45%, rgba(var(--recess-rgb-lo), 0.14) 100%),
     rgba(8, 13, 21, 0.44);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.26);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.10),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.26);
 }
 
 body.page-dashboard .dash-mini-funnel-fill-prev,
@@ -10398,8 +10573,8 @@ body.page-dashboard .dash-mini-funnel-fill {
   background:
     linear-gradient(90deg, rgba(var(--stage-rgb), 0.82) 0%, rgba(var(--stage-rgb), 0.60) 64%, rgba(var(--stage-rgb), 0.35) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.24),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.18);
 }
 
 body.page-dashboard .dash-mini-funnel-metrics {
@@ -10418,12 +10593,12 @@ body.page-dashboard .dash-mini-funnel-metrics {
   border-radius: 6px;
   clip-path: polygon(7px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   background:
-    radial-gradient(170px 40px at 24% -34%, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.0) 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.08) 44%, rgba(0, 0, 0, 0.13) 100%),
+    radial-gradient(170px 40px at 24% -34%, rgba(var(--recess-rgb-hi), 0.36) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.28) 0%, rgba(var(--recess-rgb-hi), 0.08) 44%, rgba(var(--recess-rgb-lo), 0.13) 100%),
     linear-gradient(90deg, rgba(var(--stage-rgb), 0.92) 0%, rgba(var(--stage-rgb), 0.74) 62%, rgba(var(--stage-rgb), 0.56) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.40),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.40),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.16),
     0 2px 4px rgba(6, 10, 17, 0.18);
 }
 
@@ -10432,7 +10607,7 @@ body.page-dashboard .dash-mini-funnel-metrics::before {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 58%);
+  background: linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.18) 0%, rgba(var(--recess-rgb-hi), 0) 58%);
 }
 
 body.page-dashboard .dash-mini-funnel-val {
@@ -10463,7 +10638,7 @@ body.page-dashboard .dash-mini-funnel-conv {
   padding: 0 5px;
   border-radius: 999px;
   border: 1px solid rgba(234, 242, 252, 0.30);
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(var(--recess-rgb-hi), 0.10);
   font-family: var(--font-mono);
   font-size: 0.52rem;
   letter-spacing: 0.01em;
@@ -10479,7 +10654,7 @@ body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-trac
   border-color: rgba(149, 164, 184, 0.56);
   background:
     repeating-linear-gradient(90deg, rgba(156, 171, 191, 0.18) 0 1px, rgba(156, 171, 191, 0) 1px 6px),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.12) 100%);
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.05) 0%, rgba(var(--recess-rgb-lo), 0.12) 100%);
 }
 
 body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-fill,
@@ -10491,7 +10666,7 @@ body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-fill
 body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-metrics {
   border-color: rgba(164, 178, 198, 0.64);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.13) 44%, rgba(0, 0, 0, 0.08) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.34) 0%, rgba(var(--recess-rgb-hi), 0.13) 44%, rgba(var(--recess-rgb-lo), 0.08) 100%),
     linear-gradient(90deg, rgba(214, 222, 234, 0.92) 0%, rgba(199, 208, 223, 0.84) 100%);
 }
 
@@ -10508,7 +10683,7 @@ body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-val 
   color: rgba(88, 106, 132, 0.95);
   font-size: 0.88rem;
   font-weight: 680;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.24);
+  text-shadow: 0 1px 0 rgba(var(--recess-rgb-hi), 0.24);
 }
 
 body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-conv {
@@ -10517,8 +10692,8 @@ body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-conv
 
 body.page-dashboard .dash-mini-funnel-stage.is-bottleneck .dash-mini-funnel-metrics {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.42),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.18),
     0 0 0 1px rgba(255, 159, 10, 0.26),
     0 2px 4px rgba(6, 10, 17, 0.18);
 }
@@ -10532,7 +10707,7 @@ body.page-dashboard .dash-mini-funnel-note {
   padding: 5px 8px;
   border-radius: 7px;
   border: 1px solid rgba(120, 135, 158, 0.30);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(var(--recess-rgb-hi), 0.08);
   font-family: var(--font-mono);
   font-size: 0.62rem;
   line-height: 1.35;
@@ -10543,9 +10718,9 @@ body.page-dashboard .dash-mini-funnel-note {
 body.page-dashboard .dash-mini-funnel {
   --funnel-radius: 10px;
   --funnel-stack-overlap: 6px;
-  --funnel-shell-hi: rgba(255, 255, 255, 0.44);
-  --funnel-shell-mid: rgba(255, 255, 255, 0.14);
-  --funnel-shell-lo: rgba(0, 0, 0, 0.06);
+  --funnel-shell-hi: rgba(var(--recess-rgb-hi), 0.44);
+  --funnel-shell-mid: rgba(var(--recess-rgb-hi), 0.14);
+  --funnel-shell-lo: rgba(var(--recess-rgb-lo), 0.06);
   --funnel-shadow-soft: rgba(14, 25, 39, 0.08);
   --funnel-shadow-hard: rgba(9, 18, 29, 0.06);
   --funnel-text: var(--ink-400);
@@ -10559,8 +10734,8 @@ body.page-dashboard .dash-mini-funnel {
   border: 0;
   border-radius: var(--funnel-radius);
   background:
-    radial-gradient(240px 150px at var(--gi-x, 50%) var(--gi-y, 28%), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%),
-    radial-gradient(300px 190px at var(--gi-xi, 50%) var(--gi-yi, 72%), rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0) 76%),
+    radial-gradient(240px 150px at var(--gi-x, 50%) var(--gi-y, 28%), rgba(var(--recess-rgb-hi), 0.22) 0%, rgba(var(--recess-rgb-hi), 0) 70%),
+    radial-gradient(300px 190px at var(--gi-xi, 50%) var(--gi-yi, 72%), rgba(var(--recess-rgb-lo), 0.05) 0%, rgba(var(--recess-rgb-lo), 0) 76%),
     var(--surface-900);
   box-shadow: none;
   backdrop-filter: blur(9px) saturate(125%);
@@ -10582,8 +10757,8 @@ body.page-dashboard .dash-mini-funnel::before {
   border-radius: calc(var(--funnel-radius) - 1px);
   border: 0;
   background-image:
-    radial-gradient(180px 84px at var(--gi-x, 50%) calc(var(--gi-y, 28%) - 2%), rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 62%);
+    radial-gradient(180px 84px at var(--gi-x, 50%) calc(var(--gi-y, 28%) - 2%), rgba(var(--recess-rgb-hi), 0.26) 0%, rgba(var(--recess-rgb-hi), 0) 72%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.18) 0%, rgba(var(--recess-rgb-hi), 0) 62%);
   box-shadow: none;
   opacity: 0.94;
   mix-blend-mode: normal;
@@ -10671,11 +10846,11 @@ body.page-dashboard .dash-mini-funnel-track {
   border: 1px solid var(--line-700);
   border-radius: 999px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 54%, rgba(0, 0, 0, 0.06) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.24) 0%, rgba(var(--recess-rgb-hi), 0.04) 54%, rgba(var(--recess-rgb-lo), 0.06) 100%),
     var(--surface-900);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.36),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.08);
   display: none;
 }
 
@@ -10699,8 +10874,8 @@ body.page-dashboard .dash-mini-funnel-fill {
   background:
     linear-gradient(90deg, rgba(var(--stage-rgb), 0.76) 0%, rgba(var(--stage-rgb), 0.48) 62%, rgba(var(--stage-rgb), 0.28) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.11);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.26),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.11);
 }
 
 body.page-dashboard .dash-mini-funnel-metrics {
@@ -10721,13 +10896,13 @@ body.page-dashboard .dash-mini-funnel-metrics {
   clip-path: none;
   background:
     linear-gradient(90deg, rgba(var(--stage-rgb), 0.22) 0 4px, rgba(var(--stage-rgb), 0.0) 4px 100%),
-    radial-gradient(160px 92px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 68%),
-    radial-gradient(200px 120px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0) 76%),
+    radial-gradient(160px 92px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.16) 0%, rgba(var(--recess-rgb-hi), 0) 68%),
+    radial-gradient(200px 120px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.04) 0%, rgba(var(--recess-rgb-lo), 0) 76%),
     var(--surface-900);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.08);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.52),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.05),
+    0 1px 2px rgba(var(--recess-rgb-lo), 0.08);
   transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
 }
 
@@ -10740,7 +10915,7 @@ body.page-dashboard .dash-mini-funnel-val {
   line-height: 1;
   letter-spacing: 0.01em;
   color: var(--ink-200);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.26);
+  text-shadow: 0 1px 0 rgba(var(--recess-rgb-hi), 0.26);
 }
 
 body.page-dashboard .dash-mini-funnel-stage.has-data .dash-mini-funnel-val {
@@ -10760,15 +10935,15 @@ body.page-dashboard .dash-mini-funnel-conv {
   border-radius: 999px;
   border: 1px solid var(--line-700);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.06) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.30) 0%, rgba(var(--recess-rgb-hi), 0.06) 100%),
     var(--surface-900);
   font-family: var(--font-mono);
   font-size: 0.54rem;
   letter-spacing: 0.01em;
   color: var(--ink-300);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.42),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.04);
 }
 
 body.page-dashboard .dash-mini-funnel-detail {
@@ -10784,7 +10959,7 @@ body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-trac
   border-color: var(--line-700);
   background:
     repeating-linear-gradient(90deg, rgba(156, 171, 191, 0.18) 0 1px, rgba(156, 171, 191, 0) 1px 6px),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(0, 0, 0, 0.04) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.12) 0%, rgba(var(--recess-rgb-lo), 0.04) 100%),
     var(--surface-900);
 }
 
@@ -10800,12 +10975,12 @@ body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-metr
   clip-path: none;
   background:
     linear-gradient(90deg, rgba(156, 171, 191, 0.16) 0 4px, rgba(156, 171, 191, 0.0) 4px 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.24) 0%, rgba(var(--recess-rgb-hi), 0.04) 100%),
     var(--surface-900);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.05);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.42),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.05),
+    0 1px 2px rgba(var(--recess-rgb-lo), 0.05);
 }
 
 body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-metrics::after {
@@ -10825,8 +11000,8 @@ body.page-dashboard .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-conv
 
 body.page-dashboard .dash-mini-funnel-stage.is-bottleneck .dash-mini-funnel-metrics {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.52),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.06),
     0 0 0 1px rgba(255, 159, 10, 0.24),
     0 1px 2px rgba(255, 159, 10, 0.16);
 }
@@ -10836,9 +11011,9 @@ body.page-dashboard .dash-mini-funnel-stage:focus-within .dash-mini-funnel-metri
   transform: none;
   border-color: var(--metal-edge);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.56),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.08);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.56),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.05),
+    0 1px 2px rgba(var(--recess-rgb-lo), 0.08);
 }
 
 body.page-dashboard .dash-mini-funnel-stage.is-slot-empty.is-bottleneck .dash-mini-funnel-metrics,
@@ -10847,30 +11022,30 @@ body.page-dashboard .dash-mini-funnel-stage.is-slot-empty.is-bottleneck:focus-wi
   border-color: var(--line-700);
   background:
     linear-gradient(90deg, rgba(156, 171, 191, 0.14) 0 4px, rgba(156, 171, 191, 0.0) 4px 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(0, 0, 0, 0.03) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.16) 0%, rgba(var(--recess-rgb-lo), 0.03) 100%),
     var(--surface-900);
   box-shadow:
-    inset 0 2px 3px rgba(0, 0, 0, 0.13),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.26),
-    0 1px 1px rgba(0, 0, 0, 0.03);
+    inset 0 2px 3px rgba(var(--recess-rgb-lo), 0.13),
+    inset 0 -1px 0 rgba(var(--recess-rgb-hi), 0.26),
+    0 1px 1px rgba(var(--recess-rgb-lo), 0.03);
 }
 
 body.page-dashboard .dash-mini-funnel-stage.is-offer .dash-mini-funnel-track {
   border-color: var(--line-700);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(0, 0, 0, 0.05) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.12) 0%, rgba(var(--recess-rgb-lo), 0.05) 100%),
     var(--surface-900);
   box-shadow:
-    inset 0 2px 3px rgba(0, 0, 0, 0.11),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.20);
+    inset 0 2px 3px rgba(var(--recess-rgb-lo), 0.11),
+    inset 0 -1px 0 rgba(var(--recess-rgb-hi), 0.20);
 }
 
 body.page-dashboard .dash-mini-funnel-stage.is-offer .dash-mini-funnel-fill {
   background:
     linear-gradient(90deg, rgba(145, 162, 186, 0.58) 0%, rgba(145, 162, 186, 0.36) 62%, rgba(145, 162, 186, 0.18) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.20),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.10);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.20),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.10);
 }
 
 body.page-dashboard .dash-mini-funnel-stage.is-offer .dash-mini-funnel-metrics,
@@ -10882,12 +11057,12 @@ body.page-dashboard .dash-mini-funnel-stage.is-offer.is-bottleneck:focus-within 
   border-color: var(--line-700);
   background:
     linear-gradient(90deg, rgba(145, 162, 186, 0.14) 0 4px, rgba(145, 162, 186, 0.0) 4px 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(0, 0, 0, 0.03) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.16) 0%, rgba(var(--recess-rgb-lo), 0.03) 100%),
     var(--surface-900);
   box-shadow:
-    inset 0 2px 3px rgba(0, 0, 0, 0.13),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.26),
-    0 1px 1px rgba(0, 0, 0, 0.03);
+    inset 0 2px 3px rgba(var(--recess-rgb-lo), 0.13),
+    inset 0 -1px 0 rgba(var(--recess-rgb-hi), 0.26),
+    0 1px 1px rgba(var(--recess-rgb-lo), 0.03);
 }
 
 body.page-dashboard .dash-mini-funnel.is-low-signal .dash-mini-funnel-stage.has-data .dash-mini-funnel-metrics {
@@ -10901,8 +11076,8 @@ body.page-dashboard .dash-mini-funnel-note {
   border-radius: 6px;
   border: 1px solid var(--line-700);
   background:
-    radial-gradient(180px 120px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.0) 70%),
-    radial-gradient(220px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.0) 76%),
+    radial-gradient(180px 120px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.14) 0%, rgba(var(--recess-rgb-hi), 0.0) 70%),
+    radial-gradient(220px 140px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.04) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%),
     var(--surface-900);
   font-family: var(--font-mono);
   font-size: 0.64rem;
@@ -10910,8 +11085,8 @@ body.page-dashboard .dash-mini-funnel-note {
   letter-spacing: 0.015em;
   color: var(--ink-400);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.42),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.04);
 }
 
 @keyframes dashMiniFunnelRise {
@@ -10992,16 +11167,16 @@ body.page-dashboard .dash-mini-funnel-note {
   /* Outer rim: highlight sweeps from lit corner → dark corner */
   --etch-outer: radial-gradient(
     220px 220px at var(--gi-x, 35%) var(--gi-y, 30%),
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 255, 255, 0.05) 52%,
-    rgba(0, 0, 0, 0.13) 100%
+    rgba(var(--recess-rgb-hi), 0.42) 0%,
+    rgba(var(--recess-rgb-hi), 0.05) 52%,
+    rgba(var(--recess-rgb-lo), 0.13) 100%
   );
   /* Inner rim: inverted polarity — counter-bevel recession */
   --etch-inner: radial-gradient(
     200px 200px at var(--gi-xi, 65%) var(--gi-yi, 70%),
-    rgba(0, 0, 0, 0.11) 0%,
-    rgba(255, 255, 255, 0.03) 48%,
-    rgba(255, 255, 255, 0.34) 100%
+    rgba(var(--recess-rgb-lo), 0.11) 0%,
+    rgba(var(--recess-rgb-hi), 0.03) 48%,
+    rgba(var(--recess-rgb-hi), 0.34) 100%
   );
   /* Root-level GI defaults (JS overrides via --gi-root-* from page pointer) */
   --gi-root-x:  50%;
@@ -11010,19 +11185,89 @@ body.page-dashboard .dash-mini-funnel-note {
   --gi-root-yi: 65%;
 }
 
-/* ── Dashboard surface palette: pull elevated whites down toward the page ── */
-body.page-dashboard {
+/* ── Dashboard surface palette: pull elevated whites down toward the page ──
+   IMPORTANT: this is the "default dashboard look". When the dev theme overlay
+   is active (body.dev-theme-on), allow the inline token overrides from debug.js
+   to drive the surface ramp instead.
+*/
+body.page-dashboard:not(.dev-theme-on) {
   --surface-900: #f3f4f8;
   --surface-850: #eceff4;
   --surface-800: #e5e8ef;
   --overlay-900: rgba(243, 244, 248, 0.94);
   --popover-layer-900: rgba(232, 238, 246, 0.985);
   --popover-layer-edge: rgba(156, 168, 185, 0.82);
-  --popover-layer-hi: rgba(255, 255, 255, 0.40);
-  --popover-layer-lo: rgba(0, 0, 0, 0.14);
+  --popover-layer-hi: rgba(var(--recess-rgb-hi), 0.40);
+  --popover-layer-lo: rgba(var(--recess-rgb-lo), 0.14);
   --line-700: #c8d0db;
 }
 
+/* When dev theme overlay is on, ensure the dashboard's etched rims and
+   photoreal highlights use theme-driven hi/lo instead of fixed white/black. */
+body.page-dashboard.dev-theme-on {
+  --etch-outer: radial-gradient(
+    220px 220px at var(--gi-x, 35%) var(--gi-y, 30%),
+    rgba(var(--recess-rgb-hi), 0.42) 0%,
+    rgba(var(--recess-rgb-hi), 0.05) 52%,
+    rgba(var(--recess-rgb-lo), 0.13) 100%
+  );
+  --etch-inner: radial-gradient(
+    200px 200px at var(--gi-xi, 65%) var(--gi-yi, 70%),
+    rgba(var(--recess-rgb-lo), 0.11) 0%,
+    rgba(var(--recess-rgb-hi), 0.03) 48%,
+    rgba(var(--recess-rgb-hi), 0.34) 100%
+  );
+}
+
+body.page-dashboard.dev-theme-on .dash-card.surface,
+body.page-dashboard.dev-theme-on .dash-kpi,
+body.page-dashboard.dev-theme-on .dash-perf-chartwrap,
+body.page-dashboard.dev-theme-on .dash-perf-main,
+body.page-dashboard.dev-theme-on .dash-perf-mini,
+body.page-dashboard.dev-theme-on .dash-pipeconv-left,
+body.page-dashboard.dev-theme-on .dash-pipeconv-right {
+  box-shadow: var(--shadow-xs), var(--shadow-sm) !important;
+}
+
+body.page-dashboard.dev-theme-on .dash-card .dash-card-head,
+body.page-dashboard.dev-theme-on .dash-chart-head {
+  border-bottom-color: color-mix(in srgb, var(--line-700) 55%, transparent) !important;
+}
+
+body.page-dashboard.dev-theme-on .dash-head-kicker,
+body.page-dashboard.dev-theme-on .dash-mini-chip,
+body.page-dashboard.dev-theme-on .dash-legend-item,
+body.page-dashboard.dev-theme-on .dash-pill,
+body.page-dashboard.dev-theme-on .dash-card-controls > .dash-pill {
+  border-color: color-mix(in srgb, var(--line-650) 65%, transparent) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.20),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.06) !important;
+}
+
+body.page-dashboard.dev-theme-on .page-headline-line {
+  background-image:
+    radial-gradient(400px 160px at var(--gi-root-x, 22%) 50%,
+      rgba(var(--recess-rgb-hi), 0.10) 0%, transparent 70%),
+    radial-gradient(500px 200px at var(--gi-root-xi, 78%) 50%,
+      rgba(var(--recess-rgb-lo), 0.03) 0%, transparent 75%) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.28) !important;
+}
+
+body.page-dashboard.dev-theme-on .dash-mini-funnel {
+  box-shadow:
+    inset 0 1px 2px rgba(var(--recess-rgb-lo), 0.05),
+    inset 0 8px 14px rgba(var(--recess-rgb-lo), 0.055),
+    inset 0 -6px 10px rgba(var(--recess-rgb-hi), 0.04) !important;
+}
+
+body.page-dashboard.dev-theme-on .dash-mini-funnel::after {
+  background:
+    linear-gradient(180deg,
+      rgba(var(--recess-rgb-hi), 0.06) 0%,
+      transparent 30%,
+      rgba(var(--recess-rgb-lo), 0.02) 100%) !important;
+}
 /* ── Page surface: let the true --bg-840 grey show; no white wash ── */
 body.page-dashboard {
   background-image: none;
@@ -11042,8 +11287,8 @@ body.page-dashboard .dash-pipeconv-right {
   background-image: none !important;
   border: none !important;
   box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.07),
-    0 2px 8px rgba(0, 0, 0, 0.05) !important;
+    0 1px 3px rgba(var(--recess-rgb-lo), 0.07),
+    0 2px 8px rgba(var(--recess-rgb-lo), 0.05) !important;
 }
 
 /* ── Card head: transparent inside the container — no floating strip ── */
@@ -11103,9 +11348,9 @@ body.page-dashboard .dash-mini-funnel {
   background-image: none !important;
   border: none !important;
   box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.05),
-    inset 0 8px 14px rgba(0, 0, 0, 0.055),
-    inset 0 -6px 10px rgba(255, 255, 255, 0.04) !important;
+    inset 0 1px 2px rgba(var(--recess-rgb-lo), 0.05),
+    inset 0 8px 14px rgba(var(--recess-rgb-lo), 0.055),
+    inset 0 -6px 10px rgba(var(--recess-rgb-hi), 0.04) !important;
 }
 
 body.page-dashboard .dash-mini-funnel::before {
@@ -11124,9 +11369,9 @@ body.page-dashboard .dash-mini-funnel::before {
 body.page-dashboard .dash-mini-funnel::after {
   background:
     linear-gradient(180deg,
-      rgba(255, 255, 255, 0.06) 0%,
+      rgba(var(--recess-rgb-hi), 0.06) 0%,
       transparent 30%,
-      rgba(0, 0, 0, 0.02) 100%) !important;
+      rgba(var(--recess-rgb-lo), 0.02) 100%) !important;
   mix-blend-mode: soft-light;
   opacity: 0.14;
 }
@@ -11149,8 +11394,8 @@ body.page-dashboard .dash-card-controls > .dash-pill {
   background-image: none !important;
   border-color: rgba(107, 119, 138, 0.28) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.20),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.06) !important;
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.20),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.06) !important;
 }
 
 /* ── Page headline strip: use root GI instead of element GI ── */
@@ -11158,10 +11403,10 @@ body.page-dashboard .page-headline-line {
   background: transparent !important;
   background-image:
     radial-gradient(400px 160px at var(--gi-root-x, 22%) 50%,
-      rgba(255, 255, 255, 0.10) 0%, transparent 70%),
+      rgba(var(--recess-rgb-hi), 0.10) 0%, transparent 70%),
     radial-gradient(500px 200px at var(--gi-root-xi, 78%) 50%,
-      rgba(0, 0, 0, 0.03) 0%, transparent 75%) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+      rgba(var(--recess-rgb-lo), 0.03) 0%, transparent 75%) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.28) !important;
 }
 
 /* ============================================================
@@ -11178,7 +11423,7 @@ body.page-dashboard {
   --ux-shell-bg: var(--line-700);
   --ux-recess-border: var(--line-650);
   --ux-recess-fill: var(--surface-850);
-  --ux-metal-hi: rgba(255, 255, 255, 0.58);
+  --ux-metal-hi: rgba(var(--recess-rgb-hi), 0.58);
   --ux-metal-mid: rgba(186, 196, 210, 0.46);
   --ux-metal-lo: rgba(34, 44, 58, 0.40);
 }
@@ -11214,9 +11459,9 @@ body.page-dashboard .dashboard-workspace .dash-card.surface {
   --ux-recess-fill: #e3e9f2;
   background:
     linear-gradient(145deg,
-      rgba(255, 255, 255, 0.16) 0%,
-      rgba(255, 255, 255, 0.04) 34%,
-      rgba(10, 18, 30, 0.08) 100%),
+      rgba(var(--recess-rgb-hi), 0.16) 0%,
+      rgba(var(--recess-rgb-hi), 0.04) 34%,
+      rgba(var(--recess-rgb-lo), 0.08) 100%),
     #e9eef5 !important;
 }
 
@@ -11227,10 +11472,10 @@ body.page-dashboard .dashboard-workspace .ux-recess {
 body.page-dashboard .dashboard-workspace .ux-well {
   background:
     linear-gradient(145deg,
-      rgba(255, 255, 255, 0.14) 0%,
-      rgba(255, 255, 255, 0.03) 30%,
-      rgba(10, 18, 30, 0.07) 66%,
-      rgba(10, 18, 30, 0.15) 100%),
+      rgba(var(--recess-rgb-hi), 0.14) 0%,
+      rgba(var(--recess-rgb-hi), 0.03) 30%,
+      rgba(var(--recess-rgb-lo), 0.07) 66%,
+      rgba(var(--recess-rgb-lo), 0.15) 100%),
     #e1e7f0 !important;
 }
 
@@ -11239,15 +11484,15 @@ body.page-dashboard .dashboard-workspace .dash-pipeconv-note,
 body.page-dashboard .dashboard-workspace .dash-pipeconv-evidence-row {
   background:
     linear-gradient(145deg,
-      rgba(255, 255, 255, 0.14) 0%,
-      rgba(255, 255, 255, 0.03) 32%,
-      rgba(10, 18, 30, 0.07) 66%,
-      rgba(10, 18, 30, 0.14) 100%),
+      rgba(var(--recess-rgb-hi), 0.14) 0%,
+      rgba(var(--recess-rgb-hi), 0.03) 32%,
+      rgba(var(--recess-rgb-lo), 0.07) 66%,
+      rgba(var(--recess-rgb-lo), 0.14) 100%),
     #e1e7f0 !important;
   border: none !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    inset 0 -1px 0 rgba(10, 18, 30, 0.10) !important;
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.26),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.10) !important;
 }
 
 body.page-dashboard .ux-recess {
@@ -11255,16 +11500,16 @@ body.page-dashboard .ux-recess {
   border: none !important;
   background:
     linear-gradient(145deg,
-      rgba(255, 255, 255, 0.22) 0%,
-      rgba(255, 255, 255, 0.06) 28%,
-      rgba(10, 18, 30, 0.06) 64%,
-      rgba(10, 18, 30, 0.16) 100%),
+      rgba(var(--recess-rgb-hi), 0.22) 0%,
+      rgba(var(--recess-rgb-hi), 0.06) 28%,
+      rgba(var(--recess-rgb-lo), 0.06) 64%,
+      rgba(var(--recess-rgb-lo), 0.16) 100%),
     var(--ux-recess-fill) !important;
   box-shadow:
-    inset 8px 8px 16px rgba(10, 18, 30, 0.12),
-    inset -8px -8px 16px rgba(255, 255, 255, 0.30),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.38),
-    inset -1px -1px 0 rgba(10, 18, 30, 0.16) !important;
+    inset 8px 8px 16px rgba(var(--recess-rgb-lo), 0.12),
+    inset -8px -8px 16px rgba(var(--recess-rgb-hi), 0.30),
+    inset 1px 1px 0 rgba(var(--recess-rgb-hi), 0.38),
+    inset -1px -1px 0 rgba(var(--recess-rgb-lo), 0.16) !important;
 }
 
 body.page-dashboard .ux-recess::before,
@@ -11279,13 +11524,13 @@ body.page-dashboard .ux-recess::after {
 body.page-dashboard .ux-recess::before {
   background:
     linear-gradient(145deg,
-      rgba(255, 255, 255, 0.26) 0%,
-      rgba(255, 255, 255, 0.06) 34%,
-      rgba(255, 255, 255, 0.00) 56%) top left / 100% 100% no-repeat,
+      rgba(var(--recess-rgb-hi), 0.26) 0%,
+      rgba(var(--recess-rgb-hi), 0.06) 34%,
+      rgba(var(--recess-rgb-hi), 0.00) 56%) top left / 100% 100% no-repeat,
     linear-gradient(325deg,
-      rgba(10, 18, 30, 0.18) 0%,
-      rgba(10, 18, 30, 0.05) 30%,
-      rgba(10, 18, 30, 0.00) 56%) bottom right / 100% 100% no-repeat !important;
+      rgba(var(--recess-rgb-lo), 0.18) 0%,
+      rgba(var(--recess-rgb-lo), 0.05) 30%,
+      rgba(var(--recess-rgb-lo), 0.00) 56%) bottom right / 100% 100% no-repeat !important;
   opacity: 0.52;
 }
 
@@ -11293,20 +11538,20 @@ body.page-dashboard .ux-recess::after {
   inset: 4px;
   background:
     linear-gradient(145deg,
-      rgba(255, 255, 255, 0.08) 0%,
-      rgba(255, 255, 255, 0.00) 44%,
-      rgba(10, 18, 30, 0.08) 100%),
+      rgba(var(--recess-rgb-hi), 0.08) 0%,
+      rgba(var(--recess-rgb-hi), 0.00) 44%,
+      rgba(var(--recess-rgb-lo), 0.08) 100%),
     linear-gradient(180deg,
-      rgba(255, 255, 255, 0.12) 0%,
-      rgba(255, 255, 255, 0.00) 34%) top / 100% 44% no-repeat,
+      rgba(var(--recess-rgb-hi), 0.12) 0%,
+      rgba(var(--recess-rgb-hi), 0.00) 34%) top / 100% 44% no-repeat,
     linear-gradient(0deg,
-      rgba(0, 0, 0, 0.14) 0%,
-      rgba(0, 0, 0, 0.00) 36%) bottom / 100% 44% no-repeat !important;
+      rgba(var(--recess-rgb-lo), 0.14) 0%,
+      rgba(var(--recess-rgb-lo), 0.00) 36%) bottom / 100% 44% no-repeat !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.20),
-    inset 0 -1px 0 rgba(10, 18, 30, 0.12),
-    inset 4px 4px 10px rgba(10, 18, 30, 0.07),
-    inset -4px -4px 10px rgba(255, 255, 255, 0.06);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.20),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.12),
+    inset 4px 4px 10px rgba(var(--recess-rgb-lo), 0.07),
+    inset -4px -4px 10px rgba(var(--recess-rgb-hi), 0.06);
   opacity: 0.74;
 }
 
@@ -11315,16 +11560,16 @@ body.page-dashboard .ux-well {
   border: none !important;
   background:
     linear-gradient(145deg,
-      rgba(255, 255, 255, 0.18) 0%,
-      rgba(255, 255, 255, 0.04) 30%,
-      rgba(10, 18, 30, 0.05) 66%,
-      rgba(10, 18, 30, 0.13) 100%),
+      rgba(var(--recess-rgb-hi), 0.18) 0%,
+      rgba(var(--recess-rgb-hi), 0.04) 30%,
+      rgba(var(--recess-rgb-lo), 0.05) 66%,
+      rgba(var(--recess-rgb-lo), 0.13) 100%),
     var(--surface-850) !important;
   box-shadow:
-    inset 6px 6px 12px rgba(10, 18, 30, 0.10),
-    inset -6px -6px 12px rgba(255, 255, 255, 0.24),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.30),
-    inset -1px -1px 0 rgba(10, 18, 30, 0.13) !important;
+    inset 6px 6px 12px rgba(var(--recess-rgb-lo), 0.10),
+    inset -6px -6px 12px rgba(var(--recess-rgb-hi), 0.24),
+    inset 1px 1px 0 rgba(var(--recess-rgb-hi), 0.30),
+    inset -1px -1px 0 rgba(var(--recess-rgb-lo), 0.13) !important;
 }
 
 body.page-dashboard .ux-well::before,
@@ -11339,13 +11584,13 @@ body.page-dashboard .ux-well::after {
 body.page-dashboard .ux-well::before {
   background:
     linear-gradient(145deg,
-      rgba(255, 255, 255, 0.22) 0%,
-      rgba(255, 255, 255, 0.04) 36%,
-      rgba(255, 255, 255, 0.00) 56%) top left / 100% 100% no-repeat,
+      rgba(var(--recess-rgb-hi), 0.22) 0%,
+      rgba(var(--recess-rgb-hi), 0.04) 36%,
+      rgba(var(--recess-rgb-hi), 0.00) 56%) top left / 100% 100% no-repeat,
     linear-gradient(325deg,
-      rgba(10, 18, 30, 0.14) 0%,
-      rgba(10, 18, 30, 0.04) 30%,
-      rgba(10, 18, 30, 0.00) 56%) bottom right / 100% 100% no-repeat !important;
+      rgba(var(--recess-rgb-lo), 0.14) 0%,
+      rgba(var(--recess-rgb-lo), 0.04) 30%,
+      rgba(var(--recess-rgb-lo), 0.00) 56%) bottom right / 100% 100% no-repeat !important;
   opacity: 0.46;
 }
 
@@ -11353,20 +11598,20 @@ body.page-dashboard .ux-well::after {
   inset: 3px;
   background:
     linear-gradient(145deg,
-      rgba(255, 255, 255, 0.06) 0%,
-      rgba(255, 255, 255, 0.00) 44%,
-      rgba(10, 18, 30, 0.06) 100%),
+      rgba(var(--recess-rgb-hi), 0.06) 0%,
+      rgba(var(--recess-rgb-hi), 0.00) 44%,
+      rgba(var(--recess-rgb-lo), 0.06) 100%),
     linear-gradient(180deg,
-      rgba(255, 255, 255, 0.10) 0%,
-      rgba(255, 255, 255, 0.00) 34%) top / 100% 42% no-repeat,
+      rgba(var(--recess-rgb-hi), 0.10) 0%,
+      rgba(var(--recess-rgb-hi), 0.00) 34%) top / 100% 42% no-repeat,
     linear-gradient(0deg,
-      rgba(0, 0, 0, 0.12) 0%,
-      rgba(0, 0, 0, 0.00) 36%) bottom / 100% 42% no-repeat !important;
+      rgba(var(--recess-rgb-lo), 0.12) 0%,
+      rgba(var(--recess-rgb-lo), 0.00) 36%) bottom / 100% 42% no-repeat !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(10, 18, 30, 0.10),
-    inset 3px 3px 8px rgba(10, 18, 30, 0.06),
-    inset -3px -3px 8px rgba(255, 255, 255, 0.05);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.16),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.10),
+    inset 3px 3px 8px rgba(var(--recess-rgb-lo), 0.06),
+    inset -3px -3px 8px rgba(var(--recess-rgb-hi), 0.05);
   opacity: 0.68;
 }
 
@@ -11393,21 +11638,21 @@ body.page-dashboard .ux-grid-connector::after {
 body.page-dashboard .ux-grid-connector::before {
   background:
     linear-gradient(176deg, var(--ux-metal-hi) 0%, var(--ux-metal-mid) 48%, var(--ux-metal-lo) 100%),
-    linear-gradient(180deg, rgba(9, 16, 28, 0.56) 0%, rgba(255, 255, 255, 0.12) 100%),
-    radial-gradient(280px 176px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.0) 76%),
-    radial-gradient(250px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.0) 74%),
-    radial-gradient(24px 16px at 33.333% 50%, rgba(0, 0, 0, 0.24) 0%, rgba(0, 0, 0, 0.0) 78%),
-    radial-gradient(24px 16px at 66.666% 50%, rgba(0, 0, 0, 0.24) 0%, rgba(0, 0, 0, 0.0) 78%),
-    radial-gradient(22px 15px at 50% 33.333%, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0.0) 78%),
-    radial-gradient(22px 15px at 50% 66.666%, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0.0) 78%),
+    linear-gradient(180deg, rgba(9, 16, 28, 0.56) 0%, rgba(var(--recess-rgb-hi), 0.12) 100%),
+    radial-gradient(280px 176px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.34) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%),
+    radial-gradient(250px 160px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.26) 0%, rgba(var(--recess-rgb-hi), 0.0) 74%),
+    radial-gradient(24px 16px at 33.333% 50%, rgba(var(--recess-rgb-lo), 0.24) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%),
+    radial-gradient(24px 16px at 66.666% 50%, rgba(var(--recess-rgb-lo), 0.24) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%),
+    radial-gradient(22px 15px at 50% 33.333%, rgba(var(--recess-rgb-lo), 0.22) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%),
+    radial-gradient(22px 15px at 50% 66.666%, rgba(var(--recess-rgb-lo), 0.22) 0%, rgba(var(--recess-rgb-lo), 0.0) 78%),
     repeating-linear-gradient(12deg,
-      rgba(255, 255, 255, 0.10) 0 1px,
+      rgba(var(--recess-rgb-hi), 0.10) 0 1px,
       rgba(150, 164, 182, 0.06) 1px 2px,
-      rgba(255, 255, 255, 0.0) 2px 6px),
+      rgba(var(--recess-rgb-hi), 0.0) 2px 6px),
     repeating-linear-gradient(40deg,
-      rgba(255, 255, 255, 0.08) 0 1px,
-      rgba(0, 0, 0, 0.06) 1px 2px,
-      rgba(255, 255, 255, 0.0) 2px 4px);
+      rgba(var(--recess-rgb-hi), 0.08) 0 1px,
+      rgba(var(--recess-rgb-lo), 0.06) 1px 2px,
+      rgba(var(--recess-rgb-hi), 0.0) 2px 4px);
   -webkit-mask:
     linear-gradient(90deg,
       transparent calc(33.333% - 0.75px),
@@ -11446,22 +11691,22 @@ body.page-dashboard .ux-grid-connector::before {
 
 body.page-dashboard .ux-grid-connector::after {
   background:
-    linear-gradient(164deg, rgba(255, 255, 255, 0.74) 0%, rgba(170, 184, 202, 0.44) 48%, rgba(20, 30, 44, 0.36) 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.16) 46%, rgba(20, 30, 44, 0.30) 100%),
-    radial-gradient(260px 166px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.0) 74%),
-    radial-gradient(280px 176px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(0, 0, 0, 0.24) 0%, rgba(0, 0, 0, 0.0) 76%),
-    radial-gradient(20px 12px at 33.333% 50%, rgba(255, 255, 255, 0.40) 0%, rgba(255, 255, 255, 0.0) 74%),
-    radial-gradient(20px 12px at 66.666% 50%, rgba(255, 255, 255, 0.40) 0%, rgba(255, 255, 255, 0.0) 74%),
-    radial-gradient(18px 11px at 50% 33.333%, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.0) 74%),
-    radial-gradient(18px 11px at 50% 66.666%, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.0) 74%),
+    linear-gradient(164deg, rgba(var(--recess-rgb-hi), 0.74) 0%, rgba(170, 184, 202, 0.44) 48%, rgba(20, 30, 44, 0.36) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.72) 0%, rgba(var(--recess-rgb-hi), 0.16) 46%, rgba(20, 30, 44, 0.30) 100%),
+    radial-gradient(260px 166px at var(--gi-x, 50%) var(--gi-y, 35%), rgba(var(--recess-rgb-hi), 0.28) 0%, rgba(var(--recess-rgb-hi), 0.0) 74%),
+    radial-gradient(280px 176px at var(--gi-xi, 50%) var(--gi-yi, 65%), rgba(var(--recess-rgb-lo), 0.24) 0%, rgba(var(--recess-rgb-lo), 0.0) 76%),
+    radial-gradient(20px 12px at 33.333% 50%, rgba(var(--recess-rgb-hi), 0.40) 0%, rgba(var(--recess-rgb-hi), 0.0) 74%),
+    radial-gradient(20px 12px at 66.666% 50%, rgba(var(--recess-rgb-hi), 0.40) 0%, rgba(var(--recess-rgb-hi), 0.0) 74%),
+    radial-gradient(18px 11px at 50% 33.333%, rgba(var(--recess-rgb-hi), 0.36) 0%, rgba(var(--recess-rgb-hi), 0.0) 74%),
+    radial-gradient(18px 11px at 50% 66.666%, rgba(var(--recess-rgb-hi), 0.36) 0%, rgba(var(--recess-rgb-hi), 0.0) 74%),
     repeating-linear-gradient(8deg,
-      rgba(255, 255, 255, 0.12) 0 1px,
+      rgba(var(--recess-rgb-hi), 0.12) 0 1px,
       rgba(120, 136, 156, 0.06) 1px 2px,
-      rgba(255, 255, 255, 0.0) 2px 7px),
+      rgba(var(--recess-rgb-hi), 0.0) 2px 7px),
     repeating-linear-gradient(136deg,
-      rgba(255, 255, 255, 0.10) 0 1px,
-      rgba(0, 0, 0, 0.05) 1px 2px,
-      rgba(255, 255, 255, 0.0) 2px 4px);
+      rgba(var(--recess-rgb-hi), 0.10) 0 1px,
+      rgba(var(--recess-rgb-lo), 0.05) 1px 2px,
+      rgba(var(--recess-rgb-hi), 0.0) 2px 4px);
   -webkit-mask:
     linear-gradient(90deg,
       transparent calc(33.333% - 0.95px),
@@ -11527,8 +11772,8 @@ body.page-dashboard .ux-grid-connector::after {
   filter:
     saturate(1.05)
     contrast(1.05)
-    drop-shadow(-0.35px -0.35px 0 rgba(255, 255, 255, 0.44))
-    drop-shadow(0.35px 0.35px 0 rgba(0, 0, 0, 0.16));
+    drop-shadow(-0.35px -0.35px 0 rgba(var(--recess-rgb-hi), 0.44))
+    drop-shadow(0.35px 0.35px 0 rgb(var(--shadow-rgb) / 0.16));
   opacity: 0.66;
 }
 
@@ -11827,14 +12072,81 @@ body.page-dashboard .dashboard-workspace .dash-card.dash-pipeconv {
   border-radius: var(--radius-md) !important;
   background:
     linear-gradient(145deg,
-      rgba(255, 255, 255, 0.18) 0%,
-      rgba(255, 255, 255, 0.05) 36%,
-      rgba(10, 18, 30, 0.08) 100%),
+      rgba(var(--recess-rgb-hi), 0.18) 0%,
+      rgba(var(--recess-rgb-hi), 0.05) 36%,
+      rgba(var(--recess-rgb-lo), 0.08) 100%),
     #e8eef6 !important;
   box-shadow:
     0 2px 6px rgba(12, 20, 32, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.30),
-    inset 0 -1px 0 rgba(10, 18, 30, 0.12) !important;
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.30),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.12) !important;
+}
+
+/* Dev Theme Overlay: ensure dashboard materials follow the theme token ramp.
+   The default dashboard material system uses fixed light fills (e.g. #e8eef6)
+   for the Performance/Pipeline shells and some workspace cards. Under
+   body.dev-theme-on, those fixed fills must be replaced with token-driven
+   surfaces so the Base color affects ALL dashboard surfaces.
+*/
+body.page-dashboard.dev-theme-on .dashboard-workspace {
+  /* Derive recession layers from the live theme surface + page background. */
+  --recess-bg-l0: color-mix(in srgb, var(--surface-900) 92%, var(--bg-840));
+  --recess-bg-l1: color-mix(in srgb, var(--surface-900) 86%, var(--bg-840));
+  --recess-bg-l2: color-mix(in srgb, var(--surface-900) 80%, var(--bg-840));
+  --recess-bg-l3: color-mix(in srgb, var(--surface-900) 74%, var(--bg-840));
+  --recess-rgb-hi: 255, 255, 255;
+  --recess-rgb-lo: 0, 0, 0;
+}
+
+/* Dashboard UX recess system (pipeline right panel, mini sources, etc.)
+   must not hard-code light fills when the dev theme overlay is on. */
+body.page-dashboard.dev-theme-on .dashboard-workspace .ux-recess {
+  --ux-recess-fill: var(--recess-bg, var(--recess-bg-l2));
+}
+
+body.page-dashboard.dev-theme-on .dashboard-workspace .ux-well {
+  background:
+    linear-gradient(145deg,
+      rgba(var(--recess-rgb-hi), 0.14) 0%,
+      rgba(var(--recess-rgb-hi), 0.04) 34%,
+      rgba(var(--recess-rgb-lo), 0.10) 100%),
+    var(--recess-bg, var(--recess-bg-l2)) !important;
+}
+
+/* Control Actions mini column (donut/count chart container) uses a separate
+   control depth ladder with fixed light fills; re-derive it from theme tokens. */
+body.page-dashboard.dev-theme-on .dashboard-workspace .dash-perf-mini {
+  --ctl-depth-base: var(--recess-bg-l1);
+  --ctl-depth-l1: var(--recess-bg-l2);
+  --ctl-depth-l2: var(--recess-bg-l3);
+  --ctl-depth-l3: color-mix(in srgb, var(--recess-bg-l3) 84%, var(--bg-840));
+  --ctl-lo-rgb: 0, 0, 0;
+  --ctl-etch-mid: rgba(var(--ctl-hi-rgb), 0.10);
+}
+
+body.page-dashboard.dev-theme-on .dashboard-workspace .dash-card.surface {
+  --ux-recess-fill: var(--recess-bg-l1);
+  background:
+    linear-gradient(145deg,
+      rgba(var(--recess-rgb-hi), 0.16) 0%,
+      rgba(var(--recess-rgb-hi), 0.04) 34%,
+      rgba(var(--recess-rgb-lo), 0.08) 100%),
+    var(--surface-900) !important;
+}
+
+body.page-dashboard.dev-theme-on .dashboard-workspace .dash-card.dash-perf,
+body.page-dashboard.dev-theme-on .dashboard-workspace .dash-card.dash-pipeconv {
+  background:
+    linear-gradient(145deg,
+      rgba(var(--recess-rgb-hi), 0.18) 0%,
+      rgba(var(--recess-rgb-hi), 0.05) 36%,
+      rgba(var(--recess-rgb-lo), 0.08) 100%),
+    var(--surface-900) !important;
+  box-shadow:
+    var(--shadow-sm),
+    0 6px 14px rgba(var(--recess-rgb-lo), 0.10),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.30),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.12) !important;
 }
 
 body.page-dashboard .dashboard-workspace .dash-card.dash-perf > *,
@@ -11853,13 +12165,13 @@ body.page-dashboard .dashboard-workspace .dash-card.dash-pipeconv::before {
   padding: 1px;
   background:
     linear-gradient(160deg,
-      rgba(255, 255, 255, 0.86) 0%,
-      rgba(205, 216, 232, 0.52) 38%,
-      rgba(96, 112, 134, 0.42) 64%,
-      rgba(33, 44, 58, 0.52) 100%),
+      rgba(var(--recess-rgb-hi, 255, 255, 255), 0.86) 0%,
+      rgba(var(--recess-rgb-hi, 255, 255, 255), 0.52) 38%,
+      rgba(var(--recess-rgb-lo, 0, 0, 0), 0.26) 64%,
+      rgba(var(--recess-rgb-lo, 0, 0, 0), 0.46) 100%),
     repeating-linear-gradient(26deg,
-      rgba(255, 255, 255, 0.08) 0 1px,
-      rgba(255, 255, 255, 0.00) 1px 4px);
+      rgba(var(--recess-rgb-hi, 255, 255, 255), 0.08) 0 1px,
+      rgba(var(--recess-rgb-hi, 255, 255, 255), 0.00) 1px 4px);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -11877,14 +12189,14 @@ body.page-dashboard .dashboard-workspace .dash-card.dash-pipeconv::after {
   border-radius: calc(var(--radius-md) - 1px);
   background:
     linear-gradient(180deg,
-      rgba(255, 255, 255, 0.26) 0%,
-      rgba(255, 255, 255, 0.00) 40%) top / 100% 40% no-repeat,
+      rgba(var(--recess-rgb-hi, 255, 255, 255), 0.26) 0%,
+      rgba(var(--recess-rgb-hi, 255, 255, 255), 0.00) 40%) top / 100% 40% no-repeat,
     linear-gradient(0deg,
-      rgba(10, 18, 30, 0.13) 0%,
-      rgba(10, 18, 30, 0.00) 44%) bottom / 100% 42% no-repeat;
+      rgba(var(--recess-rgb-lo, 0, 0, 0), 0.13) 0%,
+      rgba(var(--recess-rgb-lo, 0, 0, 0), 0.00) 44%) bottom / 100% 42% no-repeat;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 rgba(10, 18, 30, 0.11);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi, 255, 255, 255), 0.28),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo, 0, 0, 0), 0.11);
   opacity: 0.72;
   pointer-events: none;
 }
@@ -11896,13 +12208,13 @@ body.page-dashboard .dashboard-workspace .dash-metal-divider {
   border-radius: 999px;
   background:
     linear-gradient(180deg,
-      rgba(255, 255, 255, 0.78) 0%,
-      rgba(196, 208, 224, 0.56) 42%,
-      rgba(92, 108, 130, 0.50) 100%);
+      rgba(var(--recess-rgb-hi, 255, 255, 255), 0.78) 0%,
+      rgba(var(--recess-rgb-hi, 255, 255, 255), 0.46) 42%,
+      rgba(var(--recess-rgb-lo, 0, 0, 0), 0.32) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52),
-    inset 0 -1px 0 rgba(10, 18, 30, 0.16),
-    0 1px 0 rgba(255, 255, 255, 0.30);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi, 255, 255, 255), 0.52),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo, 0, 0, 0), 0.16),
+    0 1px 0 rgba(var(--recess-rgb-hi, 255, 255, 255), 0.30);
 }
 
 body.page-dashboard .dashboard-workspace .dash-perf-chartwrap {
@@ -12032,12 +12344,12 @@ body.page-dashboard .top-actions .btn::after {
     radial-gradient(
       260px 210px at var(--gi-x, 50%) var(--gi-y, 35%),
       var(--popover-layer-hi) 0%,
-      rgba(255, 255, 255, 0) 66%
+      rgba(var(--recess-rgb-hi), 0) 66%
     ),
     radial-gradient(
       340px 280px at var(--gi-xi, 50%) var(--gi-yi, 65%),
       var(--popover-layer-lo) 0%,
-      rgba(0, 0, 0, 0) 74%
+      rgba(var(--recess-rgb-lo), 0) 74%
     ) !important;
 }
 
@@ -12061,8 +12373,8 @@ body.page-dashboard .status-bar .sb-table-head,
 body.page-dashboard .status-bar .sb-table thead th {
   background: var(--popover-layer-900) !important;
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 68%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0) 80%) !important;
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.22) 0%, rgba(var(--recess-rgb-hi), 0) 68%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-lo), 0.08) 0%, rgba(var(--recess-rgb-lo), 0) 80%) !important;
 }
 
 body.page-dashboard .line-chart-tooltip {
@@ -12100,13 +12412,13 @@ body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel {
   border: 1px solid rgba(136, 152, 176, 0.30) !important;
   border-radius: 12px !important;
   background:
-    radial-gradient(210px 88px at var(--gi-x, 50%) 0%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%),
-    radial-gradient(260px 126px at var(--gi-xi, 50%) 100%, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0) 74%),
+    radial-gradient(210px 88px at var(--gi-x, 50%) 0%, rgba(var(--recess-rgb-hi), 0.22) 0%, rgba(var(--recess-rgb-hi), 0) 70%),
+    radial-gradient(260px 126px at var(--gi-xi, 50%) 100%, rgba(var(--recess-rgb-lo), 0.06) 0%, rgba(var(--recess-rgb-lo), 0) 74%),
     linear-gradient(180deg, rgba(240, 247, 255, 0.92) 0%, rgba(228, 237, 249, 0.95) 100%) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.52),
     inset 0 -1px 0 rgba(18, 30, 46, 0.06),
-    0 1px 0 rgba(255, 255, 255, 0.30) !important;
+    0 1px 0 rgba(var(--recess-rgb-hi), 0.30) !important;
   display: grid;
   gap: 7px;
 }
@@ -12119,7 +12431,7 @@ body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-head {
   gap: 8px;
   padding: 0 2px 5px;
   border-bottom: 1px solid rgba(136, 153, 178, 0.26);
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.34);
+  box-shadow: inset 0 -1px 0 rgba(var(--recess-rgb-hi), 0.34);
 }
 
 body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-head .dash-subhead-label {
@@ -12148,8 +12460,8 @@ body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel.is-svg-funnel > 
   width: 100%;
   height: auto;
   filter:
-    drop-shadow(0 1px 2px rgba(14, 24, 37, 0.08))
-    drop-shadow(0 6px 10px rgba(14, 24, 37, 0.06));
+    drop-shadow(0 1px 2px rgb(var(--shadow-rgb) / 0.08))
+    drop-shadow(0 6px 10px rgb(var(--shadow-rgb) / 0.06));
 }
 
 /* Force full-width alignment with sibling mini modules.
@@ -12175,12 +12487,12 @@ body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-stage {
   border: 1px solid rgba(140, 156, 178, 0.28) !important;
   border-radius: 999px !important;
   background:
-    radial-gradient(160px 54px at var(--gi-x, 50%) 0%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(228, 236, 248, 0.86) 100%) !important;
+    radial-gradient(160px 54px at var(--gi-x, 50%) 0%, rgba(var(--recess-rgb-hi), 0.24) 0%, rgba(var(--recess-rgb-hi), 0) 72%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.42) 0%, rgba(228, 236, 248, 0.86) 100%) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.48),
     inset 0 -1px 0 rgba(22, 35, 53, 0.06),
-    0 1px 0 rgba(255, 255, 255, 0.30) !important;
+    0 1px 0 rgba(var(--recess-rgb-hi), 0.30) !important;
 }
 
 body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-stage::before,
@@ -12194,6 +12506,26 @@ body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-stage.is-applied
 body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-stage.is-screened { --stage-rgb: 34, 211, 238; }
 body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-stage.is-interview { --stage-rgb: 139, 92, 246; }
 body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-stage.is-offer { --stage-rgb: 236, 72, 153; }
+
+/* If you want no fill behind the stage row itself (the pill that holds label + value + %). */
+body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-stage {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Remove the container fill behind the stages (user request: no background on the holder). */
+body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel::before,
+body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel::after {
+  content: none !important;
+}
 
 body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-label {
   font-family: var(--font-mono);
@@ -12212,10 +12544,10 @@ body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-track {
   border: 1px solid rgba(128, 145, 169, 0.24);
   border-radius: 999px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.12) 42%, rgba(17, 29, 45, 0.07) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.30) 0%, rgba(var(--recess-rgb-hi), 0.12) 42%, rgba(17, 29, 45, 0.07) 100%),
     rgba(203, 216, 233, 0.42);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.42),
     inset 0 -1px 0 rgba(20, 31, 47, 0.07);
 }
 
@@ -12239,10 +12571,10 @@ body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-fill-prev {
 
 body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-fill {
   background:
-    radial-gradient(120px 24px at 35% 0%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 75%),
+    radial-gradient(120px 24px at 35% 0%, rgba(var(--recess-rgb-hi), 0.24) 0%, rgba(var(--recess-rgb-hi), 0) 75%),
     linear-gradient(90deg, rgba(var(--stage-rgb), 0.84) 0%, rgba(var(--stage-rgb), 0.60) 70%, rgba(var(--stage-rgb), 0.42) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.22),
     inset 0 -1px 0 rgba(19, 30, 46, 0.12);
 }
 
@@ -12259,11 +12591,9 @@ body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-metrics {
   border: 1px solid rgba(137, 154, 179, 0.24) !important;
   border-radius: 999px !important;
   clip-path: none !important;
-  background:
-    radial-gradient(120px 36px at var(--gi-x, 50%) 0%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 74%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(220, 229, 243, 0.52) 100%) !important;
+  background: transparent !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.40),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.40),
     inset 0 -1px 0 rgba(20, 31, 47, 0.08) !important;
 }
 
@@ -12286,7 +12616,7 @@ body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-conv {
   padding: 0 4px;
   border-radius: 999px;
   border: 1px solid rgba(145, 161, 184, 0.22);
-  background: rgba(255, 255, 255, 0.26);
+  background: transparent;
   color: rgba(82, 99, 124, 0.94);
   font-family: var(--font-mono);
   font-size: 0.54rem;
@@ -12300,7 +12630,7 @@ body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-detail {
 body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-stage.is-slot-empty {
   border-color: rgba(152, 166, 186, 0.34) !important;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(226, 234, 246, 0.86) 100%) !important;
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.34) 0%, rgba(226, 234, 246, 0.86) 100%) !important;
 }
 
 body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-stage.is-slot-empty .dash-mini-funnel-track {
@@ -12320,7 +12650,7 @@ body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-stage.is-slot-em
 body.page-dashboard .dash-mini-section-funnel .dash-mini-funnel-stage.is-bottleneck {
   border-color: rgba(139, 92, 246, 0.34) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.52),
     inset 0 -1px 0 rgba(20, 31, 47, 0.08),
     0 0 0 1px rgba(139, 92, 246, 0.10) !important;
 }
@@ -12470,7 +12800,7 @@ body.page-dashboard .dash-card.dash-pipeconv .dash-pipeconv-pane-rail {
   border-radius: 999px;
   background: linear-gradient(90deg, rgba(241, 246, 255, 0.55), rgba(148, 166, 190, 0.34) 45%, rgba(77, 95, 121, 0.30));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.52),
     inset 0 -1px 0 rgba(38, 53, 76, 0.28);
 }
 
@@ -12551,7 +12881,7 @@ body.page-dashboard .dash-card.dash-pipeconv .dash-onboarding-track {
     linear-gradient(180deg, rgba(244, 250, 255, 0.40), rgba(204, 216, 233, 0.24));
   overflow: hidden;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.48),
     inset 0 -1px 0 rgba(33, 48, 70, 0.16);
 }
 
@@ -12564,7 +12894,7 @@ body.page-dashboard .dash-card.dash-pipeconv .dash-onboarding-fill {
     linear-gradient(90deg, rgba(66, 146, 205, 0.92), rgba(86, 171, 173, 0.94) 55%, rgba(121, 137, 205, 0.92));
   box-shadow:
     0 0 8px rgba(77, 147, 201, 0.30),
-    inset 0 1px 0 rgba(255, 255, 255, 0.30);
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.30);
   transition: width 220ms ease;
 }
 
@@ -12644,7 +12974,7 @@ body.page-dashboard .dash-card.dash-pipeconv .qa-tile {
   border: 1px solid rgba(118, 136, 162, 0.26) !important;
   border-radius: 8px !important;
   background: rgba(227, 236, 248, 0.24) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.42) !important;
   padding: 0;
   overflow: hidden;
   display: grid;
@@ -12668,7 +12998,7 @@ body.page-dashboard .dash-card.dash-pipeconv .qa-tile.is-active {
   --qa-lift: -1px;
   border-color: rgba(var(--qa-accent-rgb), 0.44) !important;
   background: rgba(215, 228, 245, 0.34) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.52) !important;
 }
 
 body.page-dashboard .dash-card.dash-pipeconv .qa-tile:focus-visible {
@@ -12900,10 +13230,10 @@ body.page-dashboard #match-action-secondary {
   border: 1px solid rgba(108, 127, 152, 0.34) !important;
   border-radius: 8px !important;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(229, 238, 250, 0.18) 46%, rgba(38, 55, 79, 0.10) 100%),
+    linear-gradient(180deg, rgba(var(--recess-rgb-hi), 0.30) 0%, rgba(229, 238, 250, 0.18) 46%, rgba(38, 55, 79, 0.10) 100%),
     rgba(219, 230, 245, 0.34) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.40),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.40),
     inset 0 -1px 0 rgba(34, 49, 70, 0.16);
 }
 
@@ -12926,7 +13256,7 @@ body.page-dashboard .dash-perf-mini .qa-tile {
   border: 1px solid rgba(118, 136, 162, 0.26) !important;
   border-radius: 7px !important;
   background: rgba(227, 236, 248, 0.24) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.42) !important;
   padding: 0;
   display: grid;
   place-items: center;
@@ -13136,15 +13466,15 @@ body.page-dashboard {
   --dash-key-yi: var(--gi-root-yi, var(--gi-yi, 65%));
   --etch-outer: radial-gradient(
     220px 220px at var(--dash-key-x, 50%) var(--dash-key-y, 35%),
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 255, 255, 0.05) 52%,
-    rgba(0, 0, 0, 0.13) 100%
+    rgba(var(--recess-rgb-hi), 0.42) 0%,
+    rgba(var(--recess-rgb-hi), 0.05) 52%,
+    rgba(var(--recess-rgb-lo), 0.13) 100%
   );
   --etch-inner: radial-gradient(
     200px 200px at var(--dash-key-xi, 50%) var(--dash-key-yi, 65%),
-    rgba(0, 0, 0, 0.11) 0%,
-    rgba(255, 255, 255, 0.03) 48%,
-    rgba(255, 255, 255, 0.34) 100%
+    rgba(var(--recess-rgb-lo), 0.11) 0%,
+    rgba(var(--recess-rgb-hi), 0.03) 48%,
+    rgba(var(--recess-rgb-hi), 0.34) 100%
   );
 }
 
@@ -13499,8 +13829,8 @@ body.page-dashboard .dash-perf-mini {
   --ctl-grain-opacity: 0.17;
   --ctl-grain-a: repeating-linear-gradient(
     11deg,
-    rgba(255, 255, 255, 0.018) 0 1px,
-    rgba(255, 255, 255, 0) 1px 3px
+    rgba(var(--recess-rgb-hi), 0.018) 0 1px,
+    rgba(var(--recess-rgb-hi), 0) 1px 3px
   );
   --ctl-grain-b: repeating-linear-gradient(
     101deg,
@@ -13509,9 +13839,9 @@ body.page-dashboard .dash-perf-mini {
   );
   --ctl-spec-rim: radial-gradient(
     220px 140px at var(--dash-key-x, 50%) var(--dash-key-y, 35%),
-    rgba(255, 255, 255, 0.56) 0%,
-    rgba(255, 255, 255, 0.20) 34%,
-    rgba(255, 255, 255, 0) 76%
+    rgba(var(--recess-rgb-hi), 0.56) 0%,
+    rgba(var(--recess-rgb-hi), 0.20) 34%,
+    rgba(var(--recess-rgb-hi), 0) 76%
   );
   --ctl-spec-rim-inv: radial-gradient(
     250px 160px at var(--dash-key-xi, 50%) var(--dash-key-yi, 65%),
@@ -13762,9 +14092,9 @@ body.page-dashboard .dash-perf-mini {
   --ctl-qa-size: 34px;
   --ctl-rim-fresnel-soft: radial-gradient(
     180px 120px at var(--dash-key-x, 50%) var(--dash-key-y, 34%),
-    rgba(255, 255, 255, 0.38) 0%,
-    rgba(255, 255, 255, 0.12) 38%,
-    rgba(255, 255, 255, 0) 78%
+    rgba(var(--recess-rgb-hi), 0.38) 0%,
+    rgba(var(--recess-rgb-hi), 0.12) 38%,
+    rgba(var(--recess-rgb-hi), 0) 78%
   );
   --ctl-rim-fresnel-dark: radial-gradient(
     220px 150px at var(--dash-key-xi, 50%) var(--dash-key-yi, 66%),
@@ -13877,9 +14207,9 @@ body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-
 
 body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel-fill {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.22),
     inset 0 -1px 0 rgba(16, 28, 44, 0.14),
-    0 0 0 0.5px rgba(255, 255, 255, 0.14);
+    0 0 0 0.5px rgba(var(--recess-rgb-hi), 0.14);
 }
 
 body.page-dashboard .dash-perf-mini .dash-mini-sources-chart {
@@ -14190,15 +14520,15 @@ body.page-dashboard .dash-hero-status {
   background:
     linear-gradient(
       156deg,
-      rgba(255, 255, 255, 0.20) 0%,
-      rgba(255, 255, 255, 0.06) 36%,
+      rgba(var(--recess-rgb-hi), 0.20) 0%,
+      rgba(var(--recess-rgb-hi), 0.06) 36%,
       rgba(16, 28, 44, 0.10) 100%
     ),
     #dbe4f0;
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.38),
+    0 1px 0 rgba(var(--recess-rgb-hi), 0.38),
     0 5px 12px rgba(16, 28, 44, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.28),
     inset 0 -1px 0 rgba(16, 28, 44, 0.10);
 }
 
@@ -14213,9 +14543,9 @@ body.page-dashboard .dash-hero-status::before {
   background:
     radial-gradient(
       220px 140px at var(--dash-key-x, 50%) var(--dash-key-y, 35%),
-      rgba(255, 255, 255, 0.50) 0%,
-      rgba(255, 255, 255, 0.16) 38%,
-      rgba(255, 255, 255, 0) 78%
+      rgba(var(--recess-rgb-hi), 0.50) 0%,
+      rgba(var(--recess-rgb-hi), 0.16) 38%,
+      rgba(var(--recess-rgb-hi), 0) 78%
     ),
     radial-gradient(
       260px 160px at var(--dash-key-xi, 50%) var(--dash-key-yi, 65%),
@@ -14225,7 +14555,7 @@ body.page-dashboard .dash-hero-status::before {
     ),
     linear-gradient(
       142deg,
-      rgba(255, 255, 255, 0.54) 0%,
+      rgba(var(--recess-rgb-hi), 0.54) 0%,
       rgba(195, 207, 224, 0.34) 42%,
       rgba(35, 48, 67, 0.28) 100%
     );
@@ -14245,8 +14575,8 @@ body.page-dashboard .dash-hero-status::after {
   background:
     repeating-linear-gradient(
       11deg,
-      rgba(255, 255, 255, 0.015) 0 1px,
-      rgba(255, 255, 255, 0) 1px 3px
+      rgba(var(--recess-rgb-hi), 0.015) 0 1px,
+      rgba(var(--recess-rgb-hi), 0) 1px 3px
     ),
     repeating-linear-gradient(
       101deg,
@@ -14292,13 +14622,13 @@ body.page-dashboard .dash-hero-main .dash-head-kicker {
   background:
     linear-gradient(
       150deg,
-      rgba(255, 255, 255, 0.20) 0%,
-      rgba(255, 255, 255, 0.08) 36%,
+      rgba(var(--recess-rgb-hi), 0.20) 0%,
+      rgba(var(--recess-rgb-hi), 0.08) 36%,
       rgba(16, 28, 44, 0.10) 100%
     ),
     rgba(222, 231, 243, 0.64) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.34),
     inset 0 -1px 0 rgba(16, 28, 44, 0.08),
     0 1px 2px rgba(16, 28, 44, 0.06) !important;
 }
@@ -14325,7 +14655,7 @@ body.page-dashboard .page-headline-title {
   font-weight: 820;
   letter-spacing: 0.01em;
   color: rgba(27, 44, 67, 0.96);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.30);
+  text-shadow: 0 1px 0 rgba(var(--recess-rgb-hi), 0.30);
 }
 
 body.page-dashboard .page-headline-copy {
@@ -14359,13 +14689,13 @@ body.page-dashboard .dash-hero-status #dashboard-status {
   background:
     linear-gradient(
       150deg,
-      rgba(255, 255, 255, 0.24) 0%,
-      rgba(255, 255, 255, 0.08) 36%,
+      rgba(var(--recess-rgb-hi), 0.24) 0%,
+      rgba(var(--recess-rgb-hi), 0.08) 36%,
       rgba(16, 28, 44, 0.10) 100%
     ),
     rgba(221, 232, 246, 0.66);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.30),
     inset 0 -1px 0 rgba(16, 28, 44, 0.10),
     0 2px 4px rgba(16, 28, 44, 0.08);
   font-size: 0.66rem;
@@ -14412,13 +14742,13 @@ body.page-dashboard .dashboard-workspace .dash-metal-divider {
   margin: 8px 0 10px !important;
   background:
     linear-gradient(180deg,
-      rgba(255, 255, 255, 0.60) 0%,
+      rgba(var(--recess-rgb-hi), 0.60) 0%,
       rgba(196, 208, 224, 0.40) 42%,
       rgba(92, 108, 130, 0.34) 100%) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(10, 18, 30, 0.10),
-    0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.36),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.10),
+    0 1px 0 rgba(var(--recess-rgb-hi), 0.18) !important;
 }
 
 /* ── 3 & 4 & 15  Card Head: +4px top + center controls ──────── */
@@ -14469,8 +14799,8 @@ body.page-dashboard .dash-perf-mini .dash-mini-source .dash-mini-section-head {
 body.page-dashboard .dash-perf-mini .dash-mini-source {
   box-shadow:
     inset 4px 4px 10px rgba(22, 34, 49, 0.07),
-    inset -4px -4px 9px rgba(255, 255, 255, 0.13),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.20),
+    inset -4px -4px 9px rgba(var(--recess-rgb-hi), 0.13),
+    inset 1px 1px 0 rgba(var(--recess-rgb-hi), 0.20),
     inset -1px -1px 0 rgba(22, 34, 49, 0.07) !important;
 }
 
@@ -14549,15 +14879,15 @@ body.page-dashboard .dash-perf-mini .dash-mini-source {
 /* ── 22  Shadow Softness: pull card elevation down slightly ───── */
 body.page-dashboard .dash-card.surface {
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.06),
-    0 2px 6px rgba(0, 0, 0, 0.04) !important;
+    var(--shadow-xs),
+    var(--shadow-sm) !important;
 }
 
 /* ── 23  Contrast: unify secondary text to one opacity level ─── */
 body.page-dashboard .dash-subhead-meta,
 body.page-dashboard .dash-card-subtitle,
 body.page-dashboard .dash-kpi-delta {
-  color: rgba(78, 94, 116, 0.88) !important;
+  color: var(--ink-400) !important;
 }
 
 /* ============================================================
@@ -14621,8 +14951,8 @@ body.page-dashboard .dash-perf-mini .dash-mini-section-funnel .dash-mini-funnel 
 /* ── Funnel metrics chip: flatten drop shadow (instrument face) */
 body.page-dashboard .dash-perf-mini .dash-mini-funnel-metrics {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.14) !important;
+    inset 0 1px 0 rgba(var(--recess-rgb-hi), 0.36),
+    inset 0 -1px 0 rgba(var(--recess-rgb-lo), 0.14) !important;
 }
 
 /* ── Quick Actions head + button group: no fill, no border ──── */
@@ -14686,7 +15016,7 @@ body.page-dashboard .dash-mini-funnel-head .dash-subhead-label {
   font-weight:     780 !important;
   text-transform:  uppercase !important;
   letter-spacing:  0.11em !important;
-  color:           rgba(54, 72, 96, 0.80) !important;
+  color:           var(--ink-400) !important;
   text-align:      left;
 }
 
@@ -14700,7 +15030,7 @@ body.page-dashboard .dash-mini-funnel-head .dash-subhead-meta {
   font-weight:     600 !important;
   text-transform:  none !important;
   letter-spacing:  0.04em !important;
-  color:           rgba(54, 72, 96, 0.52) !important;
+  color:           var(--ink-400) !important;
   text-align:      right;
   white-space:     nowrap;
   overflow:        hidden;
@@ -14731,7 +15061,7 @@ body.page-dashboard .dash-mini-funnel-head {
 /* ── Chart head: remove background, keep only bottom rule ──── */
 body.page-dashboard .dash-chart-head {
   padding:       6px 8px !important;
-  border-bottom: 1px solid rgba(54, 72, 96, 0.10) !important;
+  border-bottom: 1px solid var(--line-700) !important;
   background:    transparent !important;
   box-shadow:    none !important;
 }
@@ -14739,7 +15069,7 @@ body.page-dashboard .dash-chart-head {
 /* ── Funnel head: match chart head spec exactly ───────────── */
 body.page-dashboard .dash-mini-funnel-head {
   padding:       0 2px 6px !important;
-  border-bottom: 1px solid rgba(54, 72, 96, 0.10) !important;
+  border-bottom: 1px solid var(--line-700) !important;
   box-shadow:    none !important;
 }
 
@@ -14749,5 +15079,5 @@ body.page-dashboard .dash-mini-kicker {
   font-size:      0.60rem !important;
   font-weight:    780 !important;
   letter-spacing: 0.11em !important;
-  color:          rgba(54, 72, 96, 0.60) !important;
+  color:          var(--ink-400) !important;
 }

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Unified Career OS — Coming Soon</title>
+    <meta name="description" content="Unified Career OS is a command surface for your job search: pipeline, automation, capture, and analytics." />
+
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+
+  <body>
+    <div class="frame" aria-hidden="true"></div>
+
+    <main class="shell" aria-label="Unified Career OS coming soon">
+      <header class="top">
+        <div class="mark" aria-label="Unified Career OS">
+          <span class="mark-badge" aria-hidden="true">OS</span>
+          <span class="mark-copy">
+            <span class="mark-title">Unified Career OS</span>
+            <span class="mark-sub">Coming Soon</span>
+          </span>
+        </div>
+
+        <div class="top-actions" role="group" aria-label="Links">
+          <a class="chip" href="../.." title="Open repo root">Repo</a>
+        </div>
+      </header>
+
+      <section class="hero" aria-label="Overview">
+        <div class="hero-kicker">Local-first workspace • pipeline + capture + automation</div>
+        <h1 class="hero-title">Unified Career OS</h1>
+        <p class="hero-sub">
+          A focused job-search workspace: capture postings fast, keep a clean pipeline, and run lightweight checks that surface what’s working.
+          Built to reduce tabs, not add process.
+        </p>
+
+        <section class="plate" aria-label="Product snapshot">
+          <div class="plate-bevel" aria-hidden="true"></div>
+          <header class="plate-head" aria-label="Plate header">
+            <div class="plate-title">System Snapshot</div>
+            <div class="plate-meta">Private preview build</div>
+          </header>
+
+          <div class="plate-body" aria-label="Plate body">
+            <div class="plate-col" aria-label="Modules">
+              <div class="subhead">Modules</div>
+              <dl class="dl">
+                <div class="dl-row">
+                  <dt>Pipeline</dt>
+                  <dd>Applied → Screen → Interview → Offer, with conversion + time-in-stage.</dd>
+                </div>
+                <div class="dl-row">
+                  <dt>Capture</dt>
+                  <dd>Clip a posting into a structured record you can act on.</dd>
+                </div>
+                <div class="dl-row">
+                  <dt>Automation</dt>
+                  <dd>Run source checks; log failures; keep runs observable.</dd>
+                </div>
+                <div class="dl-row">
+                  <dt>Profile</dt>
+                  <dd>Single source of truth for resume variants + preferences.</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="plate-col" aria-label="What ships first">
+              <div class="subhead">What ships first</div>
+              <ol class="steps">
+                <li><span class="step-dot" aria-hidden="true"></span><span class="step-text">Dashboard: what changed since last session</span></li>
+                <li><span class="step-dot" aria-hidden="true"></span><span class="step-text">Pipeline signals: conversion + time-in-stage</span></li>
+                <li><span class="step-dot" aria-hidden="true"></span><span class="step-text">Automation runs: visible failures + run history</span></li>
+              </ol>
+
+              <div class="plate-rule" aria-hidden="true"></div>
+
+              <div class="subhead">Early access</div>
+              <div class="cta" aria-label="Get updates">
+                <div class="cta-copy">No forms. Copy the address and send a note.</div>
+                <div class="cta-actions" role="group">
+                  <button class="btn" type="button" id="copy-email" data-email="early-access@unifiedcareer.local">Copy email</button>
+                  <a class="btn btn-ghost" href="mailto:early-access@unifiedcareer.local?subject=Unified%20Career%20OS%20Early%20Access" rel="noreferrer">Email</a>
+                </div>
+                <div class="cta-status" id="copy-status" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <footer class="foot">
+        <div class="foot-left">
+          <span class="foot-dim">©</span> <span id="year"></span>
+          <span class="foot-dim">Unified Career OS</span>
+        </div>
+        <div class="foot-right">
+          <span class="foot-dim">Status:</span>
+          <span class="status">building</span>
+        </div>
+      </footer>
+    </main>
+
+    <script src="./site.js"></script>
+  </body>
+</html>

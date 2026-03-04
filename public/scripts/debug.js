@@ -1,4 +1,32 @@
 const STORAGE_KEY = 'uca_debug_mode_v1';
+const THEME_OVERLAY_STORAGE_KEY = 'uca_theme_overlay_v1';
+const THEME_PARAMS_STORAGE_KEY = 'uca_theme_params_v1';
+// Default matches the current design token --bg-840 in styles-lab.css.
+const DEFAULT_BASE_HEX = '#eeeff3';
+const THEME_DEFAULTS = Object.freeze({
+  baseHex: DEFAULT_BASE_HEX,
+  saturation: 100,
+  warmth: 0,
+  hue: 0,
+  contrast: 100,
+  brightness: 100
+});
+const THEME_URL_PARAM = 'theme';
+const THEME_URL_KEYS = Object.freeze({
+  baseHex: ['baseHex', 'base', 'basehex'],
+  saturation: ['saturation', 'sat'],
+  warmth: ['warmth', 'warm'],
+  hue: ['hue', 'h'],
+  contrast: ['contrast', 'con'],
+  brightness: ['brightness', 'bright']
+});
+const THEME_SLIDER_CONFIG = Object.freeze([
+  { key: 'saturation', label: 'Saturation', min: 50,  max: 180, step: 1 },
+  { key: 'warmth',     label: 'Warmth',     min: -50, max: 50,  step: 1 },
+  { key: 'hue',        label: 'Hue',        min: -180, max: 180, step: 1 },
+  { key: 'contrast',   label: 'Contrast',   min: 70,  max: 140, step: 1 },
+  { key: 'brightness', label: 'Brightness', min: 70,  max: 130, step: 1 },
+]);
 const CHART_SELECTOR_CANDIDATES = [
   '.analytics-chart',
   '.analytics-chart-container',
@@ -75,6 +103,1032 @@ const INTERACTIVE_TAGS = new Set([
 const AUTO_LABEL_CLASS_RE =
   /(topbar|status|workspace|viewport|panel|card|surface|shell|layout|section|module|container|grid|list|item|row|col|table|chart|funnel|kpi|legend|tabs?|tab|form|field|input|button|btn|menu|nav|header|footer|content)/i;
 let labelRefreshRaf = 0;
+let themeOverlayEl = null;
+let historyHooksInstalled = false;
+let themeDiagRaf = 0;
+
+function readCssVar(el, name) {
+  try {
+    return (getComputedStyle(el).getPropertyValue(name) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+function readProp(el, name) {
+  try {
+    return (getComputedStyle(el)[name] || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+function scheduleThemeDiagnostics(expectedVars) {
+  if (themeDiagRaf) return;
+  themeDiagRaf = window.requestAnimationFrame(() => {
+    themeDiagRaf = 0;
+    if (!document.body) return;
+    if (!document.body.classList.contains('page-dashboard')) return;
+
+    const card = document.querySelector('.dash-card.surface') || document.querySelector('.dash-kpi') || null;
+    const root = document.documentElement;
+    const body = document.body;
+    const target = card || body;
+
+    const snap = {
+      devThemeOn: body.classList.contains('dev-theme-on'),
+      root_surface_900: readCssVar(root, '--surface-900'),
+      root_shadow_sm: readCssVar(root, '--shadow-sm'),
+      body_surface_900: readCssVar(body, '--surface-900'),
+      target_surface_900: readCssVar(target, '--surface-900'),
+      target_bg: readProp(target, 'backgroundColor'),
+      target_bgImg: readProp(target, 'backgroundImage'),
+      target_boxShadow: readProp(target, 'boxShadow')
+    };
+
+    if (expectedVars && expectedVars['--surface-900']) {
+      snap.expected_surface_900 = String(expectedVars['--surface-900']);
+    }
+
+    // Intentionally concise: one object per theme update.
+    console.debug('[uca theme diag]', snap, { target });
+  });
+}
+
+function parseBoolish(value) {
+  const v = String(value ?? '').trim().toLowerCase();
+  if (!v) return null;
+  if (v === '1' || v === 'true' || v === 'on' || v === 'yes') return true;
+  if (v === '0' || v === 'false' || v === 'off' || v === 'no') return false;
+  return null;
+}
+
+function parseNumberOrNull(value) {
+  if (value == null) return null;
+  const n = Number(String(value).trim());
+  if (!Number.isFinite(n)) return null;
+  return n;
+}
+
+function readThemeParamsFromUrl() {
+  try {
+    const qs = new URLSearchParams(window.location.search);
+    const out = {};
+
+    for (const [key, aliases] of Object.entries(THEME_URL_KEYS)) {
+      let raw = null;
+      for (const a of aliases) {
+        if (qs.has(a)) {
+          raw = qs.get(a);
+          break;
+        }
+      }
+      if (raw == null) continue;
+
+      if (key === 'baseHex') {
+        const hex = normalizeHexColor(raw);
+        if (hex) out.baseHex = hex;
+        continue;
+      }
+
+      const n = parseNumberOrNull(raw);
+      if (n != null) out[key] = n;
+    }
+
+    // Support: ?theme=<hex> as shorthand for baseHex.
+    const themeRaw = (qs.get(THEME_URL_PARAM) || '').trim();
+    const themeHex = normalizeHexColor(themeRaw);
+    if (themeHex) out.baseHex = themeHex;
+
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function readThemeModeFromUrl() {
+  try {
+    const qs = new URLSearchParams(window.location.search);
+    const raw = (qs.get(THEME_URL_PARAM) || '').trim();
+    if (!raw) return 'auto';
+
+    if (raw.toLowerCase() === 'o') return 'off';
+
+    const boolish = parseBoolish(raw);
+    if (boolish === true) return 'on';
+    if (boolish === false) return 'off';
+
+    // Convenience: "default" disables overrides.
+    if (raw.toLowerCase() === 'default') return 'off';
+
+    // Any other non-empty value means "on" (including theme=<hex>).
+    return 'on';
+  } catch {
+    return 'auto';
+  }
+}
+
+function computeEffectiveThemeParams({ debugAllowed } = {}) {
+  const mode = readThemeModeFromUrl();
+  const urlOverrides = readThemeParamsFromUrl();
+  const hasOverrides = Object.keys(urlOverrides).length > 0;
+
+  if (mode === 'off') {
+    return { mode, params: { ...THEME_DEFAULTS }, hasOverrides };
+  }
+
+  const baseline = debugAllowed ? readStoredThemeParams() : { ...THEME_DEFAULTS };
+  const merged = hasOverrides ? { ...baseline, ...urlOverrides } : baseline;
+  return { mode, params: normalizeThemeParams(merged), hasOverrides };
+}
+
+function installUrlChangeHooks(onChange) {
+  if (historyHooksInstalled) return;
+  historyHooksInstalled = true;
+
+  const handler = () => {
+    try {
+      onChange();
+    } catch {
+      // ignore
+    }
+  };
+
+  window.addEventListener('popstate', handler);
+  window.addEventListener('hashchange', handler);
+
+  const { pushState, replaceState } = window.history;
+  if (typeof pushState === 'function') {
+    window.history.pushState = function (...args) {
+      const ret = pushState.apply(this, args);
+      handler();
+      return ret;
+    };
+  }
+  if (typeof replaceState === 'function') {
+    window.history.replaceState = function (...args) {
+      const ret = replaceState.apply(this, args);
+      handler();
+      return ret;
+    };
+  }
+}
+
+function clamp(n, min, max) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return min;
+  return Math.min(max, Math.max(min, v));
+}
+
+function clamp01(n) {
+  return clamp(n, 0, 1);
+}
+
+// ── Physics / interpolation primitives ──
+
+function lerp(a, b, t) {
+  return a + (b - a) * clamp01(t);
+}
+
+function smoothstep(edge0, edge1, x) {
+  const t = clamp01((x - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
+// Attempt at quintic smoothstep (Ken Perlin's improved version) — flatter
+// at the endpoints, steeper through the middle, giving a more physical
+// transition between regimes.
+function smootherstep(edge0, edge1, x) {
+  const t = clamp01((x - edge0) / (edge1 - edge0));
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+// Power-curve bias: bends a 0→1 value toward one end.
+// bias < 1 → pulls toward 0, bias > 1 → pulls toward 1.
+function bias(x, b) {
+  return Math.pow(clamp01(x), Math.log(clamp(b, 0.01, 100)) / Math.log(0.5));
+}
+
+function normalizeHexColor(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  const hex = raw.startsWith('#') ? raw : `#${raw}`;
+  const m = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/.exec(hex);
+  if (!m) return null;
+  const body = m[1];
+  if (body.length === 3) {
+    const r = body[0];
+    const g = body[1];
+    const b = body[2];
+    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  }
+  return `#${body}`.toLowerCase();
+}
+
+function hexToRgb(hex) {
+  const norm = normalizeHexColor(hex);
+  if (!norm) return null;
+  const h = norm.slice(1);
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return { r, g, b };
+}
+
+function rgbToHex({ r, g, b }) {
+  const to = (n) => clamp(Math.round(Number(n) || 0), 0, 255).toString(16).padStart(2, '0');
+  return `#${to(r)}${to(g)}${to(b)}`;
+}
+
+/* ── OKLCH perceptual color math (Björn Ottosson) ──
+   Conversion chain: sRGB ↔ Linear RGB ↔ OKLAB ↔ OKLCH
+   OKLCH preserves perceptual luminance during hue / chroma changes,
+   which is the core property that prevents the "washed-out tint" problem
+   of HSL-based or CSS-filter-based theming.
+*/
+
+function srgbToLinear(c) {
+  const s = c / 255;
+  return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+}
+
+function linearToSrgb(c) {
+  const s = c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+  return Math.round(clamp(s, 0, 1) * 255);
+}
+
+function rgbToOklab({ r, g, b }) {
+  const lr = srgbToLinear(r);
+  const lg = srgbToLinear(g);
+  const lb = srgbToLinear(b);
+  const l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb;
+  const m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb;
+  const s = 0.0883024619 * lr + 0.2220049874 * lg + 0.6896925507 * lb;
+  const l_ = Math.cbrt(l);
+  const m_ = Math.cbrt(m);
+  const s_ = Math.cbrt(s);
+  return {
+    L: 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
+    a: 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
+    b: 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+  };
+}
+
+function oklabToRgb({ L, a, b }) {
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+  const lr = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+  const lg = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+  const lb = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+  return { r: linearToSrgb(lr), g: linearToSrgb(lg), b: linearToSrgb(lb) };
+}
+
+function rgbToOklch({ r, g, b }) {
+  const lab = rgbToOklab({ r, g, b });
+  const C = Math.sqrt(lab.a * lab.a + lab.b * lab.b);
+  let h = Math.atan2(lab.b, lab.a) * (180 / Math.PI);
+  if (h < 0) h += 360;
+  return { L: lab.L, C, h };
+}
+
+function oklchToRgb({ L, C, h }) {
+  const hRad = h * (Math.PI / 180);
+  return oklabToRgb({ L, a: C * Math.cos(hRad), b: C * Math.sin(hRad) });
+}
+
+function oklchInGamut(L, C, h) {
+  const { r, g, b } = oklchToRgb({ L, C, h });
+  return r >= 0 && r <= 255 && g >= 0 && g <= 255 && b >= 0 && b <= 255;
+}
+
+function oklchClamp(L, C, h) {
+  if (oklchInGamut(L, C, h)) return { L, C, h };
+  let lo = 0;
+  let hi = C;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (oklchInGamut(L, mid, h)) lo = mid;
+    else hi = mid;
+  }
+  return { L, C: lo, h };
+}
+
+function oklchHex(L, C, h) {
+  const clamped = oklchClamp(clamp01(L), Math.max(0, C), ((h % 360) + 360) % 360);
+  return rgbToHex(oklchToRgb(clamped));
+}
+
+function oklchRgba(L, C, h, a) {
+  const clamped = oklchClamp(clamp01(L), Math.max(0, C), ((h % 360) + 360) % 360);
+  return rgba(oklchToRgb(clamped), a);
+}
+
+function rgba({ r, g, b }, a) {
+  const aa = clamp(Number(a) || 0, 0, 1);
+  return `rgba(${clamp(Math.round(r), 0, 255)}, ${clamp(Math.round(g), 0, 255)}, ${clamp(Math.round(b), 0, 255)}, ${aa.toFixed(3)})`;
+}
+
+function rgbTriplet({ r, g, b }) {
+  return `${clamp(Math.round(r), 0, 255)}, ${clamp(Math.round(g), 0, 255)}, ${clamp(Math.round(b), 0, 255)}`;
+}
+
+function rgbTripletSpace({ r, g, b }) {
+  return `${clamp(Math.round(r), 0, 255)} ${clamp(Math.round(g), 0, 255)} ${clamp(Math.round(b), 0, 255)}`;
+}
+
+// ── WCAG 2.x contrast helpers ──────────────────────────────────────
+// Relative luminance (Y) per WCAG 2.x using sRGB transfer function.
+function relLum({ r, g, b }) {
+  return 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
+}
+// Contrast ratio: always ≥ 1.0.  WCAG AA normal text ≥ 4.5, large ≥ 3.
+function wcagCR(y1, y2) {
+  const hi = Math.max(y1, y2), lo = Math.min(y1, y2);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function deriveBaseTokens(baseHex, opts) {
+  /* ═══════════════════════════════════════════════════════════════════
+     Physically-motivated Global Illumination surface color model.
+     ═══════════════════════════════════════════════════════════════════
+
+     The UI is modeled as a diorama lit by a single environment light.
+     baseHex = the color/intensity of that light.
+
+     Every design token is derived from continuous physical quantities:
+
+       t  (illuminance)  : 0 → pitch dark ... 1 → full bright
+       headUp / headDn   : available L-space above/below base
+       bounce            : GI fill light proportional to illuminance
+       atten             : depth falloff steepness (inverse of bounce)
+
+     Physical principles:
+
+       1. Energy conservation — no surface brighter than incident light
+          plus a Fresnel specular bonus (capped at 0.995).
+       2. Square-ish falloff — deeper recessses receive quadratically
+          less light, softened by the bounce-light term.
+       3. Ambient occlusion — where surfaces meet, light is blocked.
+          AO visibility scales with illuminance (bright → visible AO,
+          dark → AO compresses toward zero).
+       4. Fresnel rim — at low illuminance, edge definition comes from
+          specular rim catch, not shadow. The AO→rim crossfade is a
+          smooth Perlin quintic transition, not a boolean flip.
+       5. Color bleeding — environment hue tints every neutral surface.
+          Tint strength = neutralC, proportional to source chroma × sat.
+       6. Shadow chromaticity — shadow color carries environment hue at
+          reduced chroma (colored light → colored shadows).
+       7. Shadow opacity — inversely proportional to bounce light;
+          dark scenes have dense, punchy shadows.
+       8. Specular–diffuse balance — metals/glass shift from diffuse-
+          dominated (bright) to specular-dominated (dark) continuously.
+       9. Aerial perspective — atmosphere scatter is proportional to
+          path length × illuminance. Fades out in dark scenes.
+      10. Ink polarity — text (emissive in a UI) targets the opposite
+          L-pole from bg, with a smooth cosine-mapped hierarchy ramp.
+
+     Semantic data colors (good/danger/warn/cyan/purple/pink) are NEVER
+     modified — only the neutral ramp, accent ramp, and material tokens.
+  ═══════════════════════════════════════════════════════════════════ */
+
+  // ── Slider extraction ──
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const sat = (numOrDefault(o.saturation, 100)) / 100;   // 0.5–1.8
+  const warm = numOrDefault(o.warmth, 0);                 // -50 – 50
+  const hueOff = numOrDefault(o.hue, 0);                  // -180 – 180
+  const con = (numOrDefault(o.contrast, 100)) / 100;      // 0.7–1.4
+  const bri = (numOrDefault(o.brightness, 100)) / 100;    // 0.7–1.3
+
+  const baseRgb = hexToRgb(baseHex) || hexToRgb(DEFAULT_BASE_HEX);
+  const baseLch = rgbToOklch(baseRgb);
+
+  // ── Scene globals ──
+
+  // Environment illuminance (brightness slider = dimmer switch).
+  const baseL = clamp(baseLch.L * bri, 0.05, 0.98);
+
+  // Environment light hue (warmth biases toward amber/blue, hue rotates).
+  const rawH = baseLch.C > 0.003 ? baseLch.h : 0;
+  const baseH = ((rawH + warm * 0.6 + hueOff) % 360 + 360) % 360;
+
+  // Environment color bleeding (saturation = gel intensity).
+  // neutralC = the chroma budget available to every neutral surface.
+  // Physical rule: if you light a white room with red light, surfaces
+  // ARE red — not grey-with-a-hint-of-red.  The input chroma IS the
+  // environment signal; the per-token cMul (0.15–1.0) handles material
+  // reflectance, and oklchClamp handles per-lightness gamut limits.
+  // No hard cap — saturated inputs produce saturated environments.
+  const neutralC = baseLch.C * sat;
+
+  // ── Illuminance model ──
+  // t: perceptual illuminance normalized 0→1 across the usable L range.
+  const t = clamp01((baseL - 0.05) / 0.90);
+
+  // Headroom: how far we can push toward white / black before clipping.
+  const headUp = Math.max(0.995 - baseL, 0.005);
+  const headDn = Math.max(baseL - 0.005, 0.005);
+
+  // GI bounce-light: in bright scenes, indirect bounces fill shadows.
+  // In dark scenes bounce → 0, shadows are absolute.
+  const bounce = t * t * 0.55;                 // quadratic onset
+  const atten  = 1.0 - bounce;                 // depth darkness coupling
+
+  // Contrast slider modulates the key-to-fill ratio:
+  // high con = harsh directional light, low con = soft overcast.
+  const spread = con * atten;   // effective depth multiplier
+
+  // Accent: identity follows base hue. Gray input → blue fallback.
+  const isChromatic = baseLch.C > 0.008;
+  const accentHue = isChromatic ? baseH : 250;
+  const accentC = isChromatic
+    ? clamp(baseLch.C * 1.8 * sat, 0.12, 0.25)
+    : 0.21;
+
+  // ── Helpers ──
+  const cL    = (L) => clamp(L, 0.005, 0.995);
+  const n     = (L, cMul = 1) => oklchHex(cL(L), neutralC * cMul, baseH);
+  const nRgba = (L, cMul, a) => oklchRgba(cL(L), neutralC * cMul, baseH, a);
+  const nRgb  = (L, cMul)    => oklchToRgb(oklchClamp(cL(L), neutralC * cMul, baseH));
+
+  // ── Energy budget ──
+  // The total light energy available for surface differentiation.
+  // In a dark scene (t→0), there is almost no light to redistribute —
+  // surfaces compress toward bg, metals go dark, atmosphere vanishes.
+  // In a bright scene (t→1), full headroom is available.
+  // Uses smoothstep for a gradual onset (not linear—light doesn't
+  // spread linearly) with a tiny floor so hierarchy is never zero.
+  const energy = lerp(0.035, 1.0, smoothstep(0.0, 0.90, t));
+
+  // ══════════════════════════════════════════════════════════════════
+  //  BACKGROUND (the back wall — receives direct illumination)
+  // ══════════════════════════════════════════════════════════════════
+  // bg840  = wall. bg880/bg900 = subtly angled planes catching a hair
+  // more light. Step size is proportional to available upward headroom
+  // AND energy — in the dark, even angled planes are similarly dark.
+  const bgStep = headUp * 0.12 * con * energy;
+  const bg840 = n(baseL);
+  const bg880 = n(baseL + bgStep * 0.45);
+  const bg900 = n(baseL + bgStep * 0.85);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  SURFACES (elevated cards — closer to the light)
+  // ══════════════════════════════════════════════════════════════════
+  // Cards float above the wall, intercepting more direct light.
+  // Energy conservation: total lift = headroom × contrast × energy.
+  // At t=0 energy≈0.035, so surfaces are barely above bg (dark room).
+  // At t=1 energy=1.0, full headroom is usable (bright room).
+  //
+  // Chroma: a white card in a red room reflects red light — surfaces
+  // carry the environment chroma at near-full strength. As L increases
+  // toward 1.0, the sRGB gamut naturally narrows (no saturated white
+  // exists), and oklchClamp handles this per-lightness reduction
+  // automatically. We apply only a gentle material reflectance dip
+  // (0.90→0.80) so elevated surfaces are very slightly less saturated
+  // than the back wall — modeling specular dilution on glossy cards.
+  const surfElev = headUp * con * energy;
+  const surface800 = n(baseL + surfElev * 0.14, 0.90);
+  const surface850 = n(baseL + surfElev * 0.32, 0.85);
+  const surface900 = n(baseL + surfElev * 0.55, 0.80);
+
+  // Shared reference surface for contrast enforcement.
+  // Keep this defined before any enforcement helpers (lines, ink, etc).
+  const surfRefL = cL(baseL + surfElev * 0.55);
+  const surfRefY = relLum(nRgb(surfRefL, 0.80));
+
+  // ══════════════════════════════════════════════════════════════════
+  //  LINES / BORDERS (ambient-occlusion ↔ Fresnel-rim crossfade)
+  // ══════════════════════════════════════════════════════════════════
+  // At high illuminance: lines = contact shadows (AO) → darker than bg.
+  // At low illuminance: no AO is visible, edges catch specular rim light.
+  // The transition uses a quintic smootherstep (Perlin) centered at t≈0.38
+  // so there is never a visible "snap" between regimes.
+  const rimFrac = 1 - smootherstep(0.22, 0.55, t);   // 1 at dark, 0 at bright
+  const aoFrac  = smootherstep(0.22, 0.55, t);        // 0 at dark, 1 at bright
+  // AO depth: proportional to available darkness × illuminance (need light to occlude)
+  const aoDepth  = headDn * t * con;
+  // Rim brightness: proportional to headroom × energy — no light, no rim.
+  const rimLift = headUp * 0.18 * energy * (1 - t);
+  // Composite line lightness at a given "occlusion depth" d ∈ [0,1].
+  const lineL = (d) => {
+    const aoL  = baseL - d * aoDepth;       // contact shadow path
+    const rimL = baseL + d * rimLift;       // specular rim path
+    return aoFrac * aoL + rimFrac * rimL;   // weighted blend
+  };
+  // ── Line WCAG enforcement (SC 1.4.11 Non-text Contrast ≥ 3 : 1) ──
+  // Borders / dividers are UI components — WCAG 2.1 SC 1.4.11 requires
+  // at least 3 : 1 against adjacent color (surface900 for card borders,
+  // bg840 for section dividers — surface900 is the harder reference).
+  // Enforcement direction follows the physics: AO lines push darker,
+  // rim lines push lighter — never crossing the surface L.
+  const enforceLineCR = (rawL, minCR = 3.0) => {
+    const refY = surfRefY;  // primary reading surface
+    const testY = (tl) => relLum(nRgb(tl, 0.5));
+    if (wcagCR(refY, testY(rawL)) >= minCR) return rawL;
+    const darker = rawL < surfRefL;
+    let lo = darker ? 0.005 : rawL;
+    let hi = darker ? rawL : 0.995;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (wcagCR(refY, testY(mid)) >= minCR) {
+        if (darker) lo = mid; else hi = mid;
+      } else {
+        if (darker) hi = mid; else lo = mid;
+      }
+    }
+    return darker ? lo : hi;
+  };
+  const line700 = n(enforceLineCR(lineL(0.30)), 0.5);
+  const line650 = n(enforceLineCR(lineL(0.40)), 0.5);
+  const line600 = n(enforceLineCR(lineL(0.55)), 0.5);
+  const line300 = n(enforceLineCR(lineL(0.85)), 0.5);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  INK / TEXT — WCAG AA enforced
+  // ══════════════════════════════════════════════════════════════════
+  // Ink must be readable on the card surfaces it appears on.  We
+  // enforce WCAG AA: ≥ 4.5 : 1 for normal text, ≥ 3 : 1 for muted.
+  //
+  // Primary enforcement surface: surface900 (the brightest card).
+  // Most reading happens on cards; bg840 is secondary (section headers
+  // which are large text ≥ 18 px, needing only 3 : 1).
+  //
+  // For highly saturated colors (e.g. red), WCAG relative luminance
+  // is very low despite medium perceptual L — no ink color can reach
+  // 4.5 : 1 against the raw bg.  This is a known limitation of the
+  // CIE luminous-efficiency–weighted WCAG formula.  We guarantee
+  // compliance on cards and best-effort on bg.
+  const inkC = neutralC * 0.25;
+
+  // Determine which pole achieves AA on cards
+  const darkProbeY  = relLum(nRgb(0.05, 0.25));
+  const lightProbeY = relLum(nRgb(0.97, 0.25));
+  const darkPoleCR  = wcagCR(surfRefY, darkProbeY);
+  const lightPoleCR = wcagCR(surfRefY, lightProbeY);
+  // Prefer the pole that passes 4.5; break ties by magnitude.
+  const useDarkInk = (darkPoleCR >= 4.5 && lightPoleCR >= 4.5)
+    ? darkPoleCR >= lightPoleCR
+    : darkPoleCR >= 4.5 ? true
+    : lightPoleCR >= 4.5 ? false
+    : darkPoleCR >= lightPoleCR;  // neither reaches AA — best effort
+
+  // Pole and hierarchy
+  const inkPole = useDarkInk ? 0.06 : 0.96;
+  const inkMid  = lerp(inkPole, 0.50, 0.65);
+  const inkAt   = (frac) => lerp(inkPole, inkMid, 0.5 - 0.5 * Math.cos(Math.PI * frac));
+
+  // WCAG enforcement: binary-search ink L toward pole until CR is met
+  // against surface900 (the primary reading surface).
+  const enforceInk = (L, minCR) => {
+    const check = (testL) => {
+      const y = relLum(nRgb(testL, 0.25));
+      return wcagCR(surfRefY, y);
+    };
+    if (check(L) >= minCR) return L;
+    // Binary search toward the ink pole
+    let lo = useDarkInk ? 0.005 : L;
+    let hi = useDarkInk ? L : 0.995;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (check(mid) >= minCR) {
+        // passes — try to stay closer to the original L
+        if (useDarkInk) lo = mid; else hi = mid;
+      } else {
+        // fails — push further toward pole
+        if (useDarkInk) hi = mid; else lo = mid;
+      }
+    }
+    return useDarkInk ? lo : hi;
+  };
+
+  // ink-100/200/600 = primary & body text → 4.5 : 1
+  // ink-300         = secondary text      → 4.5 : 1
+  // ink-400/500     = muted / captions     → 3.0 : 1  (large-text AA)
+  const ink100 = oklchHex(enforceInk(inkAt(0.00), 4.5), inkC, baseH);
+  const ink200 = oklchHex(enforceInk(inkAt(0.15), 4.5), inkC, baseH);
+  const ink300 = oklchHex(enforceInk(inkAt(0.50), 4.5), inkC, baseH);
+  const ink400 = oklchHex(enforceInk(inkAt(0.65), 3.0), inkC, baseH);
+  const ink500 = oklchHex(enforceInk(inkAt(0.82), 3.0), inkC, baseH);
+  const ink600 = oklchHex(enforceInk(inkAt(0.05), 4.5), inkC, baseH);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  METAL / GLASS (specular–diffuse balance via Fresnel estimate)
+  // ══════════════════════════════════════════════════════════════════
+  // Metal reflects the environment. At high illuminance (bright scene),
+  // specular highlights approach near-white (Ld → 0.99). At low illuminance
+  // (dark scene), specular peaks at the environment's own L with a small
+  // boost. The Fresnel term always gives metal rims some edge pop.
+  //
+  // R_schlick ≈ R0 + (1-R0)(1-cosθ)^5 — we use 't' as a proxy for cosθ.
+  const R0 = 0.04;  // dielectric base reflectance
+  const schlick = R0 + (1 - R0) * Math.pow(1 - t, 5);  // brighter in dark
+
+  // Specular peak: multiplicative — reflection can only redistribute
+  // light that exists. A perfect mirror in a dark room is still dark.
+  // The peak is baseL scaled up by reflectance, not an additive boost.
+  const specPeak = Math.min(baseL * (1.0 + schlick * 3.0), 0.995);
+  // Diffuse metal body: sits below base, proportional to available light.
+  const metalBody = baseL * lerp(0.35, 0.80, t);
+
+  const metalEdge       = nRgba(lerp(metalBody, specPeak, 0.70), 0.5, 0.72);
+  const metalEdgeStrong = nRgba(lerp(metalBody, specPeak, 0.60), 0.5, 0.82);
+  const metalHi         = nRgba(specPeak, 0.2, 0.70);
+  const metalLo         = nRgba(baseL * lerp(0.06, 0.12, t), 0.3, 0.08);
+  const metalRim        = nRgba(specPeak * lerp(0.65, 1.0, t), 0.2, 0.18);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  SHADOW SYSTEM (umbra/penumbra with GI fill)
+  // ══════════════════════════════════════════════════════════════════
+  // Shadows are always the darkest element. Their absolute L is:
+  //   - near 0 in dark scenes (no bounce light to lift the umbra)
+  //   - slightly lifted in bright scenes (bounce fills the shadow)
+  // Shadow COLOR carries the environment hue at reduced chroma,
+  // modeling colored-light → tinted-shadow. Shadow OPACITY scales
+  // inversely with bounce: less fill → denser, punchier shadows.
+  const shadowC   = neutralC * lerp(0.70, 0.35, t); // more tint in dark
+  const shadowL   = lerp(0.015, 0.09, bounce);      // bounce lifts floor
+  const shadowLch = oklchClamp(shadowL, shadowC, baseH);
+  const shadowRgb = oklchToRgb(shadowLch);
+  const shadowCss = (a) => `rgb(var(--shadow-rgb) / ${Number(a)})`;
+  // Shadow opacity multiplier: punchy in dark, softer in bright.
+  const shadowPunch = lerp(1.55, 0.92, t * t);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  OVERLAY (most-elevated surface — popup/modal)
+  // ══════════════════════════════════════════════════════════════════
+  // Overlay is the closest surface to the viewer/light. Its L is the
+  // maximum card elevation: bg + full surfElev, but never exceeding
+  // the energy budget.
+  const overlayL   = cL(baseL + surfElev * 0.72);
+  const overlayRgb = oklchToRgb(oklchClamp(overlayL, neutralC * 0.3, baseH));
+  const overlay900    = rgba(overlayRgb, 0.96);
+  const overlayShadow = `0 2px 10px ${shadowCss(0.10 * shadowPunch)}, 0 18px 42px ${shadowCss(0.16 * shadowPunch)}`;
+
+  // ══════════════════════════════════════════════════════════════════
+  //  ATMOSPHERE (aerial perspective — Rayleigh-like scatter)
+  // ══════════════════════════════════════════════════════════════════
+  // Scatter is visible when there is light to scatter. As illuminance
+  // drops, the atmosphere fades — like twilight to night.
+  // atmo-hi: bright scatter (like sky light washing over distant objects)
+  // atmo-lo: dark vignette (shadow-side aerial occlusion)
+  const scatterIntensity = t * t; // quadratic falloff into dark
+  const atmoHiL = lerp(baseL + 0.01, Math.min(baseL + 0.06, 0.97), scatterIntensity);
+  const atmoLoL = lerp(Math.max(baseL - 0.03, 0.005), baseL * 0.10, scatterIntensity);
+  const atmoHiRgb = oklchToRgb(oklchClamp(atmoHiL, neutralC * 0.15, baseH));
+  const atmoLoRgb = oklchToRgb(oklchClamp(atmoLoL, neutralC * 0.25, baseH));
+  // Atmosphere alpha also scales with t — invisible in dark scenes.
+  const atmoHiAlpha1 = lerp(0.05, 0.42, scatterIntensity);
+  const atmoHiAlpha2 = lerp(0.03, 0.30, scatterIntensity);
+  const atmoLoAlpha1 = lerp(0.01, 0.03, scatterIntensity);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  RECESS (etching highlights + AO grooves)
+  // ══════════════════════════════════════════════════════════════════
+  // An etched groove has two micro-faces: the lit shelf (facing the
+  // light) catches a specular glint, and the shadowed shelf (facing
+  // away) sits in ambient occlusion.
+  //
+  // Highlight (hiL): specular catch on the lit lip of the etch.
+  //   The groove sits ON the card surface (surfRefL), not on the
+  //   back wall (baseL).  Anchoring to surfRefL ensures that CSS
+  //   patterns which blend hiRgb at high alpha (0.50–0.85) never
+  //   DARKEN the card — the lightest hi equals the card surface
+  //   in a dark scene (no specular energy), and rises above the
+  //   card only in bright scenes with available energy.
+  //
+  //   cMul 0.60: high enough to carry the environment tint so
+  //   high-alpha blends don't desaturate the card surface, but low
+  //   enough that bright-mode catches are mostly specular-white
+  //   (natural gamut narrowing at high L handles the rest).
+  //
+  // Shadow (loL): AO groove floor.
+  //   AO is the *absence* of light — it is always deep.
+  //   Only indirect bounce slightly lifts the floor.  Dark scenes have
+  //   virtually no bounce (hard occlusion → near-black).  Bright scenes
+  //   get gentle fill from scattered light.
+  const hiL = lerp(surfRefL, Math.min(surfRefL + headUp * 0.35, 0.995), energy * t);
+  const loL = lerp(0.005, baseL * 0.14, bounce);  // always dark; bounce lifts gently
+  const hiRgb = nRgb(hiL, 0.60);
+  const loRgb = nRgb(loL, 0.25);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  ACCENT PALETTE (environment-hue interactive elements)
+  // ══════════════════════════════════════════════════════════════════
+  // Accent buttons/links need to contrast against the surface they sit on.
+  // In bright scenes, accents are slightly dark (saturated mid-tones).
+  // In dark scenes, accents are lighter (button must pop on dark surface).
+  // The mapping is a smooth ramp via illuminance, not a boolean.
+  const accentBase = lerp(0.68, 0.50, smoothstep(0.2, 0.8, t));
+  const accent600 = oklchHex(accentBase - 0.08, accentC, accentHue);
+  const accent500 = oklchHex(accentBase, accentC, accentHue);
+  const accent450 = oklchHex(accentBase - 0.04, accentC, accentHue);
+  const accent400 = oklchHex(accentBase + 0.10, Math.min(accentC, 0.15), accentHue);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  TOKEN MAP
+  // ══════════════════════════════════════════════════════════════════
+  return {
+    '--bg-900': bg900,
+    '--bg-880': bg880,
+    '--bg-840': bg840,
+    '--surface-900': surface900,
+    '--surface-850': surface850,
+    '--surface-800': surface800,
+    '--ink-100': ink100,
+    '--ink-200': ink200,
+    '--ink-300': ink300,
+    '--ink-400': ink400,
+    '--ink-500': ink500,
+    '--ink-600': ink600,
+    '--line-700': line700,
+    '--line-650': line650,
+    '--line-600': line600,
+    '--line-300': line300,
+    '--blue-500': accent500,
+    '--blue-450': accent450,
+    '--blue-600': accent600,
+    '--blue-400': accent400,
+    '--overlay-900': overlay900,
+    '--overlay-shadow': overlayShadow,
+    '--atmo-hi-1': rgba(atmoHiRgb, atmoHiAlpha1),
+    '--atmo-hi-2': rgba(atmoHiRgb, atmoHiAlpha2),
+    '--atmo-lo-1': rgba(atmoLoRgb, atmoLoAlpha1),
+    '--metal-edge': metalEdge,
+    '--metal-edge-strong': metalEdgeStrong,
+    '--metal-hi': metalHi,
+    '--metal-lo': metalLo,
+    '--metal-rim': metalRim,
+    '--recess-rgb-hi': rgbTriplet(hiRgb),
+    '--recess-rgb-lo': rgbTriplet(loRgb),
+    '--ctl-hi-rgb': rgbTriplet(hiRgb),
+    '--ctl-lo-rgb': rgbTriplet(loRgb),
+    '--shadow-rgb': rgbTripletSpace(shadowRgb),
+    '--shadow-xs': `0 1px 0 ${shadowCss(0.02 * shadowPunch)}`,
+    '--shadow-sm': `0 1px 2px ${shadowCss(0.08 * shadowPunch)}`,
+    '--shadow-md': `0 8px 20px ${shadowCss(0.12 * shadowPunch)}`,
+    '--shadow-lg': `0 14px 30px ${shadowCss(0.14 * shadowPunch)}`,
+    '--shadow-xl': `0 18px 45px ${shadowCss(0.16 * shadowPunch)}`
+  };
+}
+
+function readStoredThemeOverlayOpen() {
+  try {
+    return localStorage.getItem(THEME_OVERLAY_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function storeThemeOverlayOpen(open) {
+  try {
+    localStorage.setItem(THEME_OVERLAY_STORAGE_KEY, open ? '1' : '0');
+  } catch {
+    // ignore
+  }
+}
+
+function numOrDefault(val, def) {
+  if (val === undefined || val === null || val === '') return def;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : def;
+}
+
+function normalizeThemeParams(input) {
+  const src = input && typeof input === 'object' ? input : {};
+  return {
+    baseHex: normalizeHexColor(src.baseHex ?? THEME_DEFAULTS.baseHex) || THEME_DEFAULTS.baseHex,
+    saturation: clamp(numOrDefault(src.saturation, THEME_DEFAULTS.saturation), 50, 180),
+    warmth: clamp(Math.round(numOrDefault(src.warmth, THEME_DEFAULTS.warmth)), -50, 50),
+    hue: clamp(Math.round(numOrDefault(src.hue, THEME_DEFAULTS.hue)), -180, 180),
+    contrast: clamp(numOrDefault(src.contrast, THEME_DEFAULTS.contrast), 70, 140),
+    brightness: clamp(numOrDefault(src.brightness, THEME_DEFAULTS.brightness), 70, 130)
+  };
+}
+
+function readStoredThemeParams() {
+  try {
+    const raw = localStorage.getItem(THEME_PARAMS_STORAGE_KEY);
+    if (!raw) return { ...THEME_DEFAULTS };
+    const parsed = JSON.parse(raw);
+    return normalizeThemeParams(parsed);
+  } catch {
+    return { ...THEME_DEFAULTS };
+  }
+}
+
+function storeThemeParams(params) {
+  try {
+    localStorage.setItem(THEME_PARAMS_STORAGE_KEY, JSON.stringify(normalizeThemeParams(params)));
+  } catch {
+    // ignore
+  }
+}
+
+function isThemeDefault(params) {
+  const p = normalizeThemeParams(params);
+  return String(p.baseHex).toLowerCase() === String(THEME_DEFAULTS.baseHex).toLowerCase()
+    && p.saturation === THEME_DEFAULTS.saturation
+    && p.warmth === THEME_DEFAULTS.warmth
+    && p.hue === THEME_DEFAULTS.hue
+    && p.contrast === THEME_DEFAULTS.contrast
+    && p.brightness === THEME_DEFAULTS.brightness;
+}
+
+function applyThemeParams(params) {
+  const body = document.body;
+  const root = document.documentElement;
+  if (!body || !root) return;
+  const normalized = normalizeThemeParams(params);
+  const isDefault = isThemeDefault(normalized);
+
+  // When theme params are default/off, remove ALL inline vars so the
+  // stylesheet defaults drive the look — no leftover overrides.
+  if (isDefault) {
+    const keys = Object.keys(deriveBaseTokens(DEFAULT_BASE_HEX));
+    keys.forEach((k) => {
+      root.style.removeProperty(k);
+      body.style.removeProperty(k);
+    });
+    body.classList.remove('dev-theme-on');
+    scheduleThemeDiagnostics(null);
+
+    try {
+      window.dispatchEvent(new CustomEvent('uca-theme-updated', {
+        detail: { on: false, params: { ...THEME_DEFAULTS }, vars: null }
+      }));
+    } catch {
+      // ignore
+    }
+    return;
+  }
+
+  // Token-only application: rebind every design token from the OKLCH palette.
+  // No CSS filter, no hue-rotate, no post-process shader.
+  const baseVars = deriveBaseTokens(normalized.baseHex, normalized);
+  Object.entries(baseVars).forEach(([k, v]) => {
+    root.style.setProperty(k, String(v), 'important');
+    body.style.setProperty(k, String(v), 'important');
+  });
+
+  body.classList.add('dev-theme-on');
+  scheduleThemeDiagnostics(baseVars);
+
+  try {
+    window.dispatchEvent(new CustomEvent('uca-theme-updated', {
+      detail: { on: true, params: normalized, vars: baseVars }
+    }));
+  } catch {
+    // ignore
+  }
+}
+
+function formatSliderValue(key, value) {
+  if (key === 'warmth') return (value > 0 ? '+' : '') + String(Math.round(value));
+  if (key === 'hue') return (value > 0 ? '+' : '') + String(Math.round(value)) + '°';
+  return String(Math.round(value)) + '%';
+}
+
+function ensureThemeOverlay(initialParams) {
+  const existing = document.querySelector('[data-debug-control="theme-overlay"]');
+  if (existing) return existing;
+
+  const overlay = document.createElement('div');
+  overlay.dataset.debugControl = 'theme-overlay';
+  overlay.className = 'dev-theme-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-label', 'Theme dev overlay');
+
+  const head = document.createElement('div');
+  head.className = 'dev-theme-head';
+  head.innerHTML = `
+    <div class="dev-theme-title">Theme</div>
+    <div class="dev-theme-sub">Pick a color — everything derives from it</div>
+  `;
+
+  const content = document.createElement('div');
+  content.className = 'dev-theme-body';
+
+  const colorRow = document.createElement('div');
+  colorRow.className = 'dev-theme-row dev-theme-row-color';
+  colorRow.innerHTML = `
+    <div class="dev-theme-row-meta">
+      <div class="dev-theme-row-label">Base Color</div>
+      <div class="dev-theme-row-value" data-theme-value="baseHex"></div>
+    </div>
+    <input class="dev-theme-color" type="color" data-theme-key="baseHex" aria-label="Base color" />
+  `;
+  content.appendChild(colorRow);
+
+  // ── Slider rows (fine-tuning on top of the base color) ──
+  THEME_SLIDER_CONFIG.forEach(cfg => {
+    const row = document.createElement('div');
+    row.className = 'dev-theme-row dev-theme-row-slider';
+    row.innerHTML = `
+      <div class="dev-theme-row-meta">
+        <div class="dev-theme-row-label">${cfg.label}</div>
+        <div class="dev-theme-row-value" data-theme-value="${cfg.key}"></div>
+      </div>
+      <input class="dev-theme-slider" type="range"
+        data-theme-key="${cfg.key}"
+        min="${cfg.min}" max="${cfg.max}" step="${cfg.step}"
+        aria-label="${cfg.label}" />
+    `;
+    content.appendChild(row);
+  });
+
+  const footer = document.createElement('div');
+  footer.className = 'dev-theme-foot';
+
+  const resetBtn = document.createElement('button');
+  resetBtn.type = 'button';
+  resetBtn.className = 'btn dev-theme-reset';
+  resetBtn.dataset.debugControl = 'theme-reset';
+  resetBtn.textContent = 'Reset';
+  resetBtn.title = 'Reset theme params to defaults';
+
+  footer.appendChild(resetBtn);
+
+  overlay.appendChild(head);
+  overlay.appendChild(content);
+  overlay.appendChild(footer);
+  document.body.appendChild(overlay);
+
+  let params = normalizeThemeParams(initialParams || readStoredThemeParams());
+  try {
+    applyThemeParams(params);
+  } catch (err) {
+    console.warn('[uca debug] applyThemeParams failed while opening overlay', err);
+  }
+
+  const updateAllUi = ({ persist = true } = {}) => {
+    params = normalizeThemeParams(params);
+    try {
+      applyThemeParams(params);
+    } catch (err) {
+      console.warn('[uca debug] applyThemeParams failed while updating overlay', err);
+    }
+    if (persist) storeThemeParams(params);
+    const baseInput = overlay.querySelector('input[data-theme-key="baseHex"]');
+    const baseValueEl = overlay.querySelector('[data-theme-value="baseHex"]');
+    if (baseInput) baseInput.value = String(params.baseHex || THEME_DEFAULTS.baseHex);
+    if (baseValueEl) baseValueEl.textContent = String(params.baseHex || THEME_DEFAULTS.baseHex);
+    // Sync all sliders.
+    overlay.querySelectorAll('input[type="range"][data-theme-key]').forEach(slider => {
+      const key = slider.dataset.themeKey;
+      slider.value = String(params[key] ?? THEME_DEFAULTS[key]);
+      const valueEl = overlay.querySelector(`[data-theme-value="${key}"]`);
+      if (valueEl) valueEl.textContent = formatSliderValue(key, params[key] ?? THEME_DEFAULTS[key]);
+    });
+  };
+
+  // Allow external callers (e.g. URL param changes) to sync the overlay.
+  overlay._ucaThemeUpdate = (nextParams, { persist = false } = {}) => {
+    params = normalizeThemeParams(nextParams || THEME_DEFAULTS);
+    updateAllUi({ persist });
+  };
+
+  const baseInput = overlay.querySelector('input[data-theme-key="baseHex"]');
+  if (baseInput) {
+    baseInput.value = String(params.baseHex || THEME_DEFAULTS.baseHex);
+    baseInput.addEventListener('input', () => {
+      params = { ...params, baseHex: normalizeHexColor(baseInput.value) || THEME_DEFAULTS.baseHex };
+      const valueEl = overlay.querySelector('[data-theme-value="baseHex"]');
+      if (valueEl) valueEl.textContent = String(params.baseHex);
+      try {
+        applyThemeParams(params);
+      } catch (err) {
+        console.warn('[uca debug] applyThemeParams failed for baseHex input', err);
+      }
+      storeThemeParams(params);
+    });
+  }
+
+  // ── Slider input handlers ──
+  overlay.querySelectorAll('input[type="range"][data-theme-key]').forEach(slider => {
+    const key = slider.dataset.themeKey;
+    slider.value = String(params[key] ?? THEME_DEFAULTS[key]);
+    const valueEl = overlay.querySelector(`[data-theme-value="${key}"]`);
+    if (valueEl) valueEl.textContent = formatSliderValue(key, params[key] ?? THEME_DEFAULTS[key]);
+    slider.addEventListener('input', () => {
+      params = { ...params, [key]: Number(slider.value) };
+      if (valueEl) valueEl.textContent = formatSliderValue(key, params[key]);
+      applyThemeParams(params);
+      storeThemeParams(params);
+    });
+  });
+
+  resetBtn.addEventListener('click', () => {
+    params = { ...THEME_DEFAULTS };
+    updateAllUi({ persist: true });
+  });
+
+  // Initialize displayed values.
+  updateAllUi({ persist: false });
+  return overlay;
+}
 
 function isDebugUiAllowed() {
   const body = document.body;
@@ -764,7 +1818,7 @@ async function copyDebugPositions() {
   return ok;
 }
 
-function ensureControls() {
+function ensureControls(initialThemeParams) {
   if (!isDebugUiAllowed()) return;
   if (document.querySelector('[data-debug-control="toggle"]')) return;
 
@@ -798,6 +1852,13 @@ function ensureControls() {
   copyBtn.textContent = 'Copy layout';
   copyBtn.title = 'Copy debug element bounds to clipboard (JSON)';
 
+  const themeBtn = document.createElement('button');
+  themeBtn.type = 'button';
+  themeBtn.className = 'btn dev-theme-toggle';
+  themeBtn.dataset.debugControl = 'theme-toggle';
+  themeBtn.textContent = 'Theme';
+  themeBtn.title = 'Toggle theme dev overlay';
+
   const enabled = readStoredEnabled();
   setButtonState(toggleBtn, enabled);
 
@@ -824,6 +1885,59 @@ function ensureControls() {
 
   actions.appendChild(toggleBtn);
   actions.appendChild(copyBtn);
+  actions.appendChild(themeBtn);
+
+  // If header layout/CSS makes the injected buttons effectively invisible,
+  // fall back to a fixed-position dock so the Theme picker stays reachable.
+  window.requestAnimationFrame(() => {
+    const buttons = [toggleBtn, copyBtn, themeBtn].filter(Boolean);
+    const anyInvisible = buttons.some((btn) => {
+      try {
+        const rects = btn.getClientRects();
+        const r = rects && rects.length ? rects[0] : btn.getBoundingClientRect();
+        return !r || r.width < 2 || r.height < 2;
+      } catch {
+        return false;
+      }
+    });
+
+    if (!anyInvisible) return;
+
+    let dock = document.querySelector('[data-debug-control="dock"]');
+    if (!dock) {
+      dock = document.createElement('div');
+      dock.dataset.debugControl = 'dock';
+      dock.style.position = 'fixed';
+      dock.style.top = '8px';
+      dock.style.right = '8px';
+      dock.style.display = 'flex';
+      dock.style.gap = '8px';
+      dock.style.zIndex = '30000';
+      document.body.appendChild(dock);
+    }
+
+    buttons.forEach((btn) => dock.appendChild(btn));
+  });
+
+  const overlay = ensureThemeOverlay(initialThemeParams);
+  if (overlay) themeOverlayEl = overlay;
+  const syncOverlayOpen = (open) => {
+    if (!overlay) return;
+    overlay.classList.toggle('is-open', open);
+    storeThemeOverlayOpen(open);
+  };
+
+  syncOverlayOpen(readStoredThemeOverlayOpen());
+
+  themeBtn.addEventListener('click', () => {
+    const liveOverlay = overlay || ensureThemeOverlay(initialThemeParams);
+    if (liveOverlay) themeOverlayEl = liveOverlay;
+    const next = !(liveOverlay && liveOverlay.classList.contains('is-open'));
+    if (liveOverlay) {
+      liveOverlay.classList.toggle('is-open', next);
+      storeThemeOverlayOpen(next);
+    }
+  });
 }
 
 function scheduleDebugLabelRefresh() {
@@ -837,7 +1951,28 @@ function scheduleDebugLabelRefresh() {
 
 function init() {
   const allowed = isDebugUiAllowed();
-  if (allowed) ensureControls();
+  const initial = computeEffectiveThemeParams({ debugAllowed: allowed });
+  if (allowed) ensureControls(initial.params);
+  try {
+    applyThemeParams(initial.params);
+  } catch (err) {
+    // Keep debug/theme controls usable even if theme derivation blows up.
+    console.warn('[uca debug] applyThemeParams failed during init', err);
+  }
+
+  // React to URL theme param changes (back/forward and programmatic navigation).
+  installUrlChangeHooks(() => {
+    const next = computeEffectiveThemeParams({ debugAllowed: allowed });
+    try {
+      applyThemeParams(next.params);
+    } catch (err) {
+      console.warn('[uca debug] applyThemeParams failed on URL change', err);
+    }
+    if (themeOverlayEl && typeof themeOverlayEl._ucaThemeUpdate === 'function') {
+      themeOverlayEl._ucaThemeUpdate(next.params, { persist: false });
+    }
+  });
+
   setDebugEnabled(allowed ? readStoredEnabled() : false);
 
   // If the page changes DOM after load, keep labels fresh.
