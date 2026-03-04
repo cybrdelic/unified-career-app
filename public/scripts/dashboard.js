@@ -1119,13 +1119,13 @@ function renderMiniFunnelWithDonutMaterial({
   emptyGrad.setAttribute('y2', String(H));
   const eg0 = svgEl('stop');
   eg0.setAttribute('offset', '0%');
-  eg0.setAttribute('stop-color', 'rgba(148,163,184,0.32)');
+  eg0.setAttribute('stop-color', rgbaFromThemeToken('--line-300', 0.32, '#94a3b8'));
   const eg1 = svgEl('stop');
   eg1.setAttribute('offset', '60%');
-  eg1.setAttribute('stop-color', 'rgba(148,163,184,0.18)');
+  eg1.setAttribute('stop-color', rgbaFromThemeToken('--line-300', 0.18, '#94a3b8'));
   const eg2 = svgEl('stop');
   eg2.setAttribute('offset', '100%');
-  eg2.setAttribute('stop-color', 'rgba(15,23,42,0.10)');
+  eg2.setAttribute('stop-color', themeShadowRgba(0.10));
   emptyGrad.appendChild(eg0);
   emptyGrad.appendChild(eg1);
   emptyGrad.appendChild(eg2);
@@ -1139,7 +1139,7 @@ function renderMiniFunnelWithDonutMaterial({
   emptyPattern.setAttribute('patternTransform', 'rotate(22)');
   const hatchLine = svgEl('path');
   hatchLine.setAttribute('d', 'M 0 0 L 0 10');
-  hatchLine.setAttribute('stroke', 'rgba(100,116,139,0.32)');
+  hatchLine.setAttribute('stroke', rgbaFromThemeToken('--line-300', 0.32, '#64748b'));
   hatchLine.setAttribute('stroke-width', '2');
   hatchLine.setAttribute('stroke-linecap', 'round');
   emptyPattern.appendChild(hatchLine);
@@ -1311,7 +1311,7 @@ function renderMiniFunnelWithDonutMaterial({
   const wellSpec = svgEl('path');
   wellSpec.setAttribute('d', wellPath);
   wellSpec.setAttribute('fill', 'none');
-  wellSpec.setAttribute('stroke', 'rgba(255,255,255,0.26)');
+  wellSpec.setAttribute('stroke', themeHiRgba(0.26));
   wellSpec.setAttribute('stroke-width', '0.9');
   wellSpec.setAttribute('opacity', '0.42');
   wellSpec.setAttribute('transform', 'translate(0 -0.4)');
@@ -1329,7 +1329,7 @@ function renderMiniFunnelWithDonutMaterial({
   const wellEdgeAO = svgEl('path');
   wellEdgeAO.setAttribute('d', wellPath);
   wellEdgeAO.setAttribute('fill', 'none');
-  wellEdgeAO.setAttribute('stroke', 'rgba(0,0,0,0.28)');
+  wellEdgeAO.setAttribute('stroke', themeLoRgba(0.28));
   wellEdgeAO.setAttribute('stroke-width', '8');
   wellEdgeAO.setAttribute('opacity', '0.10');
   wellEdgeAO.setAttribute('clip-path', `url(#${uid}-well-clip)`);
@@ -1341,7 +1341,7 @@ function renderMiniFunnelWithDonutMaterial({
   const wellEdgeHi = svgEl('path');
   wellEdgeHi.setAttribute('d', wellPath);
   wellEdgeHi.setAttribute('fill', 'none');
-  wellEdgeHi.setAttribute('stroke', 'rgba(255,255,255,0.33)');
+  wellEdgeHi.setAttribute('stroke', themeHiRgba(0.33));
   wellEdgeHi.setAttribute('stroke-width', '7');
   wellEdgeHi.setAttribute('opacity', '0.08');
   wellEdgeHi.setAttribute('clip-path', `url(#${uid}-well-clip)`);
@@ -1359,19 +1359,19 @@ function renderMiniFunnelWithDonutMaterial({
   wellSheenGrad.setAttribute('y2', String(H * 0.30));
   const wsg0 = svgEl('stop');
   wsg0.setAttribute('offset', '0%');
-  wsg0.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+  wsg0.setAttribute('stop-color', themeHiRgba(0.0));
   const wsg1 = svgEl('stop');
   wsg1.setAttribute('offset', '40%');
-  wsg1.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+  wsg1.setAttribute('stop-color', themeHiRgba(0.0));
   const wsg2 = svgEl('stop');
   wsg2.setAttribute('offset', '52%');
-  wsg2.setAttribute('stop-color', 'rgba(255,255,255,0.22)');
+  wsg2.setAttribute('stop-color', themeHiRgba(0.22));
   const wsg3 = svgEl('stop');
   wsg3.setAttribute('offset', '64%');
-  wsg3.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+  wsg3.setAttribute('stop-color', themeHiRgba(0.0));
   const wsg4 = svgEl('stop');
   wsg4.setAttribute('offset', '100%');
-  wsg4.setAttribute('stop-color', 'rgba(255,255,255,0.0)');
+  wsg4.setAttribute('stop-color', themeHiRgba(0.0));
   wellSheenGrad.appendChild(wsg0);
   wellSheenGrad.appendChild(wsg1);
   wellSheenGrad.appendChild(wsg2);
@@ -1564,13 +1564,15 @@ function renderMiniFunnelWithDonutMaterial({
     stageGroup.style.transformOrigin = `${cx}px ${yMid}px`;
 
     const shellStroke = isEmpty
-      ? 'rgba(100,116,139,0.62)'
-      : (bottleneckStageKey === stage.key ? 'rgba(139,92,246,0.46)' : 'rgba(132,148,170,0.30)');
+      ? rgbaFromThemeToken('--line-300', 0.62, '#64748b')
+      : (bottleneckStageKey === stage.key
+        ? rgbaFromCssColor('var(--purple-500)', 0.46, '#8b5cf6')
+        : rgbaFromThemeToken('--line-300', 0.30, '#8494aa'));
     const shellStrokeW = bottleneckStageKey === stage.key ? 1.8 : 1.05;
 
     const shell = svgEl('path');
     shell.setAttribute('d', d);
-    shell.setAttribute('fill', 'rgba(231,239,250,0.84)');
+    shell.setAttribute('fill', rgbaFromThemeToken('--surface-850', 0.84, '#e7effa'));
     shell.setAttribute('stroke', shellStroke);
     shell.setAttribute('stroke-width', String(shellStrokeW));
     if (isEmpty) {
@@ -1614,7 +1616,7 @@ function renderMiniFunnelWithDonutMaterial({
 
     const shellLo = svgEl('path');
     shellLo.setAttribute('d', `M ${xL + 10} ${y0 + segH - 1.4} L ${xR - 10} ${y0 + segH - 1.4}`);
-    shellLo.setAttribute('stroke', 'rgba(20,31,47,0.18)');
+    shellLo.setAttribute('stroke', themeShadowRgba(0.18));
     shellLo.setAttribute('stroke-width', '1.0');
     shellLo.setAttribute('opacity', '0.5');
     shellLo.setAttribute('clip-path', `url(#${uid}-well-clip)`);
@@ -2684,6 +2686,33 @@ function blendHex(hex, targetHex, t) {
   return `#${rr.toString(16).padStart(2, '0')}${rg.toString(16).padStart(2, '0')}${rb.toString(16).padStart(2, '0')}`;
 }
 
+function hexToRgbTriplet(hex, fallback = '0,0,0') {
+  const h = normalizeHexColor(hex);
+  if (!h) return fallback;
+  const r = parseInt(h.slice(1, 3), 16);
+  const g = parseInt(h.slice(3, 5), 16);
+  const b = parseInt(h.slice(5, 7), 16);
+  if (![r, g, b].every(Number.isFinite)) return fallback;
+  return `${r},${g},${b}`;
+}
+
+function rgbaFromHex(hex, alpha, fallbackHex = '#000000') {
+  const a = clamp(Number(alpha) || 0, 0, 1);
+  const rgb = hexToRgbTriplet(normalizeHexColor(hex) || normalizeHexColor(fallbackHex) || '#000000');
+  return `rgba(${rgb},${a})`;
+}
+
+function rgbaFromCssColor(value, alpha, fallbackHex = '#64748b') {
+  const a = clamp(Number(alpha) || 0, 0, 1);
+  const hex = resolveCssColorToHex(value, fallbackHex);
+  return rgbaFromHex(hex, a, fallbackHex);
+}
+
+function rgbaFromThemeToken(token, alpha, fallbackHex = '#64748b') {
+  const resolved = readThemeToken(token);
+  return rgbaFromCssColor(resolved || `var(${token})`, alpha, fallbackHex);
+}
+
 function rgbStringToHex(value) {
   const raw = String(value || '').trim();
   const m = raw.match(/^rgba?\(([^)]+)\)$/i);
@@ -2900,7 +2929,11 @@ function syncProceduralSvgShadows(scope = document) {
         const resolved = readThemeToken(storedToken);
         if (resolved) {
           const storedA = node.getAttribute(tokenAlphaKey);
-          node.setAttribute(attr, storedA ? `rgba(${resolved},${storedA})` : resolved);
+          if (storedA != null && storedA !== '') {
+            node.setAttribute(attr, rgbaFromCssColor(resolved, Number(storedA), '#64748b'));
+          } else {
+            node.setAttribute(attr, resolved);
+          }
         }
         continue;
       }
@@ -2913,8 +2946,7 @@ function syncProceduralSvgShadows(scope = document) {
             if (alphaM) {
               node.setAttribute(tokenKey, token);
               node.setAttribute(tokenAlphaKey, alphaM[1]);
-              /* Can't use var() in SVG attrs; read the hex and apply with alpha */
-              node.setAttribute(attr, value); /* keep original until token resolves */
+              node.setAttribute(attr, rgbaFromCssColor(resolved, Number(alphaM[1]), '#64748b'));
             } else {
               node.setAttribute(tokenKey, token);
               node.setAttribute(attr, resolved);
@@ -6486,12 +6518,13 @@ function renderAnalytics(data, timeWindow) {
     const stepX = chartW / Math.max(1, days.length - 1);
     const uid = nextDonutUid('timeline-native');
 
-    // Native OS colour palette
-    const accent       = '#0a84ff';   // systemBlue
-    const accentSoft   = '#5fa8ff';
-    const responseAccent  = '#32ade6'; // systemTeal
-    const interviewAccent = '#30d158'; // systemGreen
-    const blendedAccent   = '#8e8e93'; // systemGray
+    // Theme token palette
+    const accent        = resolveCssColorToHex('var(--blue-500)', '#0a84ff');
+    const accentSoft    = resolveCssColorToHex('var(--blue-400)', '#5fa8ff');
+    const accentDeep    = resolveCssColorToHex('var(--blue-600)', '#0766d1');
+    const responseAccent  = resolveCssColorToHex('var(--cyan-500)', '#32ade6');
+    const interviewAccent = resolveCssColorToHex('var(--good-500)', '#30d158');
+    const blendedAccent   = resolveCssColorToHex('var(--ink-400)', '#8e8e93');
 
     // System font stack (matches macOS / iOS UI chrome)
     const sysFontStack = "system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif";
@@ -6609,7 +6642,7 @@ function renderAnalytics(data, timeWindow) {
     lineGrad.setAttribute('x2', String(W - padR)); lineGrad.setAttribute('y2', '0');
     const lg0 = svgEl('stop'); lg0.setAttribute('offset', '0%');   lg0.setAttribute('stop-color', accentSoft);
     const lg1 = svgEl('stop'); lg1.setAttribute('offset', '50%');  lg1.setAttribute('stop-color', accent);
-    const lg2 = svgEl('stop'); lg2.setAttribute('offset', '100%'); lg2.setAttribute('stop-color', '#0766d1');
+    const lg2 = svgEl('stop'); lg2.setAttribute('offset', '100%'); lg2.setAttribute('stop-color', accentDeep);
     lineGrad.appendChild(lg0); lineGrad.appendChild(lg1); lineGrad.appendChild(lg2);
     defs.appendChild(lineGrad);
 
@@ -6668,7 +6701,7 @@ function renderAnalytics(data, timeWindow) {
     wellBg.setAttribute('y', String(padT));
     wellBg.setAttribute('width', String(chartW));
     wellBg.setAttribute('height', String(chartH));
-    wellBg.setAttribute('fill', 'rgba(0,0,0,0.052)');
+    wellBg.setAttribute('fill', themeLoRgba(0.052));
     wellBg.setAttribute('rx', '2');
     wellBg.style.pointerEvents = 'none';
     svg.appendChild(wellBg);
@@ -6723,7 +6756,7 @@ function renderAnalytics(data, timeWindow) {
         band.setAttribute('y', gy.toFixed(1));
         band.setAttribute('width', String(chartW));
         band.setAttribute('height', bandH.toFixed(1));
-        band.setAttribute('fill', 'rgba(0,0,0,0.016)');
+        band.setAttribute('fill', themeLoRgba(0.016));
         band.setAttribute('clip-path', `url(#${uid}-plot-clip)`);
         gridGroup.appendChild(band);
       }
@@ -6734,7 +6767,7 @@ function renderAnalytics(data, timeWindow) {
       gl.setAttribute('y1', gy.toFixed(1));
       gl.setAttribute('x2', String(W - padR));
       gl.setAttribute('y2', gy.toFixed(1));
-      gl.setAttribute('stroke', t === 0 ? 'rgba(0,0,0,0.0)' : 'rgba(120,130,145,0.18)');
+      gl.setAttribute('stroke', t === 0 ? themeLoRgba(0.0) : rgbaFromThemeToken('--line-300', 0.18, '#7a8291'));
       gl.setAttribute('stroke-width', '0.75');
       gridGroup.appendChild(gl);
 
@@ -6748,7 +6781,7 @@ function renderAnalytics(data, timeWindow) {
         yLabel.setAttribute('font-size', '9');
         yLabel.setAttribute('font-family', sysFontStack);
         yLabel.setAttribute('font-weight', '500');
-        yLabel.setAttribute('fill', 'rgba(100,110,125,0.70)');
+        yLabel.setAttribute('fill', rgbaFromThemeToken('--ink-500', 0.70, '#64748b'));
         yLabel.textContent = String(val);
         gridGroup.appendChild(yLabel);
       }
@@ -6774,7 +6807,7 @@ function renderAnalytics(data, timeWindow) {
       xl.setAttribute('font-size', '8.5');
       xl.setAttribute('font-family', sysFontStack);
       xl.setAttribute('font-weight', '500');
-      xl.setAttribute('fill', 'rgba(100,110,125,0.68)');
+      xl.setAttribute('fill', rgbaFromThemeToken('--ink-500', 0.68, '#64748b'));
       xl.textContent = day.date;
       gridGroup.appendChild(xl);
     });
@@ -6848,7 +6881,7 @@ function renderAnalytics(data, timeWindow) {
     const specLine = svgEl('path');
     specLine.setAttribute('d', appSplineD);
     specLine.setAttribute('fill', 'none');
-    specLine.setAttribute('stroke', 'rgba(255,255,255,0.36)');
+    specLine.setAttribute('stroke', themeHiRgba(0.36));
     specLine.setAttribute('stroke-width', '0.8');
     specLine.setAttribute('stroke-linecap', 'round');
     specLine.setAttribute('transform', 'translate(0 -0.7)');
@@ -6862,7 +6895,7 @@ function renderAnalytics(data, timeWindow) {
     crosshair.setAttribute('y1', String(padT));
     crosshair.setAttribute('x2', '0');
     crosshair.setAttribute('y2', String(padT + chartH));
-    crosshair.setAttribute('stroke', 'rgba(10,132,255,0.30)');
+    crosshair.setAttribute('stroke', rgbaFromHex(accent, 0.30, '#0a84ff'));
     crosshair.setAttribute('stroke-width', '1');
     crosshair.setAttribute('stroke-dasharray', '3 2');
     crosshair.setAttribute('opacity', '0');
@@ -6954,7 +6987,7 @@ function renderAnalytics(data, timeWindow) {
         halo.setAttribute('opacity', '1');
         outer.setAttribute('r', '4.6');
         outer.setAttribute('stroke-width', '1.6');
-        outer.style.filter = 'drop-shadow(0 2px 6px rgba(10,132,255,0.24))';
+        outer.style.filter = `drop-shadow(0 2px 6px ${rgbaFromHex(accent, 0.24, '#0a84ff')})`;
         dot.setAttribute('r', '2.7');
         dot.setAttribute('fill', accentSoft);
         crosshair.setAttribute('x1', pt.x);
@@ -8386,7 +8419,35 @@ function renderJobSourceDistribution(jobs, timeWindow) {
 function initDashboard() {
   // Keep SVG shadow materials in sync with the theme base color.
   syncProceduralSvgShadows(document);
-  window.addEventListener('uca-theme-updated', () => syncProceduralSvgShadows(document));
+  let pendingThemeRerender = false;
+  const rerenderThemeChartsFromCache = () => {
+    if (!dashboardCache) return;
+    const {
+      summary,
+      applications = [],
+      jobs = [],
+      events = [],
+      drafts = [],
+      automationStatus = {}
+    } = dashboardCache;
+    const timeWindow = computeDashboardTimeWindow(refs.dashPreset?.value, { applications, jobs, events });
+    const controlInference = computeControlInference({ summary, applications, jobs, events, automationStatus });
+    renderRecommendedFunnel(applications, controlInference, timeWindow);
+    if (refs.analyticsMatch || refs.analyticsTimeline || refs.analyticsVelocity || refs.analyticsProfile || refs.analyticsSources || refs.analyticsResponses) {
+      renderAnalytics({ applications, jobs, events, drafts, automationStatus }, timeWindow);
+    }
+    syncProceduralSvgShadows(document);
+  };
+
+  window.addEventListener('uca-theme-updated', () => {
+    syncProceduralSvgShadows(document);
+    if (pendingThemeRerender) return;
+    pendingThemeRerender = true;
+    window.requestAnimationFrame(() => {
+      pendingThemeRerender = false;
+      rerenderThemeChartsFromCache();
+    });
+  });
 
   initPremiumNavbar();
   initDashboardPresetControl();
