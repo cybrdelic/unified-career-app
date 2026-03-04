@@ -1504,8 +1504,8 @@ function renderMiniFunnelWithDonutMaterial({
     const colorHex = isEmpty
       ? resolveCssColorToHex('var(--ink-400)', '#64748b')
       : resolveCssColorToHex(stageColorMap[stage.key], '#3b82f6');
-    const hi = blendHex(colorHex, '#ffffff', 0.32);
-    const lo = blendHex(colorHex, '#000000', 0.24);
+    const hi = blendHex(colorHex, themeHiHex(), 0.32);
+    const lo = blendHex(colorHex, themeLoHex(), 0.24);
 
     const grad = svgEl('linearGradient');
     grad.setAttribute('id', `${uid}-stage-grad-${idx}`);
@@ -5716,8 +5716,8 @@ function renderAnalytics(data, timeWindow) {
 
     buckets.forEach((bucket, idx) => {
       const base = resolveCssColorToHex(bucket.color, '#64748b');
-      const hi = blendHex(base, '#ffffff', 0.24);
-      const lo = blendHex(base, '#000000', 0.20);
+      const hi = blendHex(base, themeHiHex(), 0.24);
+      const lo = blendHex(base, themeLoHex(), 0.20);
 
       const grad = svgEl('linearGradient');
       grad.setAttribute('id', `${uid}-bar-${idx}`);
@@ -6023,9 +6023,9 @@ function renderAnalytics(data, timeWindow) {
     microInnerGrad.setAttribute('y1', String(centerY - innerRadius));
     microInnerGrad.setAttribute('x2', String(centerX + innerRadius));
     microInnerGrad.setAttribute('y2', String(centerY + innerRadius));
-    const mi0 = svgEl('stop'); mi0.setAttribute('offset', '0%'); mi0.setAttribute('stop-color', 'rgba(0,0,0,0.18)');
-    const mi1 = svgEl('stop'); mi1.setAttribute('offset', '50%'); mi1.setAttribute('stop-color', 'rgba(255,255,255,0.10)');
-    const mi2 = svgEl('stop'); mi2.setAttribute('offset', '100%'); mi2.setAttribute('stop-color', 'rgba(255,255,255,0.48)');
+    const mi0 = svgEl('stop'); mi0.setAttribute('offset', '0%'); mi0.setAttribute('stop-color', themeLoRgba(0.18));
+    const mi1 = svgEl('stop'); mi1.setAttribute('offset', '50%'); mi1.setAttribute('stop-color', themeHiRgba(0.10));
+    const mi2 = svgEl('stop'); mi2.setAttribute('offset', '100%'); mi2.setAttribute('stop-color', themeHiRgba(0.48));
     microInnerGrad.appendChild(mi0); microInnerGrad.appendChild(mi1); microInnerGrad.appendChild(mi2);
     defsInfo.defs.appendChild(microInnerGrad);
     sliceGradients.push(microInnerGrad);
@@ -6035,8 +6035,8 @@ function renderAnalytics(data, timeWindow) {
         if (seg.percent <= 0.1) { currentAngle += (seg.percent / 100) * 360; return; }
 
         const base = resolveCssColorToHex(seg.color, '#64748b');
-        const hi = blendHex(base, '#ffffff', 0.22);
-        const lo = blendHex(base, '#000000', 0.18);
+        const hi = blendHex(base, themeHiHex(), 0.22);
+        const lo = blendHex(base, themeLoHex(), 0.18);
 
         const grad = svgEl('linearGradient');
         grad.setAttribute('id', `${uid}-slice-${idx}`);
@@ -7518,9 +7518,9 @@ function renderAnalytics(data, timeWindow) {
 
         const isPrimaryStage = idx === 0;
         const rawBase = resolveCssColorToHex(stage.color, '#0969da');
-        const base = isPrimaryStage ? blendHex(rawBase, '#ffffff', 0.10) : rawBase;
-        const hi = blendHex(base, '#ffffff', isPrimaryStage ? 0.34 : 0.26);
-        const lo = blendHex(base, '#000000', isPrimaryStage ? 0.16 : 0.24);
+        const base = isPrimaryStage ? blendHex(rawBase, themeHiHex(), 0.10) : rawBase;
+        const hi = blendHex(base, themeHiHex(), isPrimaryStage ? 0.34 : 0.26);
+        const lo = blendHex(base, themeLoHex(), isPrimaryStage ? 0.16 : 0.24);
 
         const grad = svgEl('linearGradient');
         grad.setAttribute('id', `${uid}-stage-grad-${idx}`);
@@ -8123,8 +8123,8 @@ function renderJobSourceDistribution(jobs, timeWindow) {
     const pct = Math.round(fraction * 100);
 
     const base = resolveCssColorToHex(color, '#64748b');
-    const hi = blendHex(base, '#ffffff', 0.20);
-    const lo = blendHex(base, '#000000', 0.20);
+    const hi = blendHex(base, themeHiHex(), 0.20);
+    const lo = blendHex(base, themeLoHex(), 0.20);
     const grad = svgEl('linearGradient');
     grad.setAttribute('id', `${uid}-stroke-grad-${idx}`);
     grad.setAttribute('gradientUnits', 'userSpaceOnUse');

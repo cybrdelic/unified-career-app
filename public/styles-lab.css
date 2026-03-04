@@ -11897,7 +11897,7 @@ body.page-dashboard .ux-grid-connector > .dash-kpi::after {
    - Timeline chart plot (`.dash-perf-chart.ux-recess`) is the reference.
    - Apply `recess-l0`..`recess-l3` to control darkness consistently.
    ============================================================ */
-body.page-dashboard .dashboard-workspace {
+body.page-dashboard:not(.dev-theme-on) .dashboard-workspace {
   --recess-bg-l0: #edf2f8;
   --recess-bg-l1: #e8eef6;
   --recess-bg-l2: #e2e9f3;
@@ -12094,8 +12094,6 @@ body.page-dashboard.dev-theme-on .dashboard-workspace {
   --recess-bg-l1: color-mix(in srgb, var(--surface-900) 86%, var(--bg-840));
   --recess-bg-l2: color-mix(in srgb, var(--surface-900) 80%, var(--bg-840));
   --recess-bg-l3: color-mix(in srgb, var(--surface-900) 74%, var(--bg-840));
-  --recess-rgb-hi: 255, 255, 255;
-  --recess-rgb-lo: 0, 0, 0;
 }
 
 /* Dashboard UX recess system (pipeline right panel, mini sources, etc.)

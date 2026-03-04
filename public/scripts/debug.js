@@ -509,7 +509,8 @@ function deriveBaseTokens(baseHex, opts) {
   // ── Scene globals ──
 
   // Environment illuminance (brightness slider = dimmer switch).
-  const baseL = clamp(baseLch.L * bri, 0.05, 0.98);
+  // Allow near-black themes; downstream math already guards with clamp01/cL.
+  const baseL = clamp(baseLch.L * bri, 0.005, 0.995);
 
   // Environment light hue (warmth biases toward amber/blue, hue rotates).
   const rawH = baseLch.C > 0.003 ? baseLch.h : 0;
