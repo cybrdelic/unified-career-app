@@ -5,6 +5,9 @@ const THEME_PARAMS_STORAGE_KEY = 'uca_theme_params_v1';
 const DEFAULT_BASE_HEX = '#eeeff3';
 const THEME_DEFAULTS = Object.freeze({
   baseHex: DEFAULT_BASE_HEX,
+  accentHex: '#0a84ff',
+  secondaryHex: '#06b6d4',
+  tertiaryHex: '#7c3aed',
   saturation: 100,
   warmth: 0,
   hue: 0,
@@ -14,6 +17,9 @@ const THEME_DEFAULTS = Object.freeze({
 const THEME_URL_PARAM = 'theme';
 const THEME_URL_KEYS = Object.freeze({
   baseHex: ['baseHex', 'base', 'basehex'],
+  accentHex: ['accentHex', 'accent', 'accenthex'],
+  secondaryHex: ['secondaryHex', 'secondary', 'secondaryhex', 'sec', 'secHex', 'sechex'],
+  tertiaryHex: ['tertiaryHex', 'tertiary', 'tertiaryhex', 'ter', 'terHex', 'terhex'],
   saturation: ['saturation', 'sat'],
   warmth: ['warmth', 'warm'],
   hue: ['hue', 'h'],
@@ -175,6 +181,8 @@ function readThemeParamsFromUrl() {
     const qs = new URLSearchParams(window.location.search);
     const out = {};
 
+    const isHexKey = (k) => k === 'baseHex' || k === 'accentHex' || k === 'secondaryHex' || k === 'tertiaryHex';
+
     for (const [key, aliases] of Object.entries(THEME_URL_KEYS)) {
       let raw = null;
       for (const a of aliases) {
@@ -185,9 +193,9 @@ function readThemeParamsFromUrl() {
       }
       if (raw == null) continue;
 
-      if (key === 'baseHex') {
+      if (isHexKey(key)) {
         const hex = normalizeHexColor(raw);
-        if (hex) out.baseHex = hex;
+        if (hex) out[key] = hex;
         continue;
       }
 
@@ -503,6 +511,10 @@ function deriveBaseTokens(baseHex, opts) {
   const con = (numOrDefault(o.contrast, 100)) / 100;      // 0.7–1.4
   const bri = (numOrDefault(o.brightness, 100)) / 100;    // 0.7–1.3
 
+  const accentHex = normalizeHexColor(o.accentHex);
+  const secondaryHex = normalizeHexColor(o.secondaryHex);
+  const tertiaryHex = normalizeHexColor(o.tertiaryHex);
+
   const baseRgb = hexToRgb(baseHex) || hexToRgb(DEFAULT_BASE_HEX);
   const baseLch = rgbToOklch(baseRgb);
 
@@ -542,12 +554,38 @@ function deriveBaseTokens(baseHex, opts) {
   // high con = harsh directional light, low con = soft overcast.
   const spread = con * atten;   // effective depth multiplier
 
-  // Accent: identity follows base hue. Gray input → blue fallback.
+  // Accent ramps (primary/secondary/tertiary): derived from explicit color picks.
+  // When a pick is absent (older stored params), fall back to base hue behavior.
   const isChromatic = baseLch.C > 0.008;
-  const accentHue = isChromatic ? baseH : 250;
-  const accentC = isChromatic
-    ? clamp(baseLch.C * 1.8 * sat, 0.12, 0.25)
-    : 0.21;
+  const fallbackPrimaryHue = isChromatic ? baseH : 250;
+  const fallbackSecondaryHue = 190;
+  const fallbackTertiaryHue = 290;
+
+  const accentBase = lerp(0.68, 0.50, smoothstep(0.2, 0.8, t));
+
+  const buildRamp = (hex, fallbackHue) => {
+    const rgb = hex ? (hexToRgb(hex) || null) : null;
+    const lch = rgb ? rgbToOklch(rgb) : null;
+    const chromaOk = lch && lch.C > 0.008;
+    const h = chromaOk ? lch.h : fallbackHue;
+    // Keep chroma in a “UI accent” band; scale by saturation slider.
+    const C = chromaOk
+      ? clamp(lch.C * 1.4 * sat, 0.12, 0.25)
+      : 0.21;
+
+    return {
+      c700: oklchHex(accentBase - 0.14, C, h),
+      c600: oklchHex(accentBase - 0.08, C, h),
+      c500: oklchHex(accentBase, C, h),
+      c450: oklchHex(accentBase - 0.04, C, h),
+      c400: oklchHex(accentBase + 0.10, Math.min(C, 0.15), h),
+      c100: oklchHex(accentBase + 0.32, Math.min(C, 0.10), h)
+    };
+  };
+
+  const primaryRamp = buildRamp(accentHex, fallbackPrimaryHue);
+  const secondaryRamp = buildRamp(secondaryHex, fallbackSecondaryHue);
+  const tertiaryRamp = buildRamp(tertiaryHex, fallbackTertiaryHue);
 
   // ── Helpers ──
   const cL    = (L) => clamp(L, 0.005, 0.995);
@@ -816,17 +854,11 @@ function deriveBaseTokens(baseHex, opts) {
   const loRgb = nRgb(loL, 0.25);
 
   // ══════════════════════════════════════════════════════════════════
-  //  ACCENT PALETTE (environment-hue interactive elements)
+  //  ACCENT PALETTES
   // ══════════════════════════════════════════════════════════════════
-  // Accent buttons/links need to contrast against the surface they sit on.
-  // In bright scenes, accents are slightly dark (saturated mid-tones).
-  // In dark scenes, accents are lighter (button must pop on dark surface).
-  // The mapping is a smooth ramp via illuminance, not a boolean.
-  const accentBase = lerp(0.68, 0.50, smoothstep(0.2, 0.8, t));
-  const accent600 = oklchHex(accentBase - 0.08, accentC, accentHue);
-  const accent500 = oklchHex(accentBase, accentC, accentHue);
-  const accent450 = oklchHex(accentBase - 0.04, accentC, accentHue);
-  const accent400 = oklchHex(accentBase + 0.10, Math.min(accentC, 0.15), accentHue);
+  // Primary (`--blue-*`) is the main interactive accent.
+  // Secondary (`--cyan-*`) supports data/UI grouping.
+  // Tertiary (`--purple-*`) supports additional grouping.
 
   // ══════════════════════════════════════════════════════════════════
   //  TOKEN MAP
@@ -848,10 +880,18 @@ function deriveBaseTokens(baseHex, opts) {
     '--line-650': line650,
     '--line-600': line600,
     '--line-300': line300,
-    '--blue-500': accent500,
-    '--blue-450': accent450,
-    '--blue-600': accent600,
-    '--blue-400': accent400,
+    '--blue-500': primaryRamp.c500,
+    '--blue-450': primaryRamp.c450,
+    '--blue-600': primaryRamp.c600,
+    '--blue-400': primaryRamp.c400,
+    '--cyan-500': secondaryRamp.c500,
+    '--cyan-400': secondaryRamp.c400,
+    '--cyan-600': secondaryRamp.c600,
+    '--cyan-700': secondaryRamp.c700,
+    '--cyan-100': secondaryRamp.c100,
+    '--purple-500': tertiaryRamp.c500,
+    '--purple-400': tertiaryRamp.c400,
+    '--purple-600': tertiaryRamp.c600,
     '--overlay-900': overlay900,
     '--overlay-shadow': overlayShadow,
     '--atmo-hi-1': rgba(atmoHiRgb, atmoHiAlpha1),
@@ -901,6 +941,9 @@ function normalizeThemeParams(input) {
   const src = input && typeof input === 'object' ? input : {};
   return {
     baseHex: normalizeHexColor(src.baseHex ?? THEME_DEFAULTS.baseHex) || THEME_DEFAULTS.baseHex,
+    accentHex: normalizeHexColor(src.accentHex ?? THEME_DEFAULTS.accentHex) || THEME_DEFAULTS.accentHex,
+    secondaryHex: normalizeHexColor(src.secondaryHex ?? THEME_DEFAULTS.secondaryHex) || THEME_DEFAULTS.secondaryHex,
+    tertiaryHex: normalizeHexColor(src.tertiaryHex ?? THEME_DEFAULTS.tertiaryHex) || THEME_DEFAULTS.tertiaryHex,
     saturation: clamp(numOrDefault(src.saturation, THEME_DEFAULTS.saturation), 50, 180),
     warmth: clamp(Math.round(numOrDefault(src.warmth, THEME_DEFAULTS.warmth)), -50, 50),
     hue: clamp(Math.round(numOrDefault(src.hue, THEME_DEFAULTS.hue)), -180, 180),
@@ -931,6 +974,9 @@ function storeThemeParams(params) {
 function isThemeDefault(params) {
   const p = normalizeThemeParams(params);
   return String(p.baseHex).toLowerCase() === String(THEME_DEFAULTS.baseHex).toLowerCase()
+    && String(p.accentHex).toLowerCase() === String(THEME_DEFAULTS.accentHex).toLowerCase()
+    && String(p.secondaryHex).toLowerCase() === String(THEME_DEFAULTS.secondaryHex).toLowerCase()
+    && String(p.tertiaryHex).toLowerCase() === String(THEME_DEFAULTS.tertiaryHex).toLowerCase()
     && p.saturation === THEME_DEFAULTS.saturation
     && p.warmth === THEME_DEFAULTS.warmth
     && p.hue === THEME_DEFAULTS.hue
@@ -1012,16 +1058,25 @@ function ensureThemeOverlay(initialParams) {
   const content = document.createElement('div');
   content.className = 'dev-theme-body';
 
-  const colorRow = document.createElement('div');
-  colorRow.className = 'dev-theme-row dev-theme-row-color';
-  colorRow.innerHTML = `
-    <div class="dev-theme-row-meta">
-      <div class="dev-theme-row-label">Base Color</div>
-      <div class="dev-theme-row-value" data-theme-value="baseHex"></div>
-    </div>
-    <input class="dev-theme-color" type="color" data-theme-key="baseHex" aria-label="Base color" />
-  `;
-  content.appendChild(colorRow);
+  const colorPickers = [
+    { key: 'baseHex', label: 'Base Color', aria: 'Base color' },
+    { key: 'accentHex', label: 'Accent', aria: 'Accent color' },
+    { key: 'secondaryHex', label: 'Secondary', aria: 'Secondary color' },
+    { key: 'tertiaryHex', label: 'Tertiary', aria: 'Tertiary color' },
+  ];
+
+  colorPickers.forEach(cfg => {
+    const row = document.createElement('div');
+    row.className = 'dev-theme-row dev-theme-row-color';
+    row.innerHTML = `
+      <div class="dev-theme-row-meta">
+        <div class="dev-theme-row-label">${cfg.label}</div>
+        <div class="dev-theme-row-value" data-theme-value="${cfg.key}"></div>
+      </div>
+      <input class="dev-theme-color" type="color" data-theme-key="${cfg.key}" aria-label="${cfg.aria}" />
+    `;
+    content.appendChild(row);
+  });
 
   // ── Slider rows (fine-tuning on top of the base color) ──
   THEME_SLIDER_CONFIG.forEach(cfg => {
@@ -1072,10 +1127,15 @@ function ensureThemeOverlay(initialParams) {
       console.warn('[uca debug] applyThemeParams failed while updating overlay', err);
     }
     if (persist) storeThemeParams(params);
-    const baseInput = overlay.querySelector('input[data-theme-key="baseHex"]');
-    const baseValueEl = overlay.querySelector('[data-theme-value="baseHex"]');
-    if (baseInput) baseInput.value = String(params.baseHex || THEME_DEFAULTS.baseHex);
-    if (baseValueEl) baseValueEl.textContent = String(params.baseHex || THEME_DEFAULTS.baseHex);
+
+    ['baseHex', 'accentHex', 'secondaryHex', 'tertiaryHex'].forEach((key) => {
+      const input = overlay.querySelector(`input[type="color"][data-theme-key="${key}"]`);
+      const valueEl = overlay.querySelector(`[data-theme-value="${key}"]`);
+      const v = String(params[key] || THEME_DEFAULTS[key]);
+      if (input) input.value = v;
+      if (valueEl) valueEl.textContent = v;
+    });
+
     // Sync all sliders.
     overlay.querySelectorAll('input[type="range"][data-theme-key]').forEach(slider => {
       const key = slider.dataset.themeKey;
@@ -1091,21 +1151,23 @@ function ensureThemeOverlay(initialParams) {
     updateAllUi({ persist });
   };
 
-  const baseInput = overlay.querySelector('input[data-theme-key="baseHex"]');
-  if (baseInput) {
-    baseInput.value = String(params.baseHex || THEME_DEFAULTS.baseHex);
-    baseInput.addEventListener('input', () => {
-      params = { ...params, baseHex: normalizeHexColor(baseInput.value) || THEME_DEFAULTS.baseHex };
-      const valueEl = overlay.querySelector('[data-theme-value="baseHex"]');
-      if (valueEl) valueEl.textContent = String(params.baseHex);
+  overlay.querySelectorAll('input[type="color"][data-theme-key]').forEach((input) => {
+    const key = input.dataset.themeKey;
+    if (!key) return;
+    input.value = String(params[key] || THEME_DEFAULTS[key]);
+    input.addEventListener('input', () => {
+      const nextHex = normalizeHexColor(input.value) || THEME_DEFAULTS[key];
+      params = { ...params, [key]: nextHex };
+      const valueEl = overlay.querySelector(`[data-theme-value="${key}"]`);
+      if (valueEl) valueEl.textContent = String(nextHex);
       try {
         applyThemeParams(params);
       } catch (err) {
-        console.warn('[uca debug] applyThemeParams failed for baseHex input', err);
+        console.warn('[uca debug] applyThemeParams failed for color input', { key, err });
       }
       storeThemeParams(params);
     });
-  }
+  });
 
   // ── Slider input handlers ──
   overlay.querySelectorAll('input[type="range"][data-theme-key]').forEach(slider => {
